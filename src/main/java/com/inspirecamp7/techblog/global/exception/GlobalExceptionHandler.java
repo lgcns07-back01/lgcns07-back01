@@ -7,6 +7,7 @@ import java.util.Objects;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.ErrorResponse;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import com.inspirecamp7.techblog.global.response.ApiResponse;
+import com.inspirecamp7.techblog.global.security.exception.AuthErrorCode;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -101,5 +103,10 @@ public class GlobalExceptionHandler {
 	 */
 	private ResponseEntity<ApiResponse<Void>> failure(ErrorCode errorCode) {
 		return ResponseEntity.status(errorCode.getStatus()).body(ApiResponse.failure(errorCode));
+	}
+
+	@ExceptionHandler(BadCredentialsException.class)
+	public ResponseEntity<ApiResponse<Void>> handleBadCredentialsException() {
+		return failure(AuthErrorCode.INVALID_CREDENTIALS);
 	}
 }
