@@ -1,0 +1,133 @@
+package com.inspirecamp7.techblog.ai.rag.ingest;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.ai.document.Document;
+import org.springframework.ai.reader.TextReader;
+import org.springframework.ai.transformer.splitter.TokenTextSplitter;
+import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.stereotype.Service;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 공식 문서를 벡터 DB에 적재한다.
+ * 순서 : 읽기(TextReader) -> 덜어내기(AdocCleaner) -> 이름표 붙이기 -> 자르기(TokenTextSplitter) -> 임베딩 + 저장(VectorStore)
+ */
+@Service
+public class IngestionService {
+
+    private static final Logger log = LoggerFactory.getLogger(IngestionService.class);
+
+    // 이름표(메타데이터)의 이름. 검색할 때도 같은 이름으로 찾는다
+    public static final String COLLECTION_KEY = "collection";
+    public static final String TECH_KEY = "tech";
+    public static final String VERSION_KEY = "version";
+    public static final String SOURCE_KEY = "source";
+    public static final String CHUNK_SIZE_KEY = "chunkSize";
+
+    // 이름표에 들어갈 값
+    public static final String COLLECTION = "spring-docs";
+    private static final String TECH = "spring-security";
+    private static final String VERSION = "7.0.9";
+
+    // 적재할 문서 (docs/spring 아래 경로)
+    public static final List<String> SOURCES = List.of(
+            "spring-security/features/authentication/password-storage.adoc",
+            "spring-security/servlet/architecture.adoc",
+            "spring-security/servlet/authentication/architecture.adoc",
+            "spring-security/servlet/authentication/passwords/dao-authentication-provider.adoc",
+            "spring-security/servlet/authorization/authorize-http-requests.adoc",
+            "spring-security/servlet/authorization/method-security.adoc",
+            "spring-security/servlet/exploits/csrf.adoc",
+            "spring-security/servlet/integrations/cors.adoc",
+            "spring-security/servlet/oauth2/resource-server/jwt.adoc"
+    );
+
+    // 자르기 설정. 조각 크기만 설정 파일에서 바꿀 수 있다
+    private static final int MIN_CHUNK_SIZE_CHARS = 100;
+    private static final int MIN_CHUNK_LENGTH_TO_EMBED = 5;
+    private static final int MAX_NUM_CHUNKS = 10000;
+
+    private final VectorStore vectorStore;   // 벡터 DB (DataSourceConfig 의 PGvector)
+    private final Path docsPath;             // 문서 폴더
+    private final int chunkSize;             // 조각 크기(토큰)
+
+    // 스프링이 필요한 것을 넣어 준다. 설정이 없으면 콜론 뒤의 기본값을 쓴다
+    public IngestionService(VectorStore vectorStore,
+                            @Value("${rag.docs-path:docs/spring}") Path docsPath,
+                            @Value("${rag.chunk-size:500}") int chunkSize) {
+        this.vectorStore = vectorStore;
+        this.docsPath = docsPath;
+        this.chunkSize = chunkSize;
+    }
+
+    // 목록의 문서를 하나씩 모두 적재한다
+    public List<IngestResult> ingestAll() {
+        return SOURCES.stream().map(this::ingest).toList();
+    }
+
+    // 문서 1개를 적재한다
+    public IngestResult ingest(String source) {
+        // 목록에 없는 문서는 막는다
+        if (!SOURCES.contains(source)) {
+            throw new IllegalArgumentException("적재 대상이 아닌 문서: " + source);
+        }
+
+        // 1) 읽기 : 파일 1개 = Document 1개
+        TextReader reader = new TextReader(new FileSystemResource(docsPath.resolve(source)));
+
+        // 2) 덜어내기 : 코틀린, XML, 로그를 뺀 글로 바꾼다
+        List<Document> docs = reader.get().stream()
+                .map(d -> d.mutate().text(AdocCleaner.clean(d.getText())).build())
+                .toList();
+
+        // 3) 이름표 붙이기 : TextReader 가 source 를 파일 이름으로 채우므로 읽은 뒤에 넣는다
+        docs.forEach(d -> d.getMetadata().putAll(Map.of(
+                COLLECTION_KEY, COLLECTION,
+                TECH_KEY, TECH,
+                VERSION_KEY, VERSION,
+                SOURCE_KEY, source,
+                CHUNK_SIZE_KEY, String.valueOf(chunkSize)
+        )));
+
+        // 4) 자르기 : 이름표는 조각마다 그대로 복사된다
+        List<Document> chunks = split(docs);
+
+        // 5) 옛 조각을 지우고 새 조각 저장
+        replace(source, chunks);
+
+        log.info("적재 완료: {} - 원본 {}건 -> 청크 {}건 (chunkSize={})",
+                source, docs.size(), chunks.size(), chunkSize);
+        return new IngestResult(source, docs.size(), chunks.size(), chunkSize);
+    }
+
+    // 같은 문서를 다시 적재해도 중복되지 않도록 먼저 지운다
+    private void replace(String source, List<Document> chunks) {
+        FilterExpressionBuilder b = new FilterExpressionBuilder();
+        // collection 과 source 가 모두 같은 조각만 지운다
+        vectorStore.delete(b.and(b.eq(COLLECTION_KEY, COLLECTION), b.eq(SOURCE_KEY, source)).build());
+        // 임베딩(글 -> 숫자 1536개)과 저장이 함께 일어난다. OpenAI 비용이 드는 곳
+        vectorStore.add(chunks);
+    }
+
+    // 긴 글을 chunkSize 토큰 정도로 자른다
+    private List<Document> split(List<Document> docs) {
+        TokenTextSplitter splitter = TokenTextSplitter.builder()
+                .withChunkSize(chunkSize)                              // 조각 크기
+                .withMinChunkSizeChars(MIN_CHUNK_SIZE_CHARS)           // 조각의 최소 글자 수
+                .withMinChunkLengthToEmbed(MIN_CHUNK_LENGTH_TO_EMBED)  // 이보다 짧으면 버린다
+                .withMaxNumChunks(MAX_NUM_CHUNKS)                      // 최대 조각 수
+                .withKeepSeparator(true)                               // 줄바꿈 같은 구분자 유지
+                .build();
+        return splitter.apply(docs);
+    }
+
+    // 적재 결과 : 문서 경로, 읽은 문서 수, 조각 수, 조각 크기
+    public record IngestResult(String source, int documents, int chunks, int chunkSize) {}
+}
