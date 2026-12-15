@@ -1,70 +1,66 @@
 package com.inspirecamp7.techblog.global.security.jwt;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Date;
 import java.time.Instant;
+import java.util.Date;
 
 import javax.crypto.SecretKey;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtParser;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.SecureDigestAlgorithm;
+import io.jsonwebtoken.MalformedJwtException;
 import io.jsonwebtoken.security.Keys;
-import io.jsonwebtoken.io.Decoders;
-
-import javax.crypto.SecretKey;
-
-/**
- * JWT 생성 및 검증
- */
+import io.jsonwebtoken.security.MacAlgorithm;
 
 @Component
-
 public class JwtTokenProvider {
-	private static final SecureDigestAlgorithm<SecretKey, SecretKey> ALGORITHM = Jwts.SIG.HS256;
+
+	private static final MacAlgorithm ALGORITHM = Jwts.SIG.HS256;
 	private final SecretKey secretKey;
+	private final JwtParser parser;
 	private final long accessTokenExpiration;
 
 	public JwtTokenProvider(
-		@Value("${jwt.secret}")
-		String secretKey,
-		@Value("${jwt.access-token-expiration}")
-		long accessTokenExpiration
-
-		// validateToken이 없는 이유 parseSignedClaims()에서 서명 검증과 만료 시간 검증을 수행함. JJWT 공식 문서 (https://github.com/jwtk/jjwt#reading-a-jws)
+		@Value("${jwt.secret}") String secretKey,
+		@Value("${jwt.access-token-expiration}") long accessTokenExpiration
 	) {
 		this.secretKey = Keys.hmacShaKeyFor(secretKey.getBytes(StandardCharsets.UTF_8));
+		this.parser = Jwts.parser()
+			.verifyWith(this.secretKey)
+			.sig().clear().add(ALGORITHM).and()
+			.build();
 		this.accessTokenExpiration = accessTokenExpiration;
 	}
 
-	public String createAccessToken(String userName) {
-		Date expireDate = Date.from(Instant.now().plusMillis(accessTokenExpiration));
-
+	public String createAccessToken(String username) {
+		Instant now = Instant.now();
 		return Jwts.builder()
-			.subject(userName)
-			.expiration(expireDate)
-			.issuedAt(new Date())
+			.subject(username)
+			.issuedAt(Date.from(now))
+			.expiration(Date.from(now.plusMillis(accessTokenExpiration)))
 			.signWith(secretKey, ALGORITHM)
 			.compact();
 	}
+
 	private Claims parseClaims(String token) {
-		return Jwts.parser()
-			.verifyWith(secretKey)
-			.build()
-			.parseSignedClaims(token)
-			.getPayload();
+		try {
+			return parser.parseSignedClaims(token).getPayload();
+		} catch (IllegalArgumentException ex) {
+			throw new MalformedJwtException("잘못된 토큰 형식입니다.", ex);
+		}
 	}
 
-	/**
-	 *
-	 * @param token
-	 * @return Email 유저 식별자
-	 */
 	public String getUsername(String token) {
-		return parseClaims(token).getSubject();
+		Claims claims = parseClaims(token);
+		String username = claims.getSubject();
+		if (!StringUtils.hasText(username) || claims.getExpiration() == null) {
+			throw new MalformedJwtException("토큰에 사용자 또는 만료 시간이 없습니다.");
+		}
+		return username;
 	}
-
 }
