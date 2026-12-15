@@ -36,6 +36,8 @@
         <hibernate.version>7.2.26.Final</hibernate.version>
         <postgresql.version>42.7.15</postgresql.version>
         <logback.version>1.6.8</logback.version>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
     </properties>
     <dependencies>
         <dependency>
