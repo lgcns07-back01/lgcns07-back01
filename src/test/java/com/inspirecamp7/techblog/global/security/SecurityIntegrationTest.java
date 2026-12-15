@@ -1,0 +1,238 @@
+package com.inspirecamp7.techblog.global.security;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.aMapWithSize;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.http.HttpHeaders.AUTHORIZATION;
+import static org.springframework.http.HttpHeaders.WWW_AUTHENTICATE;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.Date;
+import java.util.Optional;
+
+import javax.crypto.SecretKey;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.inspirecamp7.techblog.domain.user.controller.UserController;
+import com.inspirecamp7.techblog.domain.user.entitiy.User;
+import com.inspirecamp7.techblog.domain.user.exception.UserErrorCode;
+import com.inspirecamp7.techblog.domain.user.repository.UserRepository;
+import com.inspirecamp7.techblog.domain.user.service.UserService;
+import com.inspirecamp7.techblog.global.exception.CommonErrorCode;
+import com.inspirecamp7.techblog.global.exception.ErrorCode;
+import com.inspirecamp7.techblog.global.security.details.CustomUserDetails;
+import com.inspirecamp7.techblog.global.security.details.CustomUserDetailsService;
+import com.inspirecamp7.techblog.global.security.exception.AuthErrorCode;
+import com.inspirecamp7.techblog.global.security.handler.JwtAccessDeniedHandler;
+import com.inspirecamp7.techblog.global.security.handler.JwtAuthenticationEntryPoint;
+import com.inspirecamp7.techblog.global.security.handler.SecurityErrorResponseWriter;
+import com.inspirecamp7.techblog.global.security.jwt.JwtTokenProvider;
+
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
+
+@WebMvcTest(controllers = UserController.class, properties = {
+	"jwt.secret=" + SecurityIntegrationTest.TEST_SECRET, "jwt.access-token-expiration=1800000"
+})
+@Import({SecurityIntegrationTest.TestController.class, UserService.class, SecurityConfig.class,
+	JwtTokenProvider.class, CustomUserDetailsService.class, JwtAuthenticationEntryPoint.class,
+	JwtAccessDeniedHandler.class, SecurityErrorResponseWriter.class})
+class SecurityIntegrationTest {
+
+	static final String TEST_SECRET = "test-only-0123456789abcdefghijklmnopqrstuvwxyz-0123456789abcdefg";
+	private static final SecretKey KEY = Keys.hmacShaKeyFor(TEST_SECRET.getBytes(StandardCharsets.UTF_8));
+	private static final String EMAIL = "tester@example.org";
+	private static final String SIGNUP_JSON = """
+		{"email":"tester@example.org","password":"test-password","nickname":"tester"}
+		""";
+
+	@Autowired
+	private MockMvc mvc;
+
+	@Autowired
+	private JwtTokenProvider tokenProvider;
+
+	@MockitoBean
+	private UserRepository userRepository;
+
+	@ParameterizedTest
+	@ValueSource(booleans = {false, true})
+	void signupReturnsOnlyPublicUserFields(boolean includeInvalidToken) throws Exception {
+		when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
+			User user = invocation.getArgument(0);
+			ReflectionTestUtils.setField(user, "id", 42L);
+			return user;
+		});
+		var request = post("/api/user").contentType(MediaType.APPLICATION_JSON).content(SIGNUP_JSON);
+		if (includeInvalidToken) {
+			request.header(AUTHORIZATION, "Bearer invalid");
+		}
+
+		mvc.perform(request)
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.success").value(true))
+			.andExpect(jsonPath("$.data").value(aMapWithSize(3)))
+			.andExpect(jsonPath("$.data.id").value(42))
+			.andExpect(jsonPath("$.data.email").value(EMAIL))
+			.andExpect(jsonPath("$.data.nickname").value("tester"))
+			.andExpect(jsonPath("$.data.password").doesNotExist());
+	}
+
+	@Test
+	void loginIgnoresInvalidTokens() throws Exception {
+		mvc.perform(post("/api/auth/login")).andExpect(status().isOk());
+		mvc.perform(post("/api/auth/login").header(AUTHORIZATION, "Bearer invalid")).andExpect(status().isOk());
+		verifyNoInteractions(userRepository);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"/api/user", "/api/auth/login", "/api/auth/other", "/api/posts", "/error"})
+	void allGetRequestsRequireAuthentication(String path) throws Exception {
+		assertError(mvc.perform(get(path)), AuthErrorCode.UNAUTHORIZED)
+			.andExpect(header().string(WWW_AUTHENTICATE, "Bearer"));
+	}
+
+	@Test
+	void otherAuthPostsAreProtected() throws Exception {
+		assertError(mvc.perform(post("/api/auth/signup")), AuthErrorCode.UNAUTHORIZED);
+		assertError(mvc.perform(post("/api/auth/other")), AuthErrorCode.UNAUTHORIZED);
+	}
+
+	@Test
+	void validTokenLoadsUserOnceAndDoesNotPersistCredentialsOrSession() throws Exception {
+		mockUser();
+		mvc.perform(get("/api/posts").header(AUTHORIZATION, bearer()))
+			.andExpect(status().isOk())
+			.andExpect(content().string(EMAIL))
+			.andExpect(result -> assertThat(result.getRequest().getSession(false)).isNull());
+		verify(userRepository).findByEmail(EMAIL);
+		assertError(mvc.perform(get("/api/posts")), AuthErrorCode.UNAUTHORIZED);
+	}
+
+	@Test
+	void missingUserIsAnInvalidToken() throws Exception {
+		assertError(mvc.perform(get("/api/posts").header(AUTHORIZATION, bearer())), AuthErrorCode.INVALID_TOKEN);
+	}
+
+	@Test
+	void methodSecurityDeniesInsufficientAuthorities() throws Exception {
+		mockUser();
+		assertError(mvc.perform(get("/api/admin").header(AUTHORIZATION, bearer())), AuthErrorCode.ACCESS_DENIED);
+	}
+
+	@Test
+	void expiredTokenHasItsOwnErrorCode() throws Exception {
+		String expired = Jwts.builder().subject(EMAIL).expiration(Date.from(Instant.now().minusSeconds(60)))
+			.signWith(KEY, Jwts.SIG.HS256).compact();
+		assertError(mvc.perform(get("/api/posts").header(AUTHORIZATION, "Bearer " + expired)),
+			AuthErrorCode.EXPIRED_TOKEN);
+		verifyNoInteractions(userRepository);
+	}
+
+	@Test
+	void rejectsInvalidSignatureAlgorithmOrRequiredClaimsBeforeLookup() throws Exception {
+		Date expiry = Date.from(Instant.now().plusSeconds(60));
+		String wrongKey = Jwts.builder().subject(EMAIL).expiration(expiry)
+			.signWith(Jwts.SIG.HS256.key().build()).compact();
+		String wrongAlgorithm = Jwts.builder().subject(EMAIL).expiration(expiry).signWith(KEY, Jwts.SIG.HS384).compact();
+		String noSubject = Jwts.builder().expiration(expiry).signWith(KEY, Jwts.SIG.HS256).compact();
+		String noExpiry = Jwts.builder().subject(EMAIL).signWith(KEY, Jwts.SIG.HS256).compact();
+
+		for (String token : new String[] {wrongKey, wrongAlgorithm, noSubject, noExpiry, "invalid", ""}) {
+			assertError(mvc.perform(get("/api/posts").header(AUTHORIZATION, "Bearer " + token)),
+				AuthErrorCode.INVALID_TOKEN)
+				.andExpect(header().string(WWW_AUTHENTICATE, "Bearer error=\"invalid_token\""));
+		}
+		verifyNoInteractions(userRepository);
+	}
+
+	@Test
+	void duplicateHeadersAreRejected() throws Exception {
+		assertError(mvc.perform(get("/api/posts").header(AUTHORIZATION, bearer(), bearer())),
+			AuthErrorCode.INVALID_TOKEN);
+		verifyNoInteractions(userRepository);
+	}
+
+	@Test
+	void validationAndBusinessErrorsKeepTheirOwnStatuses() throws Exception {
+		assertError(mvc.perform(post("/api/user")
+			.contentType(MediaType.APPLICATION_JSON).content("{}")), CommonErrorCode.INVALID_REQUEST);
+		assertError(mvc.perform(post("/api/user")
+			.contentType(MediaType.APPLICATION_JSON).content("{")), CommonErrorCode.INVALID_REQUEST);
+		when(userRepository.existsByEmail(EMAIL)).thenReturn(true);
+		assertError(mvc.perform(post("/api/user")
+			.contentType(MediaType.APPLICATION_JSON).content(SIGNUP_JSON)), UserErrorCode.DUPLICATE_EMAIL);
+	}
+
+	@Test
+	void mvcPreservesNotFoundAndMethodNotAllowed() throws Exception {
+		mockUser();
+		assertError(mvc.perform(get("/api/missing").header(AUTHORIZATION, bearer())), CommonErrorCode.NOT_FOUND);
+		assertError(mvc.perform(post("/api/posts").header(AUTHORIZATION, bearer())), CommonErrorCode.METHOD_NOT_ALLOWED)
+			.andExpect(header().exists("Allow"));
+	}
+
+	private void mockUser() {
+		User user = User.builder().email(EMAIL).password("password-hash").nickname("tester").build();
+		when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+	}
+
+	private String bearer() {
+		return "Bearer " + tokenProvider.createAccessToken(EMAIL);
+	}
+
+	private ResultActions assertError(ResultActions result, ErrorCode error) throws Exception {
+		return result.andExpect(status().is(error.getStatus().value()))
+			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+			.andExpect(jsonPath("$.success").value(false))
+			.andExpect(jsonPath("$.code").value(error.getCode()))
+			.andExpect(jsonPath("$.message").value(error.getMessage()))
+			.andExpect(jsonPath("$.data").isEmpty());
+	}
+
+	@RestController
+	static class TestController {
+
+		@PostMapping("/api/auth/login")
+		public void auth() {
+		}
+
+		@GetMapping("/api/posts")
+		@PreAuthorize("hasRole('USER')")
+		public String posts(@AuthenticationPrincipal CustomUserDetails user) {
+			assertThat(user.getPassword()).isNull();
+			return user.getUsername();
+		}
+
+		@GetMapping("/api/admin")
+		@PreAuthorize("hasRole('ADMIN')")
+		public void admin() {
+		}
+	}
+}
