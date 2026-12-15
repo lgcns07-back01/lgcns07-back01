@@ -1,0 +1,399 @@
+{
+  "fetched": "2026-12-15",
+  "license": "Apache-2.0",
+  "note": "Unmodified copies of official Spring reference documentation sources (.adoc).",
+  "files": [
+    {
+      "tech": "spring-boot",
+      "version": "4.0.10",
+      "path": "spring-boot/using/structuring-your-code.adoc",
+      "bytes": 3068,
+      "sha256": "7fbfe93353f8b9e5fe6d0fe243473b761f9ad3932fd0cc1e04254f410000f1aa",
+      "upstream": "https://github.com/spring-projects/spring-boot/blob/v4.0.10/documentation/spring-boot-docs/src/docs/antora/modules/reference/pages/using/structuring-your-code.adoc"
+    },
+    {
+      "tech": "spring-boot",
+      "version": "4.0.10",
+      "path": "spring-boot/using/auto-configuration.adoc",
+      "bytes": 3790,
+      "sha256": "912fe96c89978362ddc7b43760290e954b86839f3a00dd7428729d81cd7f2bc3",
+      "upstream": "https://github.com/spring-projects/spring-boot/blob/v4.0.10/documentation/spring-boot-docs/src/docs/antora/modules/reference/pages/using/auto-configuration.adoc"
+    },
+    {
+      "tech": "spring-boot",
+      "version": "4.0.10",
+      "path": "spring-boot/using/spring-beans-and-dependency-injection.adoc",
+      "bytes": 1722,
+      "sha256": "10ad99ad5b55fe4f7b4a0dbc2ce91cfae55b7f1232172add4846b0334d0a742e",
+      "upstream": "https://github.com/spring-projects/spring-boot/blob/v4.0.10/documentation/spring-boot-docs/src/docs/antora/modules/reference/pages/using/spring-beans-and-dependency-injection.adoc"
+    },
+    {
+      "tech": "spring-boot",
+      "version": "4.0.10",
+      "path": "spring-boot/features/spring-application.adoc",
+      "bytes": 28814,
+      "sha256": "04dfd63e9da52f4f74913158e3b1cd31ca6c634ad7deffd465555d336b9e878a",
+      "upstream": "https://github.com/spring-projects/spring-boot/blob/v4.0.10/documentation/spring-boot-docs/src/docs/antora/modules/reference/pages/features/spring-application.adoc"
+    },
+    {
+      "tech": "spring-boot",
+      "version": "4.0.10",
+      "path": "spring-boot/features/external-config.adoc",
+      "bytes": 72553,
+      "sha256": "8de12349826002d94926c0fc14a5cbc31cb33ae7c546dd854ccd5957319a488b",
+      "upstream": "https://github.com/spring-projects/spring-boot/blob/v4.0.10/documentation/spring-boot-docs/src/docs/antora/modules/reference/pages/features/external-config.adoc"
+    },
+    {
+      "tech": "spring-boot",
+      "version": "4.0.10",
+      "path": "spring-boot/features/profiles.adoc",
+      "bytes": 7983,
+      "sha256": "56ed1373b02113e993dd422adc540f06b6ee87e8052a18707f4cd7d58336b68f",
+      "upstream": "https://github.com/spring-projects/spring-boot/blob/v4.0.10/documentation/spring-boot-docs/src/docs/antora/modules/reference/pages/features/profiles.adoc"
+    },
+    {
+      "tech": "spring-boot",
+      "version": "4.0.10",
+      "path": "spring-boot/features/logging.adoc",
+      "bytes": 37489,
+      "sha256": "20c5760676cb90208965256328adadc0e1ec95d635a2630567602c62b2968224",
+      "upstream": "https://github.com/spring-projects/spring-boot/blob/v4.0.10/documentation/spring-boot-docs/src/docs/antora/modules/reference/pages/features/logging.adoc"
+    },
+    {
+      "tech": "spring-boot",
+      "version": "4.0.10",
+      "path": "spring-boot/data/sql.adoc",
+      "bytes": 28089,
+      "sha256": "19f0cc93be4d5b108379bc53cd454b1401c5458a5230e474ae360c51e0eb3217",
+      "upstream": "https://github.com/spring-projects/spring-boot/blob/v4.0.10/documentation/spring-boot-docs/src/docs/antora/modules/reference/pages/data/sql.adoc"
+    },
+    {
+      "tech": "spring-boot",
+      "version": "4.0.10",
+      "path": "spring-boot/web/servlet.adoc",
+      "bytes": 49192,
+      "sha256": "fedfd4683ef91d48e96334893554ee5c7058d964d678b5ebff3ccf01becb2027",
+      "upstream": "https://github.com/spring-projects/spring-boot/blob/v4.0.10/documentation/spring-boot-docs/src/docs/antora/modules/reference/pages/web/servlet.adoc"
+    },
+    {
+      "tech": "spring-boot",
+      "version": "4.0.10",
+      "path": "spring-boot/web/spring-security.adoc",
+      "bytes": 25267,
+      "sha256": "9895cd63256477294d731499d6729cef19f07f3ff01506bda54fe376c4845d6f",
+      "upstream": "https://github.com/spring-projects/spring-boot/blob/v4.0.10/documentation/spring-boot-docs/src/docs/antora/modules/reference/pages/web/spring-security.adoc"
+    },
+    {
+      "tech": "spring-boot",
+      "version": "4.0.10",
+      "path": "spring-boot/actuator/endpoints.adoc",
+      "bytes": 64418,
+      "sha256": "6880a855e84ce515ef692d626b629f82d6373d4cbaf0e732ca3217b6982b1da3",
+      "upstream": "https://github.com/spring-projects/spring-boot/blob/v4.0.10/documentation/spring-boot-docs/src/docs/antora/modules/reference/pages/actuator/endpoints.adoc"
+    },
+    {
+      "tech": "spring-boot",
+      "version": "4.0.10",
+      "path": "spring-boot/testing/spring-boot-applications.adoc",
+      "bytes": 83957,
+      "sha256": "c09e407b7c854b58fc4b4b2e7899c8de7fcaacd9db2a939b88ac3c942d163f65",
+      "upstream": "https://github.com/spring-projects/spring-boot/blob/v4.0.10/documentation/spring-boot-docs/src/docs/antora/modules/reference/pages/testing/spring-boot-applications.adoc"
+    },
+    {
+      "tech": "spring-framework",
+      "version": "7.0.11",
+      "path": "spring-framework/core/beans/introduction.adoc",
+      "bytes": 2363,
+      "sha256": "7884d92db971a4d9cae923d4b70a3414118e3073224f193cf40af1a376ed76c4",
+      "upstream": "https://github.com/spring-projects/spring-framework/blob/v7.0.11/framework-docs/modules/ROOT/pages/core/beans/introduction.adoc"
+    },
+    {
+      "tech": "spring-framework",
+      "version": "7.0.11",
+      "path": "spring-framework/core/beans/basics.adoc",
+      "bytes": 15070,
+      "sha256": "46c9eeac45952f5d415db6fa894dbc36355ed64606c6b0ac134a9cc5aed66e83",
+      "upstream": "https://github.com/spring-projects/spring-framework/blob/v7.0.11/framework-docs/modules/ROOT/pages/core/beans/basics.adoc"
+    },
+    {
+      "tech": "spring-framework",
+      "version": "7.0.11",
+      "path": "spring-framework/core/beans/dependencies/factory-collaborators.adoc",
+      "bytes": 21598,
+      "sha256": "515ca64b7306d7e10cb4bc505b036a2b8668df61d4c11ad63202c167e94074f4",
+      "upstream": "https://github.com/spring-projects/spring-framework/blob/v7.0.11/framework-docs/modules/ROOT/pages/core/beans/dependencies/factory-collaborators.adoc"
+    },
+    {
+      "tech": "spring-framework",
+      "version": "7.0.11",
+      "path": "spring-framework/core/beans/annotation-config/autowired.adoc",
+      "bytes": 15006,
+      "sha256": "2d8dea101eea807dbde50ee02a8b65fa1431e1fe2fb970e8d0ea4a9e61eb5ff8",
+      "upstream": "https://github.com/spring-projects/spring-framework/blob/v7.0.11/framework-docs/modules/ROOT/pages/core/beans/annotation-config/autowired.adoc"
+    },
+    {
+      "tech": "spring-framework",
+      "version": "7.0.11",
+      "path": "spring-framework/core/beans/java/basic-concepts.adoc",
+      "bytes": 3511,
+      "sha256": "068bcc57ebc31fa165a2ab59235f060deac7aa924fd74b2d81ddc76ea780e1fb",
+      "upstream": "https://github.com/spring-projects/spring-framework/blob/v7.0.11/framework-docs/modules/ROOT/pages/core/beans/java/basic-concepts.adoc"
+    },
+    {
+      "tech": "spring-framework",
+      "version": "7.0.11",
+      "path": "spring-framework/core/beans/classpath-scanning.adoc",
+      "bytes": 34402,
+      "sha256": "d2a5244629e1c6b252e25aa6b013e005b3da8c44e4a9a578f29da71e3fc7b8af",
+      "upstream": "https://github.com/spring-projects/spring-framework/blob/v7.0.11/framework-docs/modules/ROOT/pages/core/beans/classpath-scanning.adoc"
+    },
+    {
+      "tech": "spring-framework",
+      "version": "7.0.11",
+      "path": "spring-framework/core/validation/beanvalidation.adoc",
+      "bytes": 14192,
+      "sha256": "b8ed2d00367248a1479e846ad0f84f19adf15b465b8847db6dcd15d47575da84",
+      "upstream": "https://github.com/spring-projects/spring-framework/blob/v7.0.11/framework-docs/modules/ROOT/pages/core/validation/beanvalidation.adoc"
+    },
+    {
+      "tech": "spring-framework",
+      "version": "7.0.11",
+      "path": "spring-framework/data-access/transaction/declarative/annotations.adoc",
+      "bytes": 23258,
+      "sha256": "3aa6e781fb465848b4eefd5c6680833bf40e7cdb5a1ad16b43710bca97cb70f2",
+      "upstream": "https://github.com/spring-projects/spring-framework/blob/v7.0.11/framework-docs/modules/ROOT/pages/data-access/transaction/declarative/annotations.adoc"
+    },
+    {
+      "tech": "spring-framework",
+      "version": "7.0.11",
+      "path": "spring-framework/data-access/transaction/declarative/rolling-back.adoc",
+      "bytes": 9115,
+      "sha256": "4016b3915c8f8e5d7b75f8c3535354a8bd43f424d8dd2417b8c6d212fca7a6eb",
+      "upstream": "https://github.com/spring-projects/spring-framework/blob/v7.0.11/framework-docs/modules/ROOT/pages/data-access/transaction/declarative/rolling-back.adoc"
+    },
+    {
+      "tech": "spring-framework",
+      "version": "7.0.11",
+      "path": "spring-framework/data-access/transaction/declarative/tx-propagation.adoc",
+      "bytes": 4852,
+      "sha256": "e916610da67a088a2358bf3cf1f66fb1976ffed1d128a10ab420d9e747551789",
+      "upstream": "https://github.com/spring-projects/spring-framework/blob/v7.0.11/framework-docs/modules/ROOT/pages/data-access/transaction/declarative/tx-propagation.adoc"
+    },
+    {
+      "tech": "spring-framework",
+      "version": "7.0.11",
+      "path": "spring-framework/web/webmvc-cors.adoc",
+      "bytes": 11197,
+      "sha256": "523c57742742462b02d2814b89bfaaa0b2e635a1adca12fedf5fc71b52a21f65",
+      "upstream": "https://github.com/spring-projects/spring-framework/blob/v7.0.11/framework-docs/modules/ROOT/pages/web/webmvc-cors.adoc"
+    },
+    {
+      "tech": "spring-framework",
+      "version": "7.0.11",
+      "path": "spring-framework/web/webmvc/mvc-ann-rest-exceptions.adoc",
+      "bytes": 8499,
+      "sha256": "c233e6ccf860a8fead0328d19d6e9ad7dcf5cb5e4b268999bcd10b62133cd3cc",
+      "upstream": "https://github.com/spring-projects/spring-framework/blob/v7.0.11/framework-docs/modules/ROOT/pages/web/webmvc/mvc-ann-rest-exceptions.adoc"
+    },
+    {
+      "tech": "spring-framework",
+      "version": "7.0.11",
+      "path": "spring-framework/web/webmvc/mvc-controller/ann-advice.adoc",
+      "bytes": 2909,
+      "sha256": "8fef6deb8a36452b38f26e91d160603ef4db608e7b79752033068fa6cd6b4a65",
+      "upstream": "https://github.com/spring-projects/spring-framework/blob/v7.0.11/framework-docs/modules/ROOT/pages/web/webmvc/mvc-controller/ann-advice.adoc"
+    },
+    {
+      "tech": "spring-framework",
+      "version": "7.0.11",
+      "path": "spring-framework/web/webmvc/mvc-controller/ann-exceptionhandler.adoc",
+      "bytes": 10742,
+      "sha256": "391a1f838b6ba97a4b36ef1178f2421ee8b1ae02345dd3766e865155537350fd",
+      "upstream": "https://github.com/spring-projects/spring-framework/blob/v7.0.11/framework-docs/modules/ROOT/pages/web/webmvc/mvc-controller/ann-exceptionhandler.adoc"
+    },
+    {
+      "tech": "spring-framework",
+      "version": "7.0.11",
+      "path": "spring-framework/web/webmvc/mvc-controller/ann-methods/requestbody.adoc",
+      "bytes": 2300,
+      "sha256": "438074bd4eb5ea38e1ec28eda06b83c7f1c10a18ac1d0cdff20b5f95d045fe0d",
+      "upstream": "https://github.com/spring-projects/spring-framework/blob/v7.0.11/framework-docs/modules/ROOT/pages/web/webmvc/mvc-controller/ann-methods/requestbody.adoc"
+    },
+    {
+      "tech": "spring-framework",
+      "version": "7.0.11",
+      "path": "spring-framework/web/webmvc/mvc-controller/ann-methods/responseentity.adoc",
+      "bytes": 2440,
+      "sha256": "fcbb69feee31965e4fea7af831a299f32cb8fa5e25c8232f65a9be6d3a943a89",
+      "upstream": "https://github.com/spring-projects/spring-framework/blob/v7.0.11/framework-docs/modules/ROOT/pages/web/webmvc/mvc-controller/ann-methods/responseentity.adoc"
+    },
+    {
+      "tech": "spring-framework",
+      "version": "7.0.11",
+      "path": "spring-framework/web/webmvc/mvc-controller/ann-requestmapping.adoc",
+      "bytes": 23068,
+      "sha256": "a1bb3b1ce91271622451ae001db1867792522f0df19ee5b198f68598175f2f02",
+      "upstream": "https://github.com/spring-projects/spring-framework/blob/v7.0.11/framework-docs/modules/ROOT/pages/web/webmvc/mvc-controller/ann-requestmapping.adoc"
+    },
+    {
+      "tech": "spring-security",
+      "version": "7.0.9",
+      "path": "spring-security/servlet/getting-started.adoc",
+      "bytes": 9159,
+      "sha256": "7c0d3a73861b7d0140ffd0d5411b82cb6ea91866c1a434a45c76ee15d84665cf",
+      "upstream": "https://github.com/spring-projects/spring-security/blob/7.0.9/docs/modules/ROOT/pages/servlet/getting-started.adoc"
+    },
+    {
+      "tech": "spring-security",
+      "version": "7.0.9",
+      "path": "spring-security/servlet/architecture.adoc",
+      "bytes": 30891,
+      "sha256": "3504adf3713799e5ac9657b9b0e018cf9008ce6402ef7c89bf170c3629dac127",
+      "upstream": "https://github.com/spring-projects/spring-security/blob/7.0.9/docs/modules/ROOT/pages/servlet/architecture.adoc"
+    },
+    {
+      "tech": "spring-security",
+      "version": "7.0.9",
+      "path": "spring-security/servlet/authentication/architecture.adoc",
+      "bytes": 20066,
+      "sha256": "25e47327645272f9c0d6bab2a9b4eb30e44cffa9c9564bbc478c53e689acf5bb",
+      "upstream": "https://github.com/spring-projects/spring-security/blob/7.0.9/docs/modules/ROOT/pages/servlet/authentication/architecture.adoc"
+    },
+    {
+      "tech": "spring-security",
+      "version": "7.0.9",
+      "path": "spring-security/servlet/authentication/passwords/index.adoc",
+      "bytes": 14626,
+      "sha256": "b6d6dbbb2ea94cb6a60c20a16d344e8e5bd4698dce1b4ceb7f64960f8cc8c80c",
+      "upstream": "https://github.com/spring-projects/spring-security/blob/7.0.9/docs/modules/ROOT/pages/servlet/authentication/passwords/index.adoc"
+    },
+    {
+      "tech": "spring-security",
+      "version": "7.0.9",
+      "path": "spring-security/servlet/authentication/passwords/dao-authentication-provider.adoc",
+      "bytes": 2783,
+      "sha256": "7e78d2a6858b149dc8a058084cfabc93eafe8c834f4804f04772dde503229c58",
+      "upstream": "https://github.com/spring-projects/spring-security/blob/7.0.9/docs/modules/ROOT/pages/servlet/authentication/passwords/dao-authentication-provider.adoc"
+    },
+    {
+      "tech": "spring-security",
+      "version": "7.0.9",
+      "path": "spring-security/servlet/authentication/passwords/user-details-service.adoc",
+      "bytes": 1644,
+      "sha256": "30171e70b7468593eb9a6a0359a25a5e91ab36a2148e5cff6a389d1d08d0b539",
+      "upstream": "https://github.com/spring-projects/spring-security/blob/7.0.9/docs/modules/ROOT/pages/servlet/authentication/passwords/user-details-service.adoc"
+    },
+    {
+      "tech": "spring-security",
+      "version": "7.0.9",
+      "path": "spring-security/servlet/authentication/session-management.adoc",
+      "bytes": 35830,
+      "sha256": "f06904759c20468af9e935940cd2eabd1394a6b6f50ec77914f3c5b6b213b2d2",
+      "upstream": "https://github.com/spring-projects/spring-security/blob/7.0.9/docs/modules/ROOT/pages/servlet/authentication/session-management.adoc"
+    },
+    {
+      "tech": "spring-security",
+      "version": "7.0.9",
+      "path": "spring-security/features/authentication/password-storage.adoc",
+      "bytes": 28301,
+      "sha256": "777c3306494cf8ac6df24a5c22f0c3d9fc4b61afa25b31cf3da3d607bffd805e",
+      "upstream": "https://github.com/spring-projects/spring-security/blob/7.0.9/docs/modules/ROOT/pages/features/authentication/password-storage.adoc"
+    },
+    {
+      "tech": "spring-security",
+      "version": "7.0.9",
+      "path": "spring-security/servlet/authorization/authorize-http-requests.adoc",
+      "bytes": 45100,
+      "sha256": "2b767c7bc401358f878cdab6ad69c071af65e23d883aec0c75728d25c1467dc8",
+      "upstream": "https://github.com/spring-projects/spring-security/blob/7.0.9/docs/modules/ROOT/pages/servlet/authorization/authorize-http-requests.adoc"
+    },
+    {
+      "tech": "spring-security",
+      "version": "7.0.9",
+      "path": "spring-security/servlet/authorization/method-security.adoc",
+      "bytes": 101027,
+      "sha256": "3a7f94b522a52d7bb9dac265c37d3889f2bbfb6f3f61e7825d722c8d22d1bb7b",
+      "upstream": "https://github.com/spring-projects/spring-security/blob/7.0.9/docs/modules/ROOT/pages/servlet/authorization/method-security.adoc"
+    },
+    {
+      "tech": "spring-security",
+      "version": "7.0.9",
+      "path": "spring-security/servlet/oauth2/resource-server/jwt.adoc",
+      "bytes": 50756,
+      "sha256": "dd874dd15d429c5051e800033e6e6738520f98bf48d8c2d6d6b1afe25f7380ba",
+      "upstream": "https://github.com/spring-projects/spring-security/blob/7.0.9/docs/modules/ROOT/pages/servlet/oauth2/resource-server/jwt.adoc"
+    },
+    {
+      "tech": "spring-security",
+      "version": "7.0.9",
+      "path": "spring-security/servlet/exploits/csrf.adoc",
+      "bytes": 51580,
+      "sha256": "6ebe06749b3922bd25b4fd38b82b86d8424c4b4d11da8c9a46971bf450661465",
+      "upstream": "https://github.com/spring-projects/spring-security/blob/7.0.9/docs/modules/ROOT/pages/servlet/exploits/csrf.adoc"
+    },
+    {
+      "tech": "spring-security",
+      "version": "7.0.9",
+      "path": "spring-security/servlet/integrations/cors.adoc",
+      "bytes": 5979,
+      "sha256": "c7b58f4fc3030786ac3d1362f160fa85c7c4ce3c895df01528da4ab89b9227cb",
+      "upstream": "https://github.com/spring-projects/spring-security/blob/7.0.9/docs/modules/ROOT/pages/servlet/integrations/cors.adoc"
+    },
+    {
+      "tech": "spring-data-jpa",
+      "version": "4.0.9",
+      "path": "spring-data-jpa/jpa/getting-started.adoc",
+      "bytes": 1984,
+      "sha256": "c09660478c830b3b4c30bf5b5208702d458fe5dba866813963a8775c6d91a29c",
+      "upstream": "https://github.com/spring-projects/spring-data-jpa/blob/4.0.9/src/main/antora/modules/ROOT/pages/jpa/getting-started.adoc"
+    },
+    {
+      "tech": "spring-data-jpa",
+      "version": "4.0.9",
+      "path": "spring-data-jpa/jpa/entity-persistence.adoc",
+      "bytes": 3421,
+      "sha256": "97f548880050c287666743f84c962399b7d981009e8fef426eed9a67aa7bc07e",
+      "upstream": "https://github.com/spring-projects/spring-data-jpa/blob/4.0.9/src/main/antora/modules/ROOT/pages/jpa/entity-persistence.adoc"
+    },
+    {
+      "tech": "spring-data-jpa",
+      "version": "4.0.9",
+      "path": "spring-data-jpa/jpa/query-methods.adoc",
+      "bytes": 41195,
+      "sha256": "fe289809a34a80600cf06b4b50fcb6b21ef0bd814c36e7ec59a227039ca96141",
+      "upstream": "https://github.com/spring-projects/spring-data-jpa/blob/4.0.9/src/main/antora/modules/ROOT/pages/jpa/query-methods.adoc"
+    },
+    {
+      "tech": "spring-data-jpa",
+      "version": "4.0.9",
+      "path": "spring-data-jpa/jpa/transactions.adoc",
+      "bytes": 4678,
+      "sha256": "ed1901b7d9dd23912da7bfa96d93b7e022c9c64a811787a2297879d45a306914",
+      "upstream": "https://github.com/spring-projects/spring-data-jpa/blob/4.0.9/src/main/antora/modules/ROOT/pages/jpa/transactions.adoc"
+    },
+    {
+      "tech": "spring-data-jpa",
+      "version": "4.0.9",
+      "path": "spring-data-jpa/jpa/specifications.adoc",
+      "bytes": 7856,
+      "sha256": "360dd67e4a1c695d02a8fba039c18684c6fa17afc04831a713cbd475be7f001d",
+      "upstream": "https://github.com/spring-projects/spring-data-jpa/blob/4.0.9/src/main/antora/modules/ROOT/pages/jpa/specifications.adoc"
+    },
+    {
+      "tech": "spring-data-jpa",
+      "version": "4.0.9",
+      "path": "spring-data-jpa/jpa/locking.adoc",
+      "bytes": 877,
+      "sha256": "0af5107a8180f76b3928a2381e8a63a496b873ea61765f6016345380f08570f5",
+      "upstream": "https://github.com/spring-projects/spring-data-jpa/blob/4.0.9/src/main/antora/modules/ROOT/pages/jpa/locking.adoc"
+    },
+    {
+      "tech": "spring-data-jpa",
+      "version": "4.0.9",
+      "path": "spring-data-jpa/repositories/projections.adoc",
+      "bytes": 4763,
+      "sha256": "2f97f8369f773a5a4ca83a7d4c48fe991a159b696844f890ac4d9f24ed4a9892",
+      "upstream": "https://github.com/spring-projects/spring-data-jpa/blob/4.0.9/src/main/antora/modules/ROOT/pages/repositories/projections.adoc"
+    }
+  ]
+}
