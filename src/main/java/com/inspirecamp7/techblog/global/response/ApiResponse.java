@@ -32,6 +32,10 @@ public class ApiResponse<T> {
 	}
 
 	public static ApiResponse<Void> failure(ErrorCode errorCode) {
-		return failure(errorCode.getCode(), errorCode.getMessage());
+		return failure(errorCode, null);
+	}
+
+	public static <T> ApiResponse<T> failure(ErrorCode errorCode, T data) {
+		return new ApiResponse<>(false, errorCode.getCode(), errorCode.getMessage(), data);
 	}
 }
