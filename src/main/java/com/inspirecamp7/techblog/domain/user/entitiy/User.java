@@ -2,6 +2,8 @@ package com.inspirecamp7.techblog.domain.user.entitiy;
 
 import java.time.LocalDate;
 
+import org.jspecify.annotations.Nullable;
+
 import com.inspirecamp7.techblog.global.common.BaseEntity;
 
 import jakarta.persistence.Column;
@@ -49,4 +51,6 @@ public class User extends BaseEntity {
 		this.nickname = nickname;
 		this.role = UserRole.USER;
 	}
+
+
 }
