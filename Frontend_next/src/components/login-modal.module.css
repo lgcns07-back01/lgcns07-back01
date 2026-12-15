@@ -1,0 +1,24 @@
+.dialog { position: fixed; inset: 0; margin: auto; padding: 0; border: 0; width: 100%; max-width: none; height: 100%; max-height: none; background: transparent; color: #111827; overflow-y: auto; font-family: inherit; }
+.dialog[open] { display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+.dialog::backdrop { background: rgb(17 24 39 / 48%); }
+.card { position: relative; flex-shrink: 0; width: 424px; max-width: 100%; margin: auto; padding: 31px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fff; box-shadow: 0 4px 6px #00000014; }
+.intro { text-align: center; margin-bottom: 28px; }
+.intro h2 { margin: 0; font-size: 30px; font-weight: 700; line-height: 1.5; }
+.intro p { margin: 8px 0 0; color: #4b5563; font-size: 14px; line-height: 1.5; }
+.form { display: flex; flex-direction: column; gap: 28px; }
+.fields { display: flex; flex-direction: column; gap: 16px; }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.5; }
+.field input { width: 100%; min-width: 0; height: 43px; padding: 10px 14px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; color: #111827; font: inherit; }
+.field input::placeholder { color: #4b5563; opacity: 1; }
+.field input:focus-visible { outline: 2px solid #059669; outline-offset: 2px; }
+.actions { display: flex; flex-direction: column; gap: 20px; }
+.submit { width: 100%; min-height: 46px; padding: 10px 20px; border: 0; border-radius: 8px; color: #fff; background: #047857; font-size: 14px; line-height: 1.5; }
+.submit:hover { background: #065f46; }
+.signup { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 0; color: #4b5563; font-size: 14px; line-height: 1.5; }
+.signup button { padding: 0; border: 0; background: transparent; color: #047857; font: inherit; text-decoration: underline; text-underline-position: under; }
+.submit:disabled, .signup button:disabled { opacity: .6; cursor: wait; }
+.field input:disabled { background: #f9fafb; }
+.close { position: absolute; top: 15px; right: 15px; width: 60px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: #f9fafb; color: #4b5563; font-size: 14px; line-height: 1.5; }
+.close:hover { background: #f3f4f6; }
+.notice { margin: 0; font-size: 13px; line-height: 1.6; color: #4b5563; }
+@media (max-width: 400px) { .card { padding: 28px 20px; } .intro { padding-top: 28px; } .field input { font-size: 16px; } }
