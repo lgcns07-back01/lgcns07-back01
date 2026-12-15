@@ -5,8 +5,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.inspirecamp7.techblog.domain.user.dto.UserCreateRequest;
+import com.inspirecamp7.techblog.domain.user.dto.UserCreateResponse;
 import com.inspirecamp7.techblog.domain.user.entitiy.User;
+import com.inspirecamp7.techblog.domain.user.exception.UserErrorCode;
 import com.inspirecamp7.techblog.domain.user.repository.UserRepository;
+import com.inspirecamp7.techblog.global.exception.BusinessException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -17,34 +20,30 @@ public class UserService {
 
 	private final UserRepository userRepository;
 	private final PasswordEncoder passwordEncoder;
+
 	@Transactional
-	public Long register(UserCreateRequest request) {
+	public UserCreateResponse register(UserCreateRequest request) {
 		validateDuplicateEmail(request.email());
 		validateDuplicateNickname(request.nickname());
 
-		User user= User.builder()
+		User user = User.builder()
 			.email(request.email())
 			.nickname(request.nickname())
 			.password(passwordEncoder.encode(request.password()))
 			.build();
 
-		userRepository.save(user);
-
-		return user.getId();
+		return UserCreateResponse.from(userRepository.save(user));
 	}
-
 
 	private void validateDuplicateEmail(String email) {
 		if (userRepository.existsByEmail(email)) {
-			throw new IllegalArgumentException("중복된 이메일");   // 공통에러 로 수정해야한다
+			throw new BusinessException(UserErrorCode.DUPLICATE_EMAIL);
 		}
 	}
 
 	private void validateDuplicateNickname(String nickname) {
 		if (userRepository.existsByNickname(nickname)) {
-			throw new IllegalArgumentException("중복된 닉네임"); // 공통에러 로 수정해야한다
+			throw new BusinessException(UserErrorCode.DUPLICATE_NICKNAME);
 		}
 	}
-
-
 }
