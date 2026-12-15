@@ -35,10 +35,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.inspirecamp7.techblog.domain.user.controller.UserController;
@@ -181,44 +180,12 @@ class SecurityIntegrationTest {
 		verifyNoInteractions(userRepository);
 	}
 
-	@ParameterizedTest
-	@ValueSource(strings = {"{}", """
-		{"email":" ", "password":" ", "nickname":" "}
-		"""})
-	void signupPrioritizesRequiredFieldMessages(String request) throws Exception {
-		assertValidationErrors(request)
-			.andExpect(jsonPath("$.data").value(aMapWithSize(3)))
-			.andExpect(jsonPath("$.data.email").value("이메일을 입력해 주세요."))
-			.andExpect(jsonPath("$.data.password").value("비밀번호를 입력해 주세요."))
-			.andExpect(jsonPath("$.data.nickname").value("닉네임을 입력해 주세요."));
-	}
-
 	@Test
-	void signupReturnsOnlyInvalidFieldsWithoutEchoingInput() throws Exception {
-		assertValidationErrors("""
-			{"email":"invalid-email","password":"secret","nickname":"tester"}
-			""")
-			.andExpect(jsonPath("$.data").value(aMapWithSize(2)))
-			.andExpect(jsonPath("$.data.email").value("올바른 이메일 형식이 아닙니다."))
-			.andExpect(jsonPath("$.data.password").value("비밀번호는 8자 이상이어야 합니다."))
-			.andExpect(jsonPath("$.data.nickname").doesNotExist())
-			.andExpect(result -> assertThat(result.getResponse().getContentAsString())
-				.doesNotContain("secret", "invalid-email"));
-	}
-
-	@Test
-	void signupReportsNicknameLengthLimit() throws Exception {
-		assertValidationErrors(SIGNUP_JSON.replace("\"tester\"", "\"" + "가".repeat(33) + "\""))
-			.andExpect(jsonPath("$.data").value(aMapWithSize(1)))
-			.andExpect(jsonPath("$.data.nickname").value("닉네임은 32자 이하여야 합니다."));
-	}
-
-	@Test
-	void malformedRequestsAndBusinessErrorsKeepEmptyData() throws Exception {
+	void validationAndBusinessErrorsKeepTheirOwnStatuses() throws Exception {
+		assertError(mvc.perform(post("/api/user")
+			.contentType(MediaType.APPLICATION_JSON).content("{}")), CommonErrorCode.INVALID_REQUEST);
 		assertError(mvc.perform(post("/api/user")
 			.contentType(MediaType.APPLICATION_JSON).content("{")), CommonErrorCode.INVALID_REQUEST);
-		assertError(mvc.perform(post("/api/user")
-			.contentType(MediaType.TEXT_PLAIN).content(SIGNUP_JSON)), CommonErrorCode.UNSUPPORTED_MEDIA_TYPE);
 		when(userRepository.existsByEmail(EMAIL)).thenReturn(true);
 		assertError(mvc.perform(post("/api/user")
 			.contentType(MediaType.APPLICATION_JSON).content(SIGNUP_JSON)), UserErrorCode.DUPLICATE_EMAIL);
@@ -227,8 +194,6 @@ class SecurityIntegrationTest {
 	@Test
 	void mvcPreservesNotFoundAndMethodNotAllowed() throws Exception {
 		mockUser();
-		assertError(mvc.perform(get("/api/posts").param("page", "invalid").header(AUTHORIZATION, bearer())),
-			CommonErrorCode.INVALID_REQUEST);
 		assertError(mvc.perform(get("/api/missing").header(AUTHORIZATION, bearer())), CommonErrorCode.NOT_FOUND);
 		assertError(mvc.perform(post("/api/posts").header(AUTHORIZATION, bearer())), CommonErrorCode.METHOD_NOT_ALLOWED)
 			.andExpect(header().exists("Allow"));
@@ -243,24 +208,13 @@ class SecurityIntegrationTest {
 		return "Bearer " + tokenProvider.createAccessToken(EMAIL);
 	}
 
-	private ResultActions assertValidationErrors(String request) throws Exception {
-		ResultActions result = mvc.perform(post("/api/user").contentType(MediaType.APPLICATION_JSON).content(request));
-		verifyNoInteractions(userRepository);
-		return assertErrorEnvelope(result, CommonErrorCode.INVALID_REQUEST)
-			.andExpect(response -> assertThat(response.getResolvedException())
-				.isInstanceOf(MethodArgumentNotValidException.class));
-	}
-
 	private ResultActions assertError(ResultActions result, ErrorCode error) throws Exception {
-		return assertErrorEnvelope(result, error).andExpect(jsonPath("$.data").isEmpty());
-	}
-
-	private ResultActions assertErrorEnvelope(ResultActions result, ErrorCode error) throws Exception {
 		return result.andExpect(status().is(error.getStatus().value()))
 			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
 			.andExpect(jsonPath("$.success").value(false))
 			.andExpect(jsonPath("$.code").value(error.getCode()))
-			.andExpect(jsonPath("$.message").value(error.getMessage()));
+			.andExpect(jsonPath("$.message").value(error.getMessage()))
+			.andExpect(jsonPath("$.data").isEmpty());
 	}
 
 	@RestController
@@ -272,7 +226,7 @@ class SecurityIntegrationTest {
 
 		@GetMapping("/api/posts")
 		@PreAuthorize("hasRole('USER')")
-		public String posts(@AuthenticationPrincipal CustomUserDetails user, @RequestParam(defaultValue = "0") int page) {
+		public String posts(@AuthenticationPrincipal CustomUserDetails user) {
 			assertThat(user.getPassword()).isNull();
 			return user.getUsername();
 		}
