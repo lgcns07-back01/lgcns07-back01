@@ -36,9 +36,11 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.inspirecamp7.techblog.domain.auth.controller.AuthController;
+import com.inspirecamp7.techblog.domain.auth.service.AuthService;
 import com.inspirecamp7.techblog.domain.user.controller.UserController;
 import com.inspirecamp7.techblog.domain.user.entitiy.User;
 import com.inspirecamp7.techblog.domain.user.exception.UserErrorCode;
@@ -54,13 +56,15 @@ import com.inspirecamp7.techblog.global.security.handler.JwtAuthenticationEntryP
 import com.inspirecamp7.techblog.global.security.handler.SecurityErrorResponseWriter;
 import com.inspirecamp7.techblog.global.security.jwt.JwtTokenProvider;
 
+import com.jayway.jsonpath.JsonPath;
+
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 
-@WebMvcTest(controllers = UserController.class, properties = {
+@WebMvcTest(controllers = {UserController.class, AuthController.class}, properties = {
 	"jwt.secret=" + SecurityIntegrationTest.TEST_SECRET, "jwt.access-token-expiration=1800000"
 })
-@Import({SecurityIntegrationTest.TestController.class, UserService.class, SecurityConfig.class,
+@Import({SecurityIntegrationTest.TestController.class, AuthService.class, UserService.class, SecurityConfig.class,
 	JwtTokenProvider.class, CustomUserDetailsService.class, JwtAuthenticationEntryPoint.class,
 	JwtAccessDeniedHandler.class, SecurityErrorResponseWriter.class})
 class SecurityIntegrationTest {
@@ -77,6 +81,9 @@ class SecurityIntegrationTest {
 
 	@Autowired
 	private JwtTokenProvider tokenProvider;
+
+	@Autowired
+	private PasswordEncoder passwordEncoder;
 
 	@MockitoBean
 	private UserRepository userRepository;
@@ -104,11 +111,55 @@ class SecurityIntegrationTest {
 			.andExpect(jsonPath("$.data.password").doesNotExist());
 	}
 
-	@Test
-	void loginIgnoresInvalidTokens() throws Exception {
-		mvc.perform(post("/api/auth/login")).andExpect(status().isOk());
-		mvc.perform(post("/api/auth/login").header(AUTHORIZATION, "Bearer invalid")).andExpect(status().isOk());
+	@ParameterizedTest
+	@ValueSource(booleans = {false, true})
+	void loginIssuesUsableToken(boolean includeInvalidToken) throws Exception {
+		mockLoginUser();
+		var request = post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+			.content("""
+				{"email":"tester@example.org","password":"test-password"}
+				""");
+		if (includeInvalidToken) {
+			request.header(AUTHORIZATION, "Bearer invalid");
+		}
+
+		String response = mvc.perform(request)
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.success").value(true))
+			.andExpect(jsonPath("$.data").value(aMapWithSize(1)))
+			.andExpect(jsonPath("$.data.accessToken").isNotEmpty())
+			.andReturn().getResponse().getContentAsString();
+		String token = JsonPath.read(response, "$.data.accessToken");
+		mvc.perform(get("/api/posts").header(AUTHORIZATION, "Bearer " + token))
+			.andExpect(status().isOk())
+			.andExpect(content().string(EMAIL));
+	}
+
+	@ParameterizedTest
+	@ValueSource(booleans = {false, true})
+	void invalidLoginReturnsSameError(boolean registered) throws Exception {
+		if (registered) {
+			mockLoginUser();
+		}
+		assertError(mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+			.content("""
+				{"email":"tester@example.org","password":"wrong-password"}
+				""")), AuthErrorCode.INVALID_CREDENTIALS);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"{}", "{", "{\"email\":\"invalid\",\"password\":\"test-password\"}",
+		"{\"email\":\"tester@example.org\",\"password\":\" \"}"})
+	void invalidLoginRequestIsRejected(String body) throws Exception {
+		assertError(mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+			.content(body)), CommonErrorCode.INVALID_REQUEST);
 		verifyNoInteractions(userRepository);
+	}
+
+	private void mockLoginUser() {
+		User user = User.builder().email(EMAIL).nickname("tester")
+			.password(passwordEncoder.encode("test-password")).build();
+		when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
 	}
 
 	@ParameterizedTest
@@ -218,10 +269,6 @@ class SecurityIntegrationTest {
 
 	@RestController
 	static class TestController {
-
-		@PostMapping("/api/auth/login")
-		public void auth() {
-		}
 
 		@GetMapping("/api/posts")
 		@PreAuthorize("hasRole('USER')")
