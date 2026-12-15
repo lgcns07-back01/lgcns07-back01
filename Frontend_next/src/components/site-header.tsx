@@ -5,8 +5,9 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { JetBrains_Mono, Noto_Sans_KR } from "next/font/google";
 import styles from "./site-header.module.css";
+import { LoginModal } from "./login-modal";
 
-const headerFont = Noto_Sans_KR({ subsets: ["latin"], weight: ["400", "500"], display: "swap" });
+const headerFont = Noto_Sans_KR({ subsets: ["latin"], weight: ["400", "500", "700"], display: "swap" });
 const logoFont = JetBrains_Mono({ subsets: ["latin"], weight: "400", display: "swap" });
 
 type HeaderProps =
@@ -17,6 +18,7 @@ export function SiteHeader({ user = null, onLogout }: HeaderProps) {
   const pathname = usePathname();
   const [loggingOut, setLoggingOut] = useState(false);
   const [error, setError] = useState("");
+  const [loginOpen, setLoginOpen] = useState(false);
 
   async function logout() {
     if (!onLogout || loggingOut) return;
@@ -44,11 +46,12 @@ export function SiteHeader({ user = null, onLogout }: HeaderProps) {
             <Link className={styles.primary} href="/posts/new">글 작성</Link>
             <button className={styles.outline} onClick={logout} disabled={loggingOut}>{loggingOut ? "로그아웃 중…" : "로그아웃"}</button>
           </> : <>
-            <Link className={styles.primary} href="/login">로그인</Link>
+            <button type="button" className={styles.primary} onClick={() => setLoginOpen(true)} aria-haspopup="dialog" aria-expanded={loginOpen}>로그인</button>
           </>}
         </div>
       </div>
       {error && <p className={styles.error} role="alert">{error}</p>}
+      {loginOpen && <LoginModal onClose={() => setLoginOpen(false)} />}
     </header>
   );
 }
