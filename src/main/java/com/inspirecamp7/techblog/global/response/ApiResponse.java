@@ -16,7 +16,7 @@ public class ApiResponse<T> {
 	private final T data;
 
 	public static <T> ApiResponse<T> success(T data) {
-		return new ApiResponse<>(true, "SUCCESS", "요청 성공", data);
+		return new ApiResponse<>(true, "SUCCESS","요청 성공", data);
 	}
 
 	public static <T> ApiResponse<T> success(String message, T data) {

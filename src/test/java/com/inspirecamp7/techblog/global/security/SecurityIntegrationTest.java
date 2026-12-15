@@ -131,8 +131,11 @@ class SecurityIntegrationTest {
 		String response = mvc.perform(request)
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.success").value(true))
-			.andExpect(jsonPath("$.data").value(aMapWithSize(1)))
+			.andExpect(jsonPath("$.data").value(aMapWithSize(4)))
 			.andExpect(jsonPath("$.data.accessToken").isNotEmpty())
+			.andExpect(jsonPath("$.data.accessTokenType").value("Bearer"))
+			.andExpect(jsonPath("$.data.accessTokenExpirationTime").value(1800000))
+			.andExpect(jsonPath("$.data.email").value(EMAIL))
 			.andReturn().getResponse().getContentAsString();
 		String token = JsonPath.read(response, "$.data.accessToken");
 		mvc.perform(get("/api/posts").header(AUTHORIZATION, "Bearer " + token))

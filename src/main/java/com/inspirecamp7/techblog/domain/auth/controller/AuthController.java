@@ -25,9 +25,14 @@ public class AuthController {
 	private final AuthService authService;
 
 	@PostMapping("/login")
-	public ResponseEntity<ApiResponse<LoginResponse>> login(@Valid @RequestBody LoginRequest request) {
+	public ResponseEntity<ApiResponse<LoginResponse>> login(
+		@RequestBody
+		@Valid
+		LoginRequest request) {
+
 		LoginResponse response = authService.login(request);
-		return ResponseEntity.ok(ApiResponse.success(response));
+		return ResponseEntity.ok(
+			ApiResponse.success(response));
 	}
 
 	@PostMapping("/signup")

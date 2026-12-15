@@ -37,8 +37,14 @@ public class AuthService {
 			)
 		);
 
-		String accessToken = jwtTokenProvider.createAccessToken(authentication.getName());
-		return new LoginResponse(accessToken);
+		String email = authentication.getName();
+		String accessToken = jwtTokenProvider.createAccessToken(email);
+
+		return LoginResponse.of(
+			accessToken,
+			jwtTokenProvider.getAccessTokenExpirationTime(),
+			email
+		);
 	}
 
 	@Transactional
