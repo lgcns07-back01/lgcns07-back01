@@ -1,5 +1,7 @@
 package com.inspirecamp7.techblog.global.response;
 
+import com.inspirecamp7.techblog.global.exception.ErrorCode;
+
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -27,5 +29,9 @@ public class ApiResponse<T> {
 
 	public static ApiResponse<Void> failure(String code, String message) {
 		return new ApiResponse<>(false, code, message, null);
+	}
+
+	public static ApiResponse<Void> failure(ErrorCode errorCode) {
+		return failure(errorCode.getCode(), errorCode.getMessage());
 	}
 }
