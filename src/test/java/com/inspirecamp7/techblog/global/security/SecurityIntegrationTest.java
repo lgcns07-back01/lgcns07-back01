@@ -43,9 +43,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.inspirecamp7.techblog.domain.auth.controller.AuthController;
 import com.inspirecamp7.techblog.domain.auth.service.AuthService;
+import com.inspirecamp7.techblog.domain.user.controller.UserController;
 import com.inspirecamp7.techblog.domain.user.entitiy.User;
 import com.inspirecamp7.techblog.domain.user.exception.UserErrorCode;
 import com.inspirecamp7.techblog.domain.user.repository.UserRepository;
+import com.inspirecamp7.techblog.domain.user.service.UserService;
 import com.inspirecamp7.techblog.global.exception.CommonErrorCode;
 import com.inspirecamp7.techblog.global.exception.ErrorCode;
 import com.inspirecamp7.techblog.global.security.details.CustomUserDetails;
@@ -61,10 +63,10 @@ import com.jayway.jsonpath.JsonPath;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 
-@WebMvcTest(controllers = AuthController.class, properties = {
+@WebMvcTest(controllers = {UserController.class, AuthController.class}, properties = {
 	"jwt.secret=" + SecurityIntegrationTest.TEST_SECRET, "jwt.access-token-expiration=1800000"
 })
-@Import({SecurityIntegrationTest.TestController.class, AuthService.class, SecurityConfig.class,
+@Import({SecurityIntegrationTest.TestController.class, AuthService.class, UserService.class, SecurityConfig.class,
 	JwtTokenProvider.class, CustomUserDetailsService.class, JwtAuthenticationEntryPoint.class,
 	JwtAccessDeniedHandler.class, SecurityErrorResponseWriter.class})
 class SecurityIntegrationTest {
@@ -73,6 +75,7 @@ class SecurityIntegrationTest {
 	private static final SecretKey KEY = Keys.hmacShaKeyFor(TEST_SECRET.getBytes(StandardCharsets.UTF_8));
 	private static final String EMAIL = "tester@example.org";
 	private static final String SIGNUP_PATH = "/api/auth/signup";
+	private static final String ME_PATH = "/api/user/me";
 	private static final String SIGNUP_JSON = """
 		{"email":"tester@example.org","password":"test-password","nickname":"tester"}
 		""";
@@ -196,7 +199,8 @@ class SecurityIntegrationTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"/api/user", SIGNUP_PATH, "/api/auth/login", "/api/auth/other", "/api/posts", "/error"})
+	@ValueSource(strings = {"/api/user", ME_PATH, SIGNUP_PATH, "/api/auth/login", "/api/auth/other",
+		"/api/posts", "/error"})
 	void allGetRequestsRequireAuthentication(String path) throws Exception {
 		assertError(mvc.perform(get(path)), AuthErrorCode.UNAUTHORIZED)
 			.andExpect(header().string(WWW_AUTHENTICATE, "Bearer"));
@@ -206,6 +210,28 @@ class SecurityIntegrationTest {
 	void otherPostsRequireAuthentication() throws Exception {
 		assertError(mvc.perform(post("/api/user")), AuthErrorCode.UNAUTHORIZED);
 		assertError(mvc.perform(post("/api/auth/other")), AuthErrorCode.UNAUTHORIZED);
+	}
+
+	@Test
+	void meReturnsAuthenticatedUserProfile() throws Exception {
+		User user = mockUser();
+		when(userRepository.findById(42L)).thenReturn(Optional.of(user));
+
+		mvc.perform(get(ME_PATH).header(AUTHORIZATION, bearer()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.success").value(true))
+			.andExpect(jsonPath("$.data").value(aMapWithSize(3)))
+			.andExpect(jsonPath("$.data.id").value(42))
+			.andExpect(jsonPath("$.data.email").value(EMAIL))
+			.andExpect(jsonPath("$.data.nickname").value("tester"));
+	}
+
+	@Test
+	void meReturnsNotFoundWhenUserDisappearsAfterAuthentication() throws Exception {
+		mockUser();
+		when(userRepository.findById(42L)).thenReturn(Optional.empty());
+
+		assertError(mvc.perform(get(ME_PATH).header(AUTHORIZATION, bearer())), UserErrorCode.USER_NOT_FOUND);
 	}
 
 	@Test
@@ -316,9 +342,11 @@ class SecurityIntegrationTest {
 			.andExpect(header().exists("Allow"));
 	}
 
-	private void mockUser() {
+	private User mockUser() {
 		User user = User.builder().email(EMAIL).password("password-hash").nickname("tester").build();
+		ReflectionTestUtils.setField(user, "id", 42L);
 		when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+		return user;
 	}
 
 	private String bearer() {
