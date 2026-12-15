@@ -43,11 +43,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.inspirecamp7.techblog.domain.auth.controller.AuthController;
 import com.inspirecamp7.techblog.domain.auth.service.AuthService;
-import com.inspirecamp7.techblog.domain.user.controller.UserController;
 import com.inspirecamp7.techblog.domain.user.entitiy.User;
 import com.inspirecamp7.techblog.domain.user.exception.UserErrorCode;
 import com.inspirecamp7.techblog.domain.user.repository.UserRepository;
-import com.inspirecamp7.techblog.domain.user.service.UserService;
 import com.inspirecamp7.techblog.global.exception.CommonErrorCode;
 import com.inspirecamp7.techblog.global.exception.ErrorCode;
 import com.inspirecamp7.techblog.global.security.details.CustomUserDetails;
@@ -63,10 +61,10 @@ import com.jayway.jsonpath.JsonPath;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 
-@WebMvcTest(controllers = {UserController.class, AuthController.class}, properties = {
+@WebMvcTest(controllers = AuthController.class, properties = {
 	"jwt.secret=" + SecurityIntegrationTest.TEST_SECRET, "jwt.access-token-expiration=1800000"
 })
-@Import({SecurityIntegrationTest.TestController.class, AuthService.class, UserService.class, SecurityConfig.class,
+@Import({SecurityIntegrationTest.TestController.class, AuthService.class, SecurityConfig.class,
 	JwtTokenProvider.class, CustomUserDetailsService.class, JwtAuthenticationEntryPoint.class,
 	JwtAccessDeniedHandler.class, SecurityErrorResponseWriter.class})
 class SecurityIntegrationTest {
@@ -74,6 +72,7 @@ class SecurityIntegrationTest {
 	static final String TEST_SECRET = "test-only-0123456789abcdefghijklmnopqrstuvwxyz-0123456789abcdefg";
 	private static final SecretKey KEY = Keys.hmacShaKeyFor(TEST_SECRET.getBytes(StandardCharsets.UTF_8));
 	private static final String EMAIL = "tester@example.org";
+	private static final String SIGNUP_PATH = "/api/auth/signup";
 	private static final String SIGNUP_JSON = """
 		{"email":"tester@example.org","password":"test-password","nickname":"tester"}
 		""";
@@ -95,16 +94,17 @@ class SecurityIntegrationTest {
 	void signupReturnsOnlyPublicUserFields(boolean includeInvalidToken) throws Exception {
 		when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
 			User user = invocation.getArgument(0);
+			assertThat(passwordEncoder.matches("test-password", user.getPassword())).isTrue();
 			ReflectionTestUtils.setField(user, "id", 42L);
 			return user;
 		});
-		var request = post("/api/user").contentType(MediaType.APPLICATION_JSON).content(SIGNUP_JSON);
+		var request = post(SIGNUP_PATH).contentType(MediaType.APPLICATION_JSON).content(SIGNUP_JSON);
 		if (includeInvalidToken) {
 			request.header(AUTHORIZATION, "Bearer invalid");
 		}
 
 		mvc.perform(request)
-			.andExpect(status().isOk())
+			.andExpect(status().isCreated())
 			.andExpect(jsonPath("$.success").value(true))
 			.andExpect(jsonPath("$.data").value(aMapWithSize(3)))
 			.andExpect(jsonPath("$.data.id").value(42))
@@ -196,15 +196,15 @@ class SecurityIntegrationTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"/api/user", "/api/auth/login", "/api/auth/other", "/api/posts", "/error"})
+	@ValueSource(strings = {"/api/user", SIGNUP_PATH, "/api/auth/login", "/api/auth/other", "/api/posts", "/error"})
 	void allGetRequestsRequireAuthentication(String path) throws Exception {
 		assertError(mvc.perform(get(path)), AuthErrorCode.UNAUTHORIZED)
 			.andExpect(header().string(WWW_AUTHENTICATE, "Bearer"));
 	}
 
 	@Test
-	void otherAuthPostsAreProtected() throws Exception {
-		assertError(mvc.perform(post("/api/auth/signup")), AuthErrorCode.UNAUTHORIZED);
+	void otherPostsRequireAuthentication() throws Exception {
+		assertError(mvc.perform(post("/api/user")), AuthErrorCode.UNAUTHORIZED);
 		assertError(mvc.perform(post("/api/auth/other")), AuthErrorCode.UNAUTHORIZED);
 	}
 
@@ -297,12 +297,12 @@ class SecurityIntegrationTest {
 
 	@Test
 	void malformedRequestsAndBusinessErrorsKeepEmptyData() throws Exception {
-		assertError(mvc.perform(post("/api/user")
+		assertError(mvc.perform(post(SIGNUP_PATH)
 			.contentType(MediaType.APPLICATION_JSON).content("{")), CommonErrorCode.INVALID_REQUEST);
-		assertError(mvc.perform(post("/api/user")
+		assertError(mvc.perform(post(SIGNUP_PATH)
 			.contentType(MediaType.TEXT_PLAIN).content(SIGNUP_JSON)), CommonErrorCode.UNSUPPORTED_MEDIA_TYPE);
 		when(userRepository.existsByEmail(EMAIL)).thenReturn(true);
-		assertError(mvc.perform(post("/api/user")
+		assertError(mvc.perform(post(SIGNUP_PATH)
 			.contentType(MediaType.APPLICATION_JSON).content(SIGNUP_JSON)), UserErrorCode.DUPLICATE_EMAIL);
 	}
 
@@ -326,7 +326,7 @@ class SecurityIntegrationTest {
 	}
 
 	private ResultActions assertValidationErrors(String request) throws Exception {
-		ResultActions result = mvc.perform(post("/api/user").contentType(MediaType.APPLICATION_JSON).content(request));
+		ResultActions result = mvc.perform(post(SIGNUP_PATH).contentType(MediaType.APPLICATION_JSON).content(request));
 		verifyNoInteractions(userRepository);
 		return assertErrorEnvelope(result, CommonErrorCode.INVALID_REQUEST)
 			.andExpect(response -> assertThat(response.getResolvedException())
