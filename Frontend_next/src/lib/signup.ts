@@ -1,4 +1,4 @@
-﻿export type SignupInput = { email: string; password: string; nickname: string };
+export type SignupInput = { email: string; password: string; nickname: string };
 export type SignupUser = { id: number; email: string; nickname: string };
 export type LoginInput = { email: string; password: string };
 export type LoginResult = { accessToken: string; accessTokenType: "Bearer"; accessTokenExpirationTime: number; email: string };
@@ -25,15 +25,19 @@ async function authRequest<T>(path: string, input: SignupInput | LoginInput, exp
     body: JSON.stringify(input),
     signal,
   });
-  const result = (await response.json().catch(() => null)) as ApiSuccess<T> | ApiFailure | null;
-  if (!response.ok || result?.success === false) {
-    const code = result && "code" in result ? result.code : "";
-    throw new Error(messages[code] ?? (result && "message" in result && result.message ? result.message : "요청에 실패했습니다. 다시 시도해 주세요."));
+  const result = (await response.json().catch(() => null)) as ApiSuccess<T> | ApiFailure | T | null;
+  const envelope = result && typeof result === "object" && "success" in result
+    ? result as ApiSuccess<T> | ApiFailure
+    : null;
+  if (!response.ok || envelope?.success === false) {
+    const error = result as { code?: string; message?: string } | null;
+    throw new Error(messages[error?.code ?? ""] ?? error?.message ?? "요청에 실패했습니다. 다시 시도해 주세요.");
   }
-  if (response.status !== expectedStatus || result?.success !== true || !result.data) {
+  const data = envelope?.success === true ? envelope.data : result;
+  if (response.status !== expectedStatus || !data || typeof data !== "object") {
     throw new Error("서버 응답을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.");
   }
-  return result.data;
+  return data as T;
 }
 
 export async function signup(input: SignupInput, signal?: AbortSignal): Promise<SignupUser> {
@@ -62,14 +66,16 @@ export async function getCurrentUser(signal?: AbortSignal): Promise<CurrentUser>
     headers: { Authorization: `Bearer ${token}` },
     signal,
   });
-  const result = (await response.json().catch(() => null)) as ApiSuccess<CurrentUser> | ApiFailure | null;
-  if (!response.ok || result?.success === false) {
+  const result = (await response.json().catch(() => null)) as ApiSuccess<CurrentUser> | ApiFailure | CurrentUser | null;
+  const envelope = result && "success" in result ? result : null;
+  if (!response.ok || envelope?.success === false) {
     if (response.status === 401) sessionStorage.removeItem("accessToken");
-    const code = result && "code" in result ? result.code : "";
-    throw new Error(result?.message || messages[code] || "회원 정보를 불러오지 못했어요.");
+    const error = result as { code?: string; message?: string } | null;
+    throw new Error(error?.message || messages[error?.code ?? ""] || "회원 정보를 불러오지 못했어요.");
   }
-  if (response.status !== 200 || result?.success !== true || typeof result.data?.id !== "number" || typeof result.data?.email !== "string" || typeof result.data?.nickname !== "string") {
+  const data = envelope?.success === true ? envelope.data : result;
+  if (response.status !== 200 || !data || !("id" in data) || typeof data.id !== "number" || typeof data.email !== "string" || typeof data.nickname !== "string") {
     throw new Error("회원 정보를 확인하지 못했어요.");
   }
-  return result.data;
+  return data;
 }

@@ -25,3 +25,8 @@
 .close:hover { background: #f3f4f6; }
 .notice { margin: 0; font-size: 13px; line-height: 1.6; color: #4b5563; }
 @media (max-width: 400px) { .card { padding: 28px 20px; } .intro { padding-top: 28px; } .field input { font-size: 16px; } }
+
+.complete { display: flex; flex-direction: column; align-items: center; gap: 16px; padding-top: 24px; text-align: center; }
+.completeIcon { color: #047857; }
+.complete h2 { font-size: 22px; font-weight: 700; margin: 0; }
+.complete p { font-size: 14px; color: #4b5563; margin: 0 0 12px; }
