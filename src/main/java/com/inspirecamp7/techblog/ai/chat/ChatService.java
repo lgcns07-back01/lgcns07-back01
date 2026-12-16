@@ -3,17 +3,24 @@ package com.inspirecamp7.techblog.ai.chat;
 import com.inspirecamp7.techblog.ai.chat.dto.ChatResponseData;
 import com.inspirecamp7.techblog.ai.chat.dto.ChatResponseData.DocumentSourceDto;
 import com.inspirecamp7.techblog.ai.chat.dto.ChatResponseData.DraftPostDto;
+import com.inspirecamp7.techblog.ai.exception.AiErrorCode;
 import com.inspirecamp7.techblog.ai.rag.ingest.IngestionService;
 import com.inspirecamp7.techblog.ai.rag.search.SpringDocRetriever;
 import com.inspirecamp7.techblog.ai.tool.PostAiTools;
+import com.inspirecamp7.techblog.global.exception.BusinessException;
 import java.util.List;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.document.Document;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 
 @Service
 public class ChatService {
+
+    private static final Logger log = LoggerFactory.getLogger(ChatService.class);
 
     private static final String NOT_FOUND_ANSWER = "제공된 문서에서 확인할 수 없습니다.";
 
@@ -34,7 +41,19 @@ public class ChatService {
         this.postAiTools = postAiTools;
     }
 
+    // AI 호출이 실패하면 502(AI_001)로 바꾼다. DB 오류는 그대로 두어 500이 되게 한다
     public ChatResponseData chat(String question, String conversationId) {
+        try {
+            return answer(question);
+        } catch (DataAccessException | BusinessException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            log.error("AI 답변 생성에 실패했습니다.", e);
+            throw new BusinessException(AiErrorCode.AI_RESPONSE_FAILED);
+        }
+    }
+
+    private ChatResponseData answer(String question) {
         // 1) 질문을 영어로 바꿔 관련 문서 조각을 찾는다
         List<Document> docs = docRetriever.retrieve(question);
 
@@ -46,7 +65,7 @@ public class ChatService {
                 .entity(AiDraftPayload.class);
 
         if (payload == null) {
-            return new ChatResponseData(NOT_FOUND_ANSWER, List.of(), null);
+            throw new BusinessException(AiErrorCode.AI_RESPONSE_FAILED);
         }
 
         DraftPostDto draft = null;

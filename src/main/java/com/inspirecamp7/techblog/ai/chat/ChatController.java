@@ -3,6 +3,7 @@ package com.inspirecamp7.techblog.ai.chat;
 import com.inspirecamp7.techblog.ai.chat.dto.ChatRequest;
 import com.inspirecamp7.techblog.ai.chat.dto.ChatResponseData;
 import com.inspirecamp7.techblog.ai.chat.dto.DocumentSearchResponseData;
+import com.inspirecamp7.techblog.global.response.ApiResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -33,19 +34,19 @@ public class ChatController {
     }
 
     @PostMapping("/chat")
-    public ResponseEntity<ChatResponseData> chat(@Valid @RequestBody ChatRequest request) {
+    public ResponseEntity<ApiResponse<ChatResponseData>> chat(@Valid @RequestBody ChatRequest request) {
         ChatResponseData data = chatService.chat(request.question().trim(), request.conversationId());
-        return ResponseEntity.ok(data);
+        return ResponseEntity.ok(ApiResponse.of(data));
     }
 
     @GetMapping("/documents/search")
-    public ResponseEntity<DocumentSearchResponseData> searchDocuments(
+    public ResponseEntity<ApiResponse<DocumentSearchResponseData>> searchDocuments(
             @RequestParam("q") @NotBlank(message = "검색어를 1~1000자로 입력해 주세요.") @Size(max = 1000) String q,
             @RequestParam(value = "topK", defaultValue = "4") @Min(1) @Max(10) int topK,
             @RequestParam(value = "threshold", defaultValue = "0.0") @DecimalMin("0.0") @DecimalMax("1.0") double threshold,
             @RequestParam(value = "tech", required = false) String tech
     ) {
         DocumentSearchResponseData data = documentSearchService.search(q.trim(), topK, threshold, tech);
-        return ResponseEntity.ok(data);
+        return ResponseEntity.ok(ApiResponse.of(data));
     }
 }
