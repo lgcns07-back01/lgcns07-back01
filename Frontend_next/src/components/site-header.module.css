@@ -11,7 +11,7 @@
 .nav a { color: var(--header-muted); }
 .nav a[aria-current="page"] { color: var(--header-text); }
 .nav a:hover { color: var(--header-green); }
-.actions { display: flex; align-items: center; gap: 12px; font-size: 14px; line-height: 1.5; white-space: nowrap; }
+.actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-left: auto; font-size: 14px; line-height: 1.5; white-space: nowrap; }
 .primary, .outline { display: inline-flex; justify-content: center; align-items: center; padding: 10px 20px; border: 1px solid transparent; border-radius: 8px; font-size: 14px; line-height: 1.5; }
 .primary { background: var(--header-green); color: #fff; }
 .primary:hover { background: #047857; }
@@ -19,6 +19,14 @@
 .outline:hover { background: #f9fafb; }
 .outline:disabled { opacity: .6; cursor: wait; }
 .nickname { max-width: 140px; overflow: hidden; text-overflow: ellipsis; color: var(--header-muted); }
+.userMenu { position: relative; }
+.userTrigger { display: flex; align-items: center; gap: 7px; min-height: 42px; padding: 7px 10px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--header-text); cursor: pointer; }
+.userTrigger:hover, .userTrigger[aria-expanded="true"] { background: #f3f8f5; }
+.chevron { font-size: 18px; line-height: 1; }
+.dropdown { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; min-width: 150px; padding: 6px; border: 1px solid var(--header-border); border-radius: 10px; background: #fff; box-shadow: 0 8px 24px #0000001a; }
+.dropdown button { width: 100%; padding: 10px 12px; border: 0; border-radius: 6px; background: transparent; color: var(--header-text); text-align: left; cursor: pointer; }
+.dropdown button:hover { background: #ecfdf5; color: var(--header-green); }
+.loadingUser { color: var(--header-muted); }
 .error { margin: 0 auto; padding: 0 24px 12px; max-width: 1072px; color: #b91c1c; font-size: 14px; }
 @media (max-width: 800px) {
   .inner { flex-wrap: wrap; gap: 16px; width: calc(100% - 40px); padding: 14px 0; }
