@@ -35,7 +35,7 @@ public class CommentController {
             @Valid @RequestBody CommentDTO.Request updateRequest,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
 
-        CommentDTO.Response updetedComment = commentService.createComment(commentId, updateRequest, userDetails.getId());
+        CommentDTO.Response updetedComment = commentService.updateComment(commentId, updateRequest, userDetails.getId());
         return ResponseEntity.ok(ApiResponse.of(updetedComment));
     }
 
