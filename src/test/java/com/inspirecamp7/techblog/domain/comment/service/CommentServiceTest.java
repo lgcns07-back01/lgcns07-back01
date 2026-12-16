@@ -2,16 +2,25 @@ package com.inspirecamp7.techblog.domain.comment.service;
 
 import com.inspirecamp7.techblog.domain.comment.dto.CommentDTO;
 import com.inspirecamp7.techblog.domain.comment.entity.Comment;
+import com.inspirecamp7.techblog.domain.comment.exception.CommentErrorCode;
 import com.inspirecamp7.techblog.domain.comment.repository.CommentRepository;
 import com.inspirecamp7.techblog.domain.user.entitiy.User;
+import com.inspirecamp7.techblog.domain.user.exception.UserErrorCode;
 import com.inspirecamp7.techblog.domain.user.repository.UserRepository;
+import com.inspirecamp7.techblog.global.exception.BusinessException;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * CommentService 테스트
@@ -76,4 +85,59 @@ class CommentServiceTest {
                 .build();
     }
 
+    @Nested
+    @DisplayName("댓글 등록 createComment()")
+    class Create {
+
+        //등록하면 로그인한 회원이 작성자로 저장된다 -> 내용·작성자 id·닉네임이 맞음
+        @Test
+        @DisplayName("등록하면 로그인한 회원이 작성자로 저장된다")
+        void createComment() {
+            CommentDTO.Response response = commentService.createComment(1L, request("새 댓글"), writer.getId());
+
+            assertThat(response.getId()).isNotNull();
+            assertThat(response.getContent()).isEqualTo("새 댓글");
+            assertThat(response.getAuthor().getId()).isEqualTo(writer.getId());
+            assertThat(response.getAuthor().getNickname()).isEqualTo(writer.getNickname());
+
+            //DB에서 다시 꺼내 확인
+            flushAndClear();
+            Comment saved = commentRepository.findById(response.getId()).orElseThrow();
+            assertThat(saved.getUser().getId()).isEqualTo(writer.getId());
+        }
+
+        //없는 회원 id로 등록한다 -> USER_NOT_FOUND
+        @Test
+        @DisplayName("존재하지 않는 회원 id로 댓글 등록 시 404 BusinessException")
+        void createComment_userNotFound() {
+            //assertThatThrownBy : 해당 코드 실행 시 오류가 나야 통과한다
+            assertThatThrownBy(() -> commentService.createComment(1L, request("새 댓글"), 9999L))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode").isEqualTo(UserErrorCode.USER_NOT_FOUND);
+        }
+    }
+
+    @Nested
+    @DisplayName("댓글 수정 updateComment()")
+    class Update {
+        
+        //작성자 본인이 수정 -> 내용이 바뀜
+        
+        //다른 회원이 수정 -> COMMENT_FORBIDDEN(403), 내용은 그대로
+        
+        //없는 댓글 수정 -> COMMENT_NOT_FOUND(404)
+        
+        
+    }
+
+    @Nested
+    @DisplayName("댓글 삭제 deleteComment()")
+    class Delete {
+        
+        //작성자 본인이 삭제 -> 댓글이 없어짐, 회원은 남음
+        
+        //다른 회원이 삭제 -> COMMENT_FORBIDDEN(403), 댓글은 남음
+        
+        //없는 댓글 삭제 -> COMMENT_NOT_FOUND(404)
+    }
 }
