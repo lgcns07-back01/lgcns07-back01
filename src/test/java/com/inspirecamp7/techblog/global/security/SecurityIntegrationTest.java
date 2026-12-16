@@ -2,13 +2,22 @@ package com.inspirecamp7.techblog.global.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.aMapWithSize;
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.http.HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS;
+import static org.springframework.http.HttpHeaders.ACCESS_CONTROL_ALLOW_HEADERS;
+import static org.springframework.http.HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS;
+import static org.springframework.http.HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN;
+import static org.springframework.http.HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS;
+import static org.springframework.http.HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD;
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
+import static org.springframework.http.HttpHeaders.ORIGIN;
 import static org.springframework.http.HttpHeaders.WWW_AUTHENTICATE;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -24,6 +33,7 @@ import javax.crypto.SecretKey;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -65,7 +75,8 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 
 @WebMvcTest(controllers = {UserController.class, AuthController.class}, properties = {
-	"jwt.secret=" + SecurityIntegrationTest.TEST_SECRET, "jwt.access-token-expiration=1800000"
+	"jwt.secret=" + SecurityIntegrationTest.TEST_SECRET, "jwt.access-token-expiration=1800000",
+	"CORS_ALLOWED_ORIGINS=http://localhost:3000,https://blog.example.org"
 })
 @Import({SecurityIntegrationTest.TestController.class, AuthService.class, UserService.class, SecurityConfig.class,
 	JwtTokenProvider.class, CustomUserDetailsService.class, JwtAuthenticationEntryPoint.class,
@@ -93,6 +104,44 @@ class SecurityIntegrationTest {
 
 	@MockitoBean
 	private UserRepository userRepository;
+
+	@ParameterizedTest
+	@CsvSource({
+		"http://localhost:3000, GET, /api/user/me",
+		"https://blog.example.org, POST, /api/ai/chat",
+		"http://localhost:3000, PUT, /api/posts/42",
+		"http://localhost:3000, PATCH, /api/posts/42",
+		"http://localhost:3000, DELETE, /api/posts/42"
+	})
+	void allowsPreflightBeforeJwtAuthentication(String origin, String method, String path) throws Exception {
+		mvc.perform(options(path)
+				.header(ORIGIN, origin)
+				.header(ACCESS_CONTROL_REQUEST_METHOD, method)
+				.header(ACCESS_CONTROL_REQUEST_HEADERS, "authorization, content-type"))
+			.andExpect(status().isOk())
+			.andExpect(header().string(ACCESS_CONTROL_ALLOW_ORIGIN, origin))
+			.andExpect(header().string(ACCESS_CONTROL_ALLOW_METHODS, containsString(method)))
+			.andExpect(header().string(ACCESS_CONTROL_ALLOW_HEADERS, containsString("authorization")))
+			.andExpect(header().string(ACCESS_CONTROL_ALLOW_HEADERS, containsString("content-type")))
+			.andExpect(header().doesNotExist(ACCESS_CONTROL_ALLOW_CREDENTIALS));
+		verifyNoInteractions(userRepository);
+	}
+
+	@Test
+	void rejectsPreflightFromUnknownOrigin() throws Exception {
+		mvc.perform(options(ME_PATH)
+				.header(ORIGIN, "https://untrusted.example.org")
+				.header(ACCESS_CONTROL_REQUEST_METHOD, "GET")
+				.header(ACCESS_CONTROL_REQUEST_HEADERS, "authorization"))
+			.andExpect(status().isForbidden())
+			.andExpect(header().doesNotExist(ACCESS_CONTROL_ALLOW_ORIGIN));
+	}
+
+	@Test
+	void allowedOriginCanReadAuthenticationErrorsButStillNeedsToken() throws Exception {
+		assertError(mvc.perform(get(ME_PATH).header(ORIGIN, "http://localhost:3000")), AuthErrorCode.UNAUTHORIZED)
+			.andExpect(header().string(ACCESS_CONTROL_ALLOW_ORIGIN, "http://localhost:3000"));
+	}
 
 	@ParameterizedTest
 	@ValueSource(booleans = {false, true})
