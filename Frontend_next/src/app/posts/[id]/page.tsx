@@ -1,15 +1,10 @@
-"use client"
+"use client";
 
-import Link from "next/link"
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import MarkdownViewer from "@/components/post/MarkdownViewer";
+import { formatDate } from "@/lib/format";
 import { getMockPostDetail } from "@/mocks/posts";
-
-// "2026-12-15T13:00:00" → "2026년 12월 15일"
-function formatDate(value: string) {
-  const [year, month, day] = value.slice(0, 10).split("-");
-  return `${year}년 ${Number(month)}월 ${Number(day)}일`;
-}
 
 // 게시글 상세 화면 (/posts/1, /posts/2 ...)
 export default function PostDetailPage() {
