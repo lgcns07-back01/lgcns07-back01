@@ -39,6 +39,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 
 import com.inspirecamp7.techblog.domain.auth.controller.AuthController;
 import com.inspirecamp7.techblog.domain.auth.service.AuthService;
@@ -386,7 +387,7 @@ class SecurityIntegrationTest {
 			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
 			.andExpect(jsonPath("$.code").value(error.getCode()))
 			.andExpect(jsonPath("$.message").value(error.getMessage()))
-			.andExpect(jsonPath("$.data").isEmpty());
+            .andExpect(jsonPath("$.data").doesNotExist());
 	}
 
 	@RestController
