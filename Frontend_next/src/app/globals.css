@@ -20,10 +20,14 @@ button:focus-visible { outline: 3px solid #388d37; outline-offset: 5px; }
 .send-button { display: grid; place-items: center; flex-shrink: 0; width: 64px; height: 48px; border: 0; border-radius: 11px; color: #fff; background: #409438; transition: background .15s; }
 .send-button:hover { background: #2e792d; }
 .question-notice { margin: 8px 0 0; position: absolute; top: 100%; left: 0; right: 0; color: #57705b; font-size: 14px; line-height: 1.5; }
-.feature-list { display: grid; grid-template-columns: repeat(3, 1fr); max-width: 930px; padding: 0; margin: 46px auto 0; list-style: none; }
-.feature-list li { display: flex; align-items: center; justify-content: center; gap: 18px; min-height: 43px; font-size: 19px; font-weight: 550; letter-spacing: -.4px; }
-.feature-list li + li { border-left: 1px solid #e2e6e9; }
-.feature-list svg { flex-shrink: 0; }
+.answer-card { margin-top: 52px; padding: 28px 32px; border: 1px solid #dce9df; border-radius: 18px; background: #fcfdfc; text-align: left; }
+.answer-card h2 { margin: 0 0 16px; font-size: 22px; }
+.answer-card h3 { margin: 0 0 10px; font-size: 16px; }
+.answer-text, .answer-draft p { margin: 0; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
+.answer-sources, .answer-draft { margin-top: 24px; padding-top: 20px; border-top: 1px solid #e2e9e3; }
+.answer-sources ul { margin: 0; padding-left: 20px; line-height: 1.8; }
+.answer-draft strong { display: block; margin-bottom: 8px; }
+.send-button:disabled { opacity: .6; cursor: wait; }
 .posts { margin-top: 82px; }
 .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
 .section-heading h2 { margin: 0; font-size: 28px; font-weight: 750; letter-spacing: -1px; color: #101619; }
@@ -44,9 +48,7 @@ button:focus-visible { outline: 3px solid #388d37; outline-offset: 5px; }
   .question-form input { font-size: 15px; }
   .question-sparkle { width: 23px; }
   .send-button { width: 46px; height: 44px; }
-  .feature-list { margin-top: 64px; }
-  .feature-list li { flex-direction: column; gap: 12px; padding: 0 8px; font-size: 13px; line-height: 1.6; word-break: keep-all; }
-  .feature-list svg { width: 25px; height: 25px; }
+  .answer-card { padding: 22px 18px; }
   .posts { margin-top: 60px; }
   .section-heading h2 { font-size: 23px; }
   .view-all { font-size: 15px; }
