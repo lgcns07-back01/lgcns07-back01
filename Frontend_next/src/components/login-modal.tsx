@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { signup } from "@/lib/signup";
+import { login, signup, type LoginResult } from "@/lib/signup";
 import styles from "./login-modal.module.css";
 
-export function LoginModal({ onClose }: { onClose: () => void }) {
+export function LoginModal({ onClose, onLogin }: { onClose: () => void; onLogin: (result: LoginResult) => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [notice, setNotice] = useState("");
+  const [errors, setErrors] = useState<Partial<Record<"email" | "password" | "passwordConfirm" | "nickname", string>>>({});
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [submitting, setSubmitting] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
@@ -14,6 +15,31 @@ export function LoginModal({ onClose }: { onClose: () => void }) {
   const requestRef = useRef<AbortController | null>(null);
   const signupMode = mode === "signup";
   const backdropPress = useRef(false);
+
+  function validateField(field: "email" | "password" | "passwordConfirm" | "nickname", value: string): string | undefined {
+    if (field === "email") {
+      if (!value.trim()) return "이메일을 입력해 주세요.";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())) return "올바른 이메일 형식으로 입력해 주세요.";
+    }
+    if (field === "password") {
+      if (!value.trim()) return "비밀번호를 입력해 주세요.";
+      if (signupMode && value.length < 8) return "8자 이상 입력해 주세요.";
+    }
+    if (field === "passwordConfirm" && signupMode) {
+      if (!value) return "비밀번호를 다시 입력해 주세요.";
+      const password = (formRef.current?.elements.namedItem("password") as HTMLInputElement | null)?.value ?? "";
+      if (value !== password) return "비밀번호가 일치하지 않습니다.";
+    }
+    if (field === "nickname" && signupMode) {
+      if (!value.trim()) return "닉네임을 입력해 주세요.";
+      if (value.trim().length > 32) return "32자 이하로 입력해 주세요.";
+    }
+  }
+
+  function validateOnBlur(field: "email" | "password" | "passwordConfirm" | "nickname", value: string) {
+    if (!signupMode) return;
+    setErrors((current) => ({ ...current, [field]: validateField(field, value) }));
+  }
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -34,16 +60,13 @@ export function LoginModal({ onClose }: { onClose: () => void }) {
     formRef.current?.reset();
     setMode(signupMode ? "login" : "signup");
     setNotice("");
+    setErrors({});
     emailRef.current?.focus();
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (requestRef.current) return;
-    if (!signupMode) {
-      setNotice("로그인 기능을 준비하고 있어요. 입력한 정보는 전송되지 않았어요.");
-      return;
-    }
     const form = event.currentTarget;
     const values = new FormData(form);
     const input = {
@@ -51,17 +74,31 @@ export function LoginModal({ onClose }: { onClose: () => void }) {
       password: String(values.get("password") ?? ""),
       nickname: String(values.get("nickname") ?? "").trim(),
     };
-    if (!input.email || !input.password.trim() || !input.nickname) {
-      setNotice("이메일, 비밀번호, 닉네임을 모두 입력해 주세요.");
-      return;
-    }
+    const passwordConfirm = String(values.get("passwordConfirm") ?? "");
+    const nextErrors: typeof errors = {
+      email: validateField("email", input.email),
+      password: validateField("password", input.password),
+      ...(signupMode ? { passwordConfirm: validateField("passwordConfirm", passwordConfirm), nickname: validateField("nickname", input.nickname) } : {}),
+    };
+    setErrors(nextErrors);
+    if (Object.values(nextErrors).some(Boolean)) return;
     const controller = new AbortController();
     requestRef.current = controller;
     setSubmitting(true);
     setNotice("");
     try {
-      await signup(input, controller.signal);
+      if (signupMode) {
+        await signup(input, controller.signal);
+      } else {
+        const result = await login({ email: input.email, password: input.password }, controller.signal);
+        sessionStorage.setItem("accessToken", result.accessToken);
+        onLogin(result);
+      }
       if (controller.signal.aborted) return;
+      if (!signupMode) {
+        onClose();
+        return;
+      }
       form.reset();
       setMode("login");
       setNotice("회원가입이 완료됐어요. 로그인해 주세요.");
@@ -81,25 +118,28 @@ export function LoginModal({ onClose }: { onClose: () => void }) {
       onPointerDown={(event) => { backdropPress.current = event.target === event.currentTarget; }}
       onClick={(event) => { if (backdropPress.current && event.target === event.currentTarget) onClose(); backdropPress.current = false; }}>
       <div className={styles.card}>
-        <button type="button" className={styles.close} onClick={onClose} aria-label={`${signupMode ? "회원가입" : "로그인"} 모달 닫기`}>닫기</button>
+        <button type="button" className={styles.close} onClick={onClose} aria-label={`${signupMode ? "회원가입" : "로그인"} 모달 닫기`}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg></button>
         <div className={styles.intro}>
           <h2 id="login-title">{signupMode ? "회원가입" : "로그인"}</h2>
           <p id="login-description">{signupMode ? "계정 정보를 입력하고 함께 시작하세요." : "이메일과 비밀번호로 로그인하세요."}</p>
         </div>
-        <form ref={formRef} className={styles.form} onSubmit={submit} aria-busy={submitting}>
+        <form ref={formRef} className={styles.form} onSubmit={submit} aria-busy={submitting} noValidate>
           <div className={styles.fields}>
-            <label className={styles.field} htmlFor="login-email">이메일
-              <input ref={emailRef} id="login-email" name="email" type="email" autoComplete="email" placeholder="name@example.com" required autoFocus disabled={submitting} onChange={() => setNotice("")} />
+            <label className={styles.field} htmlFor="login-email"><span className={styles.labelRow}>이메일 {errors.email && <span id="email-error" className={styles.fieldError}>{errors.email}</span>}</span>
+              <input ref={emailRef} id="login-email" name="email" type="email" autoComplete="email" required autoFocus disabled={submitting} aria-invalid={!!errors.email} aria-describedby={errors.email ? "email-error" : undefined} onBlur={(event) => validateOnBlur("email", event.target.value)} />
             </label>
-            <label className={styles.field} htmlFor="login-password">비밀번호
-              <input id="login-password" name="password" type="password" autoComplete={signupMode ? "new-password" : "current-password"} placeholder="비밀번호를 입력하세요" required disabled={submitting} onChange={() => setNotice("")} />
+            <label className={styles.field} htmlFor="login-password"><span className={styles.labelRow}>비밀번호 {errors.password && <span id="password-error" className={styles.fieldError}>{errors.password}</span>}</span>
+              <input id="login-password" name="password" type="password" autoComplete={signupMode ? "new-password" : "current-password"} minLength={signupMode ? 8 : undefined} required disabled={submitting} aria-invalid={!!errors.password} aria-describedby={errors.password ? "password-error" : undefined} onBlur={(event) => validateOnBlur("password", event.target.value)} />
             </label>
-            {signupMode && <label className={styles.field} htmlFor="signup-nickname">닉네임
-              <input id="signup-nickname" name="nickname" type="text" autoComplete="nickname" placeholder="사용할 닉네임을 입력하세요" required disabled={submitting} onChange={() => setNotice("")} />
+            {signupMode && <label className={styles.field} htmlFor="signup-password-confirm"><span className={styles.labelRow}>비밀번호 확인 {errors.passwordConfirm && <span id="password-confirm-error" className={styles.fieldError}>{errors.passwordConfirm}</span>}</span>
+              <input id="signup-password-confirm" name="passwordConfirm" type="password" autoComplete="new-password" required disabled={submitting} aria-invalid={!!errors.passwordConfirm} aria-describedby={errors.passwordConfirm ? "password-confirm-error" : undefined} onBlur={(event) => validateOnBlur("passwordConfirm", event.target.value)} />
+            </label>}
+            {signupMode && <label className={styles.field} htmlFor="signup-nickname"><span className={styles.labelRow}>닉네임 {errors.nickname && <span id="nickname-error" className={styles.fieldError}>{errors.nickname}</span>}</span>
+              <input id="signup-nickname" name="nickname" type="text" autoComplete="nickname" maxLength={32} required disabled={submitting} aria-invalid={!!errors.nickname} aria-describedby={errors.nickname ? "nickname-error" : undefined} onBlur={(event) => validateOnBlur("nickname", event.target.value)} />
             </label>}
           </div>
           <div className={styles.actions}>
-            <button type="submit" className={styles.submit} disabled={submitting}>{submitting ? "가입 중…" : signupMode ? "회원가입" : "로그인"}</button>
+            <button type="submit" className={styles.submit} disabled={submitting}>{submitting ? (signupMode ? "가입 중…" : "로그인 중…") : signupMode ? "회원가입" : "로그인"}</button>
             {notice && <p className={styles.notice} role="status">{notice}</p>}
             <p className={styles.signup}>{signupMode ? "이미 계정이 있나요?" : "아직 계정이 없나요?"} <button type="button" onClick={switchMode} disabled={submitting}>{signupMode ? "로그인" : "회원가입"}</button></p>
           </div>
