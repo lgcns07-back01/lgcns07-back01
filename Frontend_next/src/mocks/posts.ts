@@ -45,11 +45,57 @@ const posts: PostSummary[] = [
     nickname: "백엔드고수",
     createdAt: "2026-12-12T15:30:00",
   },
+  {
+    id: 7,
+    title: "Bean Validation으로 입력값 검증하기",
+    categoryName: "Spring Framework",
+    nickname: "스프링초보",
+    createdAt: "2026-12-12T10:00:00",
+  },
+  {
+    id: 8,
+    title: "@RestControllerAdvice로 예외 한 곳에서 처리하기",
+    categoryName: "Spring Framework",
+    nickname: "백엔드고수",
+    createdAt: "2026-12-11T17:40:00",
+  },
+  {
+    id: 9,
+    title: "Spring Data JPA 페이징 Pageable 사용법",
+    categoryName: "Spring Data JPA",
+    nickname: "AI러버",
+    createdAt: "2026-12-11T09:20:00",
+  },
+  {
+    id: 10,
+    title: "application.properties와 프로필 나누기",
+    categoryName: "Spring Boot",
+    nickname: "스프링초보",
+    createdAt: "2026-12-10T20:15:00",
+  },
+  {
+    id: 11,
+    title: "비밀번호는 BCrypt로 저장하세요",
+    categoryName: "Spring Security",
+    nickname: "백엔드고수",
+    createdAt: "2026-12-10T13:30:00",
+  },
+  {
+    id: 12,
+    title: "CORS 오류가 나는 이유와 해결",
+    categoryName: "Spring Security",
+    nickname: "AI러버",
+    createdAt: "2026-12-09T16:45:00",
+  },
 ];
 
-// 목록 API가 주는 data 모양 그대로 (1페이지 = page 0)
-export const mockPostPage: PageResponse<PostSummary> = {
-  content: posts,
-  totalPages: 1,
-  number: 0,
-};
+// 목록 API 흉내: page번째 페이지의 글만 잘라서 돌려줘요 (page는 0부터)
+export function getMockPostPage(page: number, size = 3): PageResponse<PostSummary> {
+  const start = page * size;
+
+  return {
+    content: posts.slice(start, start + size),
+    totalPages: Math.ceil(posts.length / size),
+    number: page,
+  };
+}
