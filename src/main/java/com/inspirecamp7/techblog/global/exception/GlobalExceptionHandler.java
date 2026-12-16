@@ -1,14 +1,18 @@
 package com.inspirecamp7.techblog.global.exception;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.transaction.TransactionSystemException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -16,15 +20,20 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+import com.inspirecamp7.techblog.global.exception.resolver.ConstraintViolationErrorResolver;
+
 import com.inspirecamp7.techblog.global.response.ApiErrorResponse;
 import com.inspirecamp7.techblog.global.security.exception.AuthErrorCode;
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @RestControllerAdvice
+@RequiredArgsConstructor
 public class GlobalExceptionHandler {
 
+	private final ConstraintViolationErrorResolver constraintResolver;
 	/**
 	 * {@code @Valid} 검증에 실패하면 HTTP 400을 반환한다.
 	 * 응답의 {@code errors}에는 검증에 실패한 필드 이름과 필드별 오류 메시지 한 개씩을 담는다.
@@ -105,5 +114,21 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(BadCredentialsException.class)
 	public ResponseEntity<ApiErrorResponse> handleBadCredentialsException() {
 		return failure(AuthErrorCode.INVALID_CREDENTIALS);
+	}
+
+	@ExceptionHandler({
+		DataIntegrityViolationException.class,
+		TransactionSystemException.class
+	})
+	public ResponseEntity<ApiErrorResponse> handleDataIntegrityViolationException(Exception ex
+	) {
+		Optional<ErrorCode> errorCode= constraintResolver.resolve(ex);
+
+		if (errorCode.isEmpty()){
+			log.error("데이터 무결성 또는 트랜잭션 오류 발생",ex);
+
+		}
+		return failure(errorCode.orElse(CommonErrorCode.INTERNAL_SERVER_ERROR));
+
 	}
 }
