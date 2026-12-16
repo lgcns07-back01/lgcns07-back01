@@ -1,14 +1,10 @@
-"use client"
+"use client";
 
-import Link from "next/link"
+import Link from "next/link";
 import { useParams } from "next/navigation";
+import MarkdownViewer from "@/components/post/MarkdownViewer";
+import { formatDate } from "@/lib/format";
 import { getMockPostDetail } from "@/mocks/posts";
-
-// "2026-12-15T13:00:00" → "2026년 12월 15일"
-function formatDate(value: string) {
-  const [year, month, day] = value.slice(0, 10).split("-");
-  return `${year}년 ${Number(month)}월 ${Number(day)}일`;
-}
 
 // 게시글 상세 화면 (/posts/1, /posts/2 ...)
 export default function PostDetailPage() {
@@ -38,18 +34,18 @@ export default function PostDetailPage() {
 
       <article className="mt-6 rounded-xl border border-gray-200 bg-white p-8 shadow-sm">
         <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
-          {post.categoryName}
+          {post.category.name}
         </span>
         <h1 className="mt-3 text-3xl font-bold text-gray-900">{post.title}</h1>
         <p className="mt-3 text-sm text-gray-500">
-          <span className="font-medium text-gray-700">{post.nickname}</span>
+          <span className="font-medium text-gray-700">{post.author.nickname}</span>
           {" · "}
           {formatDate(post.createdAt)}
         </p>
 
-        {/* 본문: 지금은 Markdown 원문 그대로 (나중에 Markdown으로 예쁘게 그리기) */}
-        <div className="mt-8 whitespace-pre-wrap border-t border-gray-100 pt-8 leading-relaxed text-gray-800">
-          {post.content}
+        {/* 본문: Markdown을 읽기 좋은 화면으로 */}
+        <div className="mt-8 border-t border-gray-100 pt-8">
+          <MarkdownViewer content={post.content} />
         </div>
       </article>
     </main>

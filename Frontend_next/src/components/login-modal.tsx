@@ -8,7 +8,7 @@ export function LoginModal({ onClose, onLogin }: { onClose: () => void; onLogin:
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [notice, setNotice] = useState("");
   const [errors, setErrors] = useState<Partial<Record<"email" | "password" | "passwordConfirm" | "nickname", string>>>({});
-  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [mode, setMode] = useState<"login" | "signup" | "complete">("login");
   const [submitting, setSubmitting] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -55,10 +55,14 @@ export function LoginModal({ onClose, onLogin }: { onClose: () => void; onLogin:
     };
   }, []);
 
+  useEffect(() => {
+    if (mode === "login") emailRef.current?.focus();
+  }, [mode]);
+
   function switchMode() {
     if (submitting) return;
     formRef.current?.reset();
-    setMode(signupMode ? "login" : "signup");
+    setMode(mode === "login" ? "signup" : "login");
     setNotice("");
     setErrors({});
     emailRef.current?.focus();
@@ -100,9 +104,8 @@ export function LoginModal({ onClose, onLogin }: { onClose: () => void; onLogin:
         return;
       }
       form.reset();
-      setMode("login");
-      setNotice("회원가입이 완료됐어요. 로그인해 주세요.");
-      emailRef.current?.focus();
+      setErrors({});
+      setMode("complete");
     } catch (error) {
       if (!controller.signal.aborted) {
         setNotice(error instanceof TypeError ? "서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요." : error instanceof Error ? error.message : "회원가입에 실패했어요. 다시 시도해 주세요.");
@@ -119,6 +122,14 @@ export function LoginModal({ onClose, onLogin }: { onClose: () => void; onLogin:
       onClick={(event) => { if (backdropPress.current && event.target === event.currentTarget) onClose(); backdropPress.current = false; }}>
       <div className={styles.card}>
         <button type="button" className={styles.close} onClick={onClose} aria-label={`${signupMode ? "회원가입" : "로그인"} 모달 닫기`}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg></button>
+        {mode === "complete" ? (
+          <div className={styles.complete}>
+            <svg className={styles.completeIcon} width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7 12 3 3 7-7" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            <h2 id="login-title" role="status">회원가입이 완료되었습니다.</h2>
+            <p id="login-description">가입하신 계정으로 로그인해 주세요.</p>
+            <button type="button" className={styles.submit} onClick={switchMode} autoFocus>로그인하기</button>
+          </div>
+        ) : <>
         <div className={styles.intro}>
           <h2 id="login-title">{signupMode ? "회원가입" : "로그인"}</h2>
           <p id="login-description">{signupMode ? "계정 정보를 입력하고 함께 시작하세요." : "이메일과 비밀번호로 로그인하세요."}</p>
@@ -144,6 +155,7 @@ export function LoginModal({ onClose, onLogin }: { onClose: () => void; onLogin:
             <p className={styles.signup}>{signupMode ? "이미 계정이 있나요?" : "아직 계정이 없나요?"} <button type="button" onClick={switchMode} disabled={submitting}>{signupMode ? "로그인" : "회원가입"}</button></p>
           </div>
         </form>
+        </>}
       </div>
     </dialog>
   );

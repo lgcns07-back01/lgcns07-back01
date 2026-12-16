@@ -24,8 +24,8 @@
 .userTrigger:hover, .userTrigger[aria-expanded="true"] { background: #f3f8f5; }
 .chevron { font-size: 18px; line-height: 1; }
 .dropdown { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; min-width: 150px; padding: 6px; border: 1px solid var(--header-border); border-radius: 10px; background: #fff; box-shadow: 0 8px 24px #0000001a; }
-.dropdown button { width: 100%; padding: 10px 12px; border: 0; border-radius: 6px; background: transparent; color: var(--header-text); text-align: left; cursor: pointer; }
-.dropdown button:hover { background: #ecfdf5; color: var(--header-green); }
+.dropdown button, .dropdown a { display: block; width: 100%; padding: 10px 12px; border: 0; border-radius: 6px; background: transparent; color: var(--header-text); text-align: left; cursor: pointer; }
+.dropdown button:hover, .dropdown a:hover { background: #ecfdf5; color: var(--header-green); }
 .loadingUser { color: var(--header-muted); }
 .error { margin: 0 auto; padding: 0 24px 12px; max-width: 1072px; color: #b91c1c; font-size: 14px; }
 @media (max-width: 800px) {
@@ -42,3 +42,9 @@
   .primary, .outline { padding: 8px 10px; font-size: 13px; }
   .nickname { max-width: 90px; }
 }
+
+.writeButton { display: inline-flex; align-items: center; justify-content: center; padding: 5px 16px; border: 1px solid #444; border-radius: 9999px; background: #fff; color: #111827; font-size: 14px; line-height: 20px; transition: background-color .15s ease; }
+.writeButton:hover { background: #f3f4f6; }
+@media (max-width: 480px) { .writeButton { padding: 5px 12px; font-size: 13px; } }
+
+.dropdown button,.dropdown a{display:flex;align-items:center;gap:8px}.chevron{display:flex}

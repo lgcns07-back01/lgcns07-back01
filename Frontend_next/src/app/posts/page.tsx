@@ -5,7 +5,6 @@ import Pagination from "@/components/post/Pagination";
 import PostCard from "@/components/post/PostCard";
 import { getMockPostPage } from "@/mocks/posts";
 
-
 // 한 페이지에 보여줄 글 수 (팀 규칙: 10개)
 const PAGE_SIZE = 10;
 
@@ -14,7 +13,7 @@ export default function PostListPage() {
   // 지금 보고 있는 페이지 (0부터)
   const [page, setPage] = useState(0);
 
-  // TODO: 백엔드 API가 나오면 가짜 데이터 대신 API에서 받아오기!
+  // TODO: 백엔드 게시글 API가 열리면 GET /api/posts?page=&size=10 호출로 바꾸기
   const postPage = getMockPostPage(page, PAGE_SIZE);
   const posts = postPage.content;
 
@@ -25,7 +24,7 @@ export default function PostListPage() {
       {posts.length === 0 ? (
         <p className="mt-16 text-center text-gray-500">아직 등록된 게시글이 없어요.</p>
       ) : (
-               <ul className="mt-8 flex flex-col gap-3">
+        <ul className="mt-8 flex flex-col gap-3">
           {posts.map((post) => (
             <li key={post.id}>
               <PostCard post={post} />
@@ -35,7 +34,7 @@ export default function PostListPage() {
       )}
 
       <Pagination
-        currentPage={postPage.number}
+        currentPage={postPage.page}
         totalPages={postPage.totalPages}
         onChange={setPage}
       />

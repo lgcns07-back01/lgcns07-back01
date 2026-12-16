@@ -1,7 +1,8 @@
 "use client";
+import { ChevronDown, CircleUserRound, FileText, LogOut } from "lucide-react";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { JetBrains_Mono, Noto_Sans_KR } from "next/font/google";
 import styles from "./site-header.module.css";
@@ -12,6 +13,8 @@ const headerFont = Noto_Sans_KR({ subsets: ["latin"], weight: ["400", "500", "70
 const logoFont = JetBrains_Mono({ subsets: ["latin"], weight: "400", display: "swap" });
 
 export function SiteHeader() {
+  const router = useRouter();
+  const pathname = usePathname();
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [loadingUser, setLoadingUser] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -57,12 +60,13 @@ export function SiteHeader() {
     sessionStorage.removeItem("accessToken");
     setUser(null);
     setMenuOpen(false);
+    if (pathname === "/mypage/posts") router.replace("/posts");
   }
 
   return (
     <header className={`${styles.header} ${headerFont.className}`}>
       <div className={styles.inner}>
-        <Link href="/posts" className={styles.logo} aria-label="Spring AI 블로그 게시글 홈">
+        <Link href="/" className={styles.logo} aria-label="Spring AI 블로그 홈">
           <span className={`${styles.mark} ${logoFont.className}`} aria-hidden="true">{"</>"}</span>
           <span className={styles.logoText}><span className={styles.brand}>Spring AI 블로그</span><span className={styles.tagline}>Tech Blog</span></span>
         </Link>
@@ -73,10 +77,10 @@ export function SiteHeader() {
         </nav>
         <div className={styles.actions}>
           {user ? <>
-            <Link className={styles.primary} href="/posts/new">글 작성</Link>
+            <Link className={styles.writeButton} href="/posts/new">새 글 작성</Link>
             <div className={styles.userMenu} ref={menuRef}>
-              <button type="button" className={styles.userTrigger} title={`${user.nickname} 님`} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}><span className={styles.nickname}>{user.nickname} 님</span><span className={styles.chevron} aria-hidden="true">⌄</span></button>
-              {menuOpen && <div className={styles.dropdown} role="menu"><button type="button" role="menuitem" onClick={logout}>로그아웃</button></div>}
+              <button type="button" className={styles.userTrigger} title={`${user.nickname} 님`} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}><CircleUserRound size={19} strokeWidth={1.75} aria-hidden="true" /><span className={styles.nickname}>{user.nickname} 님</span><span className={styles.chevron} aria-hidden="true"><ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" /></span></button>
+              {menuOpen && <div className={styles.dropdown} role="menu"><Link href="/mypage/posts" role="menuitem" onClick={() => setMenuOpen(false)}><FileText size={16} strokeWidth={1.75} aria-hidden="true" />내 게시글</Link><button type="button" role="menuitem" onClick={logout}><LogOut size={16} strokeWidth={1.75} aria-hidden="true" />로그아웃</button></div>}
             </div>
           </> : loadingUser ? <span className={styles.loadingUser}>회원 정보 조회 중…</span> : <>
             <button type="button" className={styles.primary} onClick={() => setLoginOpen(true)} aria-haspopup="dialog" aria-expanded={loginOpen}>로그인</button>
