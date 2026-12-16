@@ -8,8 +8,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
-import com.inspirecamp7.techblog.domain.category.entity.Category;
-import com.inspirecamp7.techblog.domain.category.repository.CategoryRepository;
+import com.inspirecamp7.techblog.domain.categories.entity.Category;
+import com.inspirecamp7.techblog.domain.categories.repository.CategoryRepository;
 import com.inspirecamp7.techblog.domain.comment.entity.Comment;
 import com.inspirecamp7.techblog.domain.comment.repository.CommentRepository;
 import com.inspirecamp7.techblog.domain.post.dto.PostRequest;

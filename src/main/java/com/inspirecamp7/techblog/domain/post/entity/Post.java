@@ -1,6 +1,6 @@
 package com.inspirecamp7.techblog.domain.post.entity;
 
-import com.inspirecamp7.techblog.domain.category.entity.Category;
+import com.inspirecamp7.techblog.domain.categories.entity.Category;
 import com.inspirecamp7.techblog.domain.user.entitiy.User;
 import com.inspirecamp7.techblog.global.common.BaseEntity;
 

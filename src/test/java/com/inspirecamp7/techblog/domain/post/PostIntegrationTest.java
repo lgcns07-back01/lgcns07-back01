@@ -16,8 +16,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.inspirecamp7.techblog.domain.category.entity.Category;
-import com.inspirecamp7.techblog.domain.category.repository.CategoryRepository;
+import com.inspirecamp7.techblog.domain.categories.entity.Category;
+import com.inspirecamp7.techblog.domain.categories.repository.CategoryRepository;
 import com.inspirecamp7.techblog.domain.comment.repository.CommentRepository;
 import com.inspirecamp7.techblog.domain.user.entitiy.User;
 import com.inspirecamp7.techblog.domain.user.repository.UserRepository;
