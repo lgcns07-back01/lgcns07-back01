@@ -122,12 +122,42 @@ class CommentServiceTest {
     class Update {
         
         //작성자 본인이 수정 -> 내용이 바뀜
-        
+        @Test
+        @DisplayName("작성자 본인이 수정하면 내용이 바뀐다")
+        void updateComment() {
+            CommentDTO.Response response = commentService.updateComment(comment.getId(), request("수정 댓글"), writer.getId());
+
+            assertThat(response.getContent()).isEqualTo("수정 댓글");
+
+            //DB에서 다시 꺼내 확인
+            flushAndClear();
+            Comment updated = commentRepository.findById(comment.getId()).orElseThrow();
+            assertThat(updated.getContent()).isEqualTo("수정 댓글");
+        }
+
         //다른 회원이 수정 -> COMMENT_FORBIDDEN(403), 내용은 그대로
-        
+        @Test
+        @DisplayName("다른 회원이 수정하면 403 BusinessException, 내용은 그대로")
+        void updateComment_commentForbidden() {
+            assertThatThrownBy(() -> commentService.updateComment(comment.getId(), request("남이 고친 댓글"), other.getId()))
+                    .isInstanceOf(BusinessException.class)
+                    .hasMessage("본인이 작성한 댓글만 수정·삭제할 수 있습니다.")
+                    .extracting("errorCode").isEqualTo(CommentErrorCode.COMMENT_FORBIDDEN);
+
+            Comment notChanged = commentRepository.findById(comment.getId()).orElseThrow();
+            assertThat(notChanged.getContent()).isEqualTo("첫 댓글");
+        }
+
         //없는 댓글 수정 -> COMMENT_NOT_FOUND(404)
-        
-        
+        @Test
+        @DisplayName("없는 댓글을 수정하면 404 BusinessException")
+        void updateComment_commentNotFound() {
+            assertThatThrownBy(() -> commentService.updateComment(9999L, request("수정 댓글"), writer.getId()))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode").isEqualTo(CommentErrorCode.COMMENT_NOT_FOUND);
+        }
+
+
     }
 
     @Nested
