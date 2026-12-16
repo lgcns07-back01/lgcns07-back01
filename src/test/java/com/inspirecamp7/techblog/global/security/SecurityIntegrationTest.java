@@ -285,14 +285,6 @@ class SecurityIntegrationTest {
 		verifyNoInteractions(userRepository);
 	}
 
-<<<<<<< HEAD
-	@Test
-	void validationAndBusinessErrorsKeepTheirOwnStatuses() throws Exception {
-		assertError(mvc.perform(post("/api/user")
-			.contentType(MediaType.APPLICATION_JSON).content("{}")), CommonErrorCode.INVALID_REQUEST);
-		assertError(mvc.perform(post("/api/user")
-			.contentType(MediaType.APPLICATION_JSON).content("{")), CommonErrorCode.INVALID_REQUEST);
-=======
 	@ParameterizedTest
 	@ValueSource(strings = {"{}", """
 		{"email":" ", "password":" ", "nickname":" "}
@@ -335,7 +327,6 @@ class SecurityIntegrationTest {
 
 	@Test
 	void signupReturnsDuplicateEmailConflict() throws Exception {
->>>>>>> origin/develop
 		when(userRepository.existsByEmail(EMAIL)).thenReturn(true);
 
 		assertError(mvc.perform(post(SIGNUP_PATH)
@@ -377,9 +368,6 @@ class SecurityIntegrationTest {
 		return "Bearer " + tokenProvider.createAccessToken(EMAIL);
 	}
 
-<<<<<<< HEAD
-	private ResultActions assertError(ResultActions result, ErrorCode error) throws Exception {
-=======
 	private ResultActions assertValidationErrors(String path, String request) throws Exception {
 		ResultActions result = mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content(request));
 		verifyNoInteractions(userRepository);
@@ -394,7 +382,6 @@ class SecurityIntegrationTest {
 	}
 
 	private ResultActions assertErrorEnvelope(ResultActions result, ErrorCode error) throws Exception {
->>>>>>> origin/develop
 		return result.andExpect(status().is(error.getStatus().value()))
 			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
 			.andExpect(jsonPath("$.code").value(error.getCode()))
