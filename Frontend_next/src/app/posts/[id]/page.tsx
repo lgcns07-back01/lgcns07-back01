@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { useParams } from "next/navigation";
+import MarkdownViewer from "@/components/post/MarkdownViewer";
 import { getMockPostDetail } from "@/mocks/posts";
 
 // "2026-12-15T13:00:00" → "2026년 12월 15일"
@@ -47,9 +48,9 @@ export default function PostDetailPage() {
           {formatDate(post.createdAt)}
         </p>
 
-        {/* 본문: 지금은 Markdown 원문 그대로 (나중에 Markdown으로 예쁘게 그리기) */}
-        <div className="mt-8 whitespace-pre-wrap border-t border-gray-100 pt-8 leading-relaxed text-gray-800">
-          {post.content}
+        {/* 본문: Markdown을 읽기 좋은 화면으로 */}
+        <div className="mt-8 border-t border-gray-100 pt-8">
+          <MarkdownViewer content={post.content} />
         </div>
       </article>
     </main>
