@@ -1,6 +1,7 @@
 package com.inspirecamp7.techblog.domain.categories.service;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +23,9 @@ public class CategoryService {
 
 	private final CategoryRepository categoryRepository;
 
+
+	@PreAuthorize("hasRole('ADMIN')")
+	@Transactional
 	public CategoryResponse createCategory(@Valid CategoryRequest request) {
 		isCategoryNameDuplicate(request.name());
 
@@ -33,7 +37,7 @@ public class CategoryService {
 
 		return CategoryResponse.from(category);
 	}
-	
+
 
 	private void isCategoryNameDuplicate(String name) {
 		if (categoryRepository.existsByName(name)) {
