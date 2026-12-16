@@ -34,11 +34,11 @@ export default function PostDetailPage() {
 
       <article className="mt-6 rounded-xl border border-gray-200 bg-white p-8 shadow-sm">
         <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
-          {post.categoryName}
+          {post.category.name}
         </span>
         <h1 className="mt-3 text-3xl font-bold text-gray-900">{post.title}</h1>
         <p className="mt-3 text-sm text-gray-500">
-          <span className="font-medium text-gray-700">{post.nickname}</span>
+          <span className="font-medium text-gray-700">{post.author.nickname}</span>
           {" · "}
           {formatDate(post.createdAt)}
         </p>
