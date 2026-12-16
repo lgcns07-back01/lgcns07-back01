@@ -37,11 +37,18 @@ public class IngestionService {
 
     // 이름표에 들어갈 값
     public static final String COLLECTION = "spring-docs";
-    private static final String TECH = "spring-security";
-    private static final String VERSION = "7.0.9";
+
+    // 기술 이름(문서 경로의 첫 폴더)마다 문서 버전
+    private static final Map<String, String> VERSIONS = Map.of(
+            "spring-security", "7.0.9",
+            "spring-framework", "7.0.11",
+            "spring-boot", "4.0.10",
+            "spring-data-jpa", "4.0.9"
+    );
 
     // 적재할 문서 (docs/spring 아래 경로)
     public static final List<String> SOURCES = List.of(
+            // Security : 비밀번호 저장, 인증, 권한, CSRF, CORS, JWT
             "spring-security/features/authentication/password-storage.adoc",
             "spring-security/servlet/architecture.adoc",
             "spring-security/servlet/authentication/architecture.adoc",
@@ -50,7 +57,23 @@ public class IngestionService {
             "spring-security/servlet/authorization/method-security.adoc",
             "spring-security/servlet/exploits/csrf.adoc",
             "spring-security/servlet/integrations/cors.adoc",
-            "spring-security/servlet/oauth2/resource-server/jwt.adoc"
+            "spring-security/servlet/oauth2/resource-server/jwt.adoc",
+
+            // Framework : 트랜잭션, 롤백, 의존성 주입, 예외 처리
+            "spring-framework/data-access/transaction/declarative/annotations.adoc",
+            "spring-framework/data-access/transaction/declarative/rolling-back.adoc",
+            "spring-framework/core/beans/dependencies/factory-collaborators.adoc",
+            "spring-framework/web/webmvc/mvc-controller/ann-exceptionhandler.adoc",
+
+            // Boot : 자동 설정, 설정 파일, 프로필
+            "spring-boot/using/auto-configuration.adoc",
+            "spring-boot/features/external-config.adoc",
+            "spring-boot/features/profiles.adoc",
+
+            // Data JPA : 쿼리 메서드, 트랜잭션, 프로젝션
+            "spring-data-jpa/jpa/query-methods.adoc",
+            "spring-data-jpa/jpa/transactions.adoc",
+            "spring-data-jpa/repositories/projections.adoc"
     );
 
     // 자르기 설정. 조각 크기만 설정 파일에서 바꿀 수 있다
@@ -95,10 +118,12 @@ public class IngestionService {
                 .toList();
 
         // 3) 이름표 붙이기 : TextReader 가 source 를 파일 이름으로 채우므로 읽은 뒤에 넣는다
+        // 경로의 첫 폴더가 기술 이름이다. 예) spring-boot/features/profiles.adoc -> spring-boot
+        String tech = source.substring(0, source.indexOf('/'));
         docs.forEach(d -> d.getMetadata().putAll(Map.of(
                 COLLECTION_KEY, COLLECTION,
-                TECH_KEY, TECH,
-                VERSION_KEY, VERSION,
+                TECH_KEY, tech,
+                VERSION_KEY, VERSIONS.get(tech),
                 SOURCE_KEY, source,
                 CHUNK_SIZE_KEY, String.valueOf(chunkSize)
         )));
