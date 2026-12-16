@@ -1,5 +1,5 @@
 import type { PageResponse } from "@/types/api";
-import type { PostSummary } from "@/types/post";
+import type { PostDetail, PostSummary } from "@/types/post";
 
 // 백엔드 API가 나오기 전까지 쓰는 가짜 데이터 (GET /api/posts 응답 모양)
 const posts: PostSummary[] = [
@@ -97,5 +97,19 @@ export function getMockPostPage(page: number, size = 3): PageResponse<PostSummar
     content: posts.slice(start, start + size),
     totalPages: Math.ceil(posts.length / size),
     number: page,
+  };
+}
+
+
+// 상세 API 흉내: id로 글 하나 찾기 (없으면 undefined)
+export function getMockPostDetail(id: number): PostDetail | undefined {
+  const post = posts.find((p) => p.id === id);
+  if (!post) return undefined;
+
+  return {
+    ...post,
+    categoryId: 1, // 가짜 값
+    content: `## ${post.title}\n\n이 글은 **mock 데이터**예요.\n\n- 백엔드 API가 나오면 진짜 본문으로 바뀌어요.\n- 본문은 Markdown 원문이에요.`,
+    updatedAt: post.createdAt,
   };
 }

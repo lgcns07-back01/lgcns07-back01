@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { JetBrains_Mono, Noto_Sans_KR } from "next/font/google";
 import styles from "./site-header.module.css";
 import { LoginModal } from "./login-modal";
@@ -12,7 +12,6 @@ const headerFont = Noto_Sans_KR({ subsets: ["latin"], weight: ["400", "500", "70
 const logoFont = JetBrains_Mono({ subsets: ["latin"], weight: "400", display: "swap" });
 
 export function SiteHeader() {
-  const pathname = usePathname();
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [loadingUser, setLoadingUser] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -68,7 +67,9 @@ export function SiteHeader() {
           <span className={styles.logoText}><span className={styles.brand}>Spring AI 블로그</span><span className={styles.tagline}>Tech Blog</span></span>
         </Link>
         <nav className={styles.nav} aria-label="주 메뉴">
-          <Link href="/posts" aria-current={pathname === "/" || pathname.startsWith("/posts") ? "page" : undefined}>게시글</Link>
+          <Suspense fallback={<Link href="/posts">게시글</Link>}>
+            <PostsNavLink />
+          </Suspense>
         </nav>
         <div className={styles.actions}>
           {user ? <>
@@ -84,5 +85,18 @@ export function SiteHeader() {
       </div>
       {loginOpen && <LoginModal onClose={() => setLoginOpen(false)} onLogin={onLogin} />}
     </header>
+  );
+}
+
+// "게시글" 메뉴: 지금 주소가 게시글 화면이면 "여기 있어요" 표시
+// 주소(usePathname)를 읽는 부분만 따로 떼서 Suspense 안에 둬요 (Next 16 빌드 규칙)
+function PostsNavLink() {
+  const pathname = usePathname();
+  const active = pathname === "/" || pathname.startsWith("/posts");
+
+  return (
+    <Link href="/posts" aria-current={active ? "page" : undefined}>
+      게시글
+    </Link>
   );
 }
