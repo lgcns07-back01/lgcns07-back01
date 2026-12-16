@@ -19,6 +19,7 @@ public class CommentDTO {
     @Builder
     public static class Request {
         @NotBlank(message = "댓글 내용을 입력해 주세요.")
+        // 작성 사이즈 확정 후 글자수 기재 후 주석 해제
 //        @Size(max = N, message = "댓글은 N자 이하여야 합니다.")
         private String content;
     }
