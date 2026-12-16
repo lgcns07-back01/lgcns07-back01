@@ -53,7 +53,7 @@ class CommentServiceTest {
 
     @BeforeEach
     void setUp() {
-        //초기 데이터를 지운다 ( 테스트 종료 시 롤백되어 원래대로 복구된다 )
+        //테스트마다 회원 2명과 댓글 1개를 새로 만든다 ( 테스트 종료 시 롤백되어 DB에 남지 않는다 )
         writer = saveUser();
         other = saveUser();
         comment = commentRepository.save(Comment.builder()
@@ -129,7 +129,6 @@ class CommentServiceTest {
 
             assertThat(response.getContent()).isEqualTo("수정 댓글");
 
-            //DB에서 다시 꺼내 확인
             flushAndClear();
             Comment updated = commentRepository.findById(comment.getId()).orElseThrow();
             assertThat(updated.getContent()).isEqualTo("수정 댓글");
@@ -156,8 +155,6 @@ class CommentServiceTest {
                     .isInstanceOf(BusinessException.class)
                     .extracting("errorCode").isEqualTo(CommentErrorCode.COMMENT_NOT_FOUND);
         }
-
-
     }
 
     @Nested
@@ -165,9 +162,34 @@ class CommentServiceTest {
     class Delete {
         
         //작성자 본인이 삭제 -> 댓글이 없어짐, 회원은 남음
-        
+        @Test
+        @DisplayName("작성자 본인이 삭제하면 댓글은 없어지지만 회원은 남는다")
+        void deleteComment() {
+            commentService.deleteComment(comment.getId(), writer.getId());
+            flushAndClear();
+
+            assertThat(commentRepository.existsById(comment.getId())).isFalse();
+            assertThat(userRepository.existsById(writer.getId())).isTrue();
+        }
+
         //다른 회원이 삭제 -> COMMENT_FORBIDDEN(403), 댓글은 남음
-        
+        @Test
+        @DisplayName("다른 회원이 삭제하면 403 BusinessException, 댓글은 남음")
+        void deleteComment_commentForbidden() {
+            assertThatThrownBy(() -> commentService.deleteComment(comment.getId(), other.getId()))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode").isEqualTo(CommentErrorCode.COMMENT_FORBIDDEN);
+
+            assertThat(commentRepository.existsById(comment.getId())).isTrue();
+        }
+
         //없는 댓글 삭제 -> COMMENT_NOT_FOUND(404)
+        @Test
+        @DisplayName("없는 댓글을 삭제하면 404 BusinessException")
+        void deleteComment_commentNotFound() {
+            assertThatThrownBy(() -> commentService.deleteComment(9999L, writer.getId()))
+                    .isInstanceOf(BusinessException.class)
+                    .extracting("errorCode").isEqualTo(CommentErrorCode.COMMENT_NOT_FOUND);
+        }
     }
 }
