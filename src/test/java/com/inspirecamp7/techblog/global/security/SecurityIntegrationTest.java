@@ -50,6 +50,7 @@ import com.inspirecamp7.techblog.domain.user.repository.UserRepository;
 import com.inspirecamp7.techblog.domain.user.service.UserService;
 import com.inspirecamp7.techblog.global.exception.CommonErrorCode;
 import com.inspirecamp7.techblog.global.exception.ErrorCode;
+import com.inspirecamp7.techblog.global.exception.resolver.ConstraintViolationErrorResolver;
 import com.inspirecamp7.techblog.global.security.details.CustomUserDetails;
 import com.inspirecamp7.techblog.global.security.details.CustomUserDetailsService;
 import com.inspirecamp7.techblog.global.security.exception.AuthErrorCode;
@@ -68,7 +69,7 @@ import io.jsonwebtoken.security.Keys;
 })
 @Import({SecurityIntegrationTest.TestController.class, AuthService.class, UserService.class, SecurityConfig.class,
 	JwtTokenProvider.class, CustomUserDetailsService.class, JwtAuthenticationEntryPoint.class,
-	JwtAccessDeniedHandler.class, SecurityErrorResponseWriter.class})
+	JwtAccessDeniedHandler.class, SecurityErrorResponseWriter.class, ConstraintViolationErrorResolver.class})
 class SecurityIntegrationTest {
 
 	static final String TEST_SECRET = "test-only-0123456789abcdefghijklmnopqrstuvwxyz-0123456789abcdefg";
