@@ -1,25 +1,24 @@
-"use client"
+"use client";
 
-import Link from "next/link"
-import { useState } from "react";
-import type { PostDetail } from "@/types/post";
-
-// "2026-12-15T13:00:00" → "2026년 12월 15일"
-function formatDate(value: string) {
-  const [year, month, day] = value.slice(0, 10).split("-");
-  return `${year}년 ${Number(month)}월 ${Number(day)}일`;
-}
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import MarkdownViewer from "@/components/post/MarkdownViewer";
+import { formatDate } from "@/lib/format";
+import { getMockPostDetail } from "@/mocks/posts";
 
 // 게시글 상세 화면 (/posts/1, /posts/2 ...)
 export default function PostDetailPage() {
-  // TODO: 실제 상세 API 응답으로 교체.
-  const [post] = useState<PostDetail | null>(null);
+  // 주소의 [id] 부분 꺼내기 (항상 글자로 와요)
+  const params = useParams<{ id: string }>();
+
+  // TODO: 백엔드 API가 나오면 GET /api/posts/{id} 호출로 바꾸기
+  const post = getMockPostDetail(Number(params.id));
 
   // 글이 없을 때 (예: /posts/999)
   if (!post) {
     return (
       <main className="mx-auto w-full max-w-3xl px-6 py-10 text-center">
-        <p className="text-gray-500">게시글 상세 API 연결 준비 중이에요.</p>
+        <p className="text-gray-500">게시글을 찾을 수 없어요.</p>
         <Link href="/posts" className="mt-4 inline-block text-emerald-700 hover:underline">
           ← 목록으로
         </Link>
@@ -44,9 +43,9 @@ export default function PostDetailPage() {
           {formatDate(post.createdAt)}
         </p>
 
-        {/* 본문: 지금은 Markdown 원문 그대로 (나중에 Markdown으로 예쁘게 그리기) */}
-        <div className="mt-8 whitespace-pre-wrap border-t border-gray-100 pt-8 leading-relaxed text-gray-800">
-          {post.content}
+        {/* 본문: Markdown을 읽기 좋은 화면으로 */}
+        <div className="mt-8 border-t border-gray-100 pt-8">
+          <MarkdownViewer content={post.content} />
         </div>
       </article>
     </main>

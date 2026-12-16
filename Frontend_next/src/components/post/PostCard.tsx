@@ -1,11 +1,6 @@
 import Link from "next/link";
+import { formatDate } from "@/lib/format";
 import type { PostSummary } from "@/types/post";
-
-// "2026-12-15T13:00:00" → "2026년 12월 15일"
-function formatDate(value: string) {
-  const [year, month, day] = value.slice(0, 10).split("-");
-  return `${year}년 ${Number(month)}월 ${Number(day)}일`;
-}
 
 // 게시글 목록의 카드 하나
 export default function PostCard({ post }: { post: PostSummary }) {
