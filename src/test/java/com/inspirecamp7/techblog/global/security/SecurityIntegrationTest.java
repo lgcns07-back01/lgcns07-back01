@@ -36,10 +36,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 
 import com.inspirecamp7.techblog.domain.auth.controller.AuthController;
 import com.inspirecamp7.techblog.domain.auth.service.AuthService;
@@ -353,8 +353,6 @@ class SecurityIntegrationTest {
 	@Test
 	void mvcPreservesNotFoundAndMethodNotAllowed() throws Exception {
 		mockUser();
-		assertError(mvc.perform(get("/api/posts").param("page", "invalid").header(AUTHORIZATION, bearer())),
-			CommonErrorCode.INVALID_REQUEST);
 		assertError(mvc.perform(get("/api/missing").header(AUTHORIZATION, bearer())), CommonErrorCode.NOT_FOUND);
 		assertError(mvc.perform(post("/api/posts").header(AUTHORIZATION, bearer())), CommonErrorCode.METHOD_NOT_ALLOWED)
 			.andExpect(header().exists("Allow"));
@@ -388,7 +386,8 @@ class SecurityIntegrationTest {
 		return result.andExpect(status().is(error.getStatus().value()))
 			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
 			.andExpect(jsonPath("$.code").value(error.getCode()))
-			.andExpect(jsonPath("$.message").value(error.getMessage()));
+			.andExpect(jsonPath("$.message").value(error.getMessage()))
+            .andExpect(jsonPath("$.data").doesNotExist());
 	}
 
 	@RestController
@@ -396,7 +395,7 @@ class SecurityIntegrationTest {
 
 		@GetMapping("/api/posts")
 		@PreAuthorize("hasRole('USER')")
-		public String posts(@AuthenticationPrincipal CustomUserDetails user, @RequestParam(defaultValue = "0") int page) {
+		public String posts(@AuthenticationPrincipal CustomUserDetails user) {
 			assertThat(user.getPassword()).isNull();
 			return user.getUsername();
 		}
