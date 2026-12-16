@@ -20,5 +20,5 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
     //         WHERE p.category.id = c.id
     //     )
     // """)
-	boolean existsPostByCategoryId(@Param("categoryId") Long categoryId);
+	// boolean existsPostByCategoryId(@Param("categoryId") Long categoryId);
 }

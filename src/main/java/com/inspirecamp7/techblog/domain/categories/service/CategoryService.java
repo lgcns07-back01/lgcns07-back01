@@ -45,11 +45,11 @@ public class CategoryService {
 		}
 	}
 
-	private void validateCategoryNotInUse(Long id) {
-		if (categoryRepository.existsPostByCategoryId(id)) {
-			throw new BusinessException(CategoryErrorCode.CATEGORY_IN_USE);
-		}
-	}
+	// private void validateCategoryNotInUse(Long id) {
+	// 	if (categoryRepository.existsPostByCategoryId(id)) {
+	// 		throw new BusinessException(CategoryErrorCode.CATEGORY_IN_USE);
+	// 	}
+	// }
 
 
 }
