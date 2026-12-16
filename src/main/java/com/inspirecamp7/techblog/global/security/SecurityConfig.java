@@ -32,19 +32,18 @@ import jakarta.servlet.DispatcherType;
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    @Bean
-    public SecurityFilterChain securityFilterChain(
-            HttpSecurity http, JwtTokenProvider tokenProvider, UserDetailsService userDetailsService,
-            JwtAuthenticationEntryPoint entryPoint, JwtAccessDeniedHandler deniedHandler
-    ) throws Exception {
-        RequestMatcher authEndpoints = new OrRequestMatcher(
-                pathPattern(HttpMethod.POST, "/api/user"),
-                pathPattern(HttpMethod.POST, "/api/auth/login")
-        );
-        RequestMatcher publicEndpoints = new OrRequestMatcher(
-                authEndpoints,
-                pathPattern("/api/ai/**")
-        );
+	@Bean
+	public SecurityFilterChain securityFilterChain(
+		HttpSecurity http, JwtTokenProvider tokenProvider, UserDetailsService userDetailsService,
+		JwtAuthenticationEntryPoint entryPoint, JwtAccessDeniedHandler deniedHandler
+	) throws Exception {
+		RequestMatcher authEndpoints = new OrRequestMatcher(
+			pathPattern(HttpMethod.POST, "/api/auth/signup"),
+			pathPattern(HttpMethod.POST, "/api/auth/login")
+		);
+		// 서블릿 필터로 중복 등록되지 않도록 보안 체인에서만 생성한다.
+		JwtAuthenticationFilter jwtFilter =
+			new JwtAuthenticationFilter(tokenProvider, userDetailsService, entryPoint, authEndpoints);
 
         // 서블릿 필터로 중복 등록되지 않도록 보안 체인에서만 생성한다.
         JwtAuthenticationFilter jwtFilter =
