@@ -1,0 +1,22 @@
+.home { flex: 1; display: grid; place-items: center; width: 100%; padding: 64px 24px 48px; }
+.hero { width: min(100%, 760px); text-align: center; }
+.hero h1 { margin: 0; font-size: clamp(28px, 4vw, 42px); font-weight: 750; letter-spacing: -1.5px; line-height: 1.35; word-break: keep-all; }
+.description { margin: 14px 0 32px; color: #687281; font-size: 17px; line-height: 1.6; word-break: keep-all; }
+.questionArea { width: 100%; }
+.form { border: 1px solid #d7ded9; border-radius: 24px; padding: 18px 18px 12px; background: #fff; text-align: left; box-shadow: 0 4px 18px #17212b08; }
+.form:focus-within { border-color: var(--spring, #388d37); }
+.form textarea { display: block; width: 100%; resize: none; min-height: 52px; max-height: 220px; border: 0; outline: none; background: transparent; font: inherit; font-size: 16px; line-height: 1.6; color: #17212b; }
+.form textarea::placeholder { color: #79838b; }
+.actions { display: flex; justify-content: flex-end; }
+.send { display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 50%; background: var(--spring, #388d37); color: white; }
+.send:disabled { opacity: .45; cursor: default; }
+.suggestions { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; margin-top: 20px; }
+.suggestions button { display: flex; align-items: center; gap: 7px; border: 1px solid #dce4de; border-radius: 999px; padding: 9px 13px; background: white; color: #45534a; font-size: 13px; }
+.suggestions button svg { color: var(--spring, #388d37); }
+.suggestions button:hover { background: #f2f8f2; border-color: #9dbd9c; }
+.notice { color: #a33b30; font-size: 14px; margin-top: 14px; }
+@media(max-width: 600px) { .home { padding: 32px 18px 40px; } .description { font-size: 15px; } .form { padding: 14px; } .suggestions { gap: 7px; } }
+.home { display: flex; flex-direction: column; align-items: center; gap: 56px; }
+
+.send { padding: 0; line-height: 0; flex-shrink: 0; }
+.send > svg { display: block; margin: 0; flex-shrink: 0; }
