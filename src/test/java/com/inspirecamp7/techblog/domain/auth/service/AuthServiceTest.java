@@ -1,4 +1,4 @@
-package com.inspirecamp7.techblog.domain.user.service;
+package com.inspirecamp7.techblog.domain.auth.service;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -12,17 +12,25 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import com.inspirecamp7.techblog.domain.user.dto.UserCreateRequest;
+import com.inspirecamp7.techblog.domain.auth.dto.UserCreateRequest;
 import com.inspirecamp7.techblog.domain.user.exception.UserErrorCode;
 import com.inspirecamp7.techblog.domain.user.repository.UserRepository;
 import com.inspirecamp7.techblog.global.exception.BusinessException;
+import com.inspirecamp7.techblog.global.security.jwt.JwtTokenProvider;
 
 @ExtendWith(MockitoExtension.class)
-class UserServiceTest {
+class AuthServiceTest {
 
 	private final UserCreateRequest request = new UserCreateRequest("user@example.org", "test-password", "tester");
+
+	@Mock
+	private AuthenticationManager authenticationManager;
+
+	@Mock
+	private JwtTokenProvider jwtTokenProvider;
 
 	@Mock
 	private UserRepository userRepository;
@@ -31,7 +39,7 @@ class UserServiceTest {
 	private PasswordEncoder passwordEncoder;
 
 	@InjectMocks
-	private UserService userService;
+	private AuthService authService;
 
 	@Test
 	void rejectsDuplicateEmailBeforeSaving() {
@@ -48,7 +56,7 @@ class UserServiceTest {
 	}
 
 	private void assertDuplicate(UserErrorCode expected) {
-		assertThatThrownBy(() -> userService.register(request))
+		assertThatThrownBy(() -> authService.signup(request))
 			.isInstanceOf(BusinessException.class)
 			.extracting("errorCode").isEqualTo(expected);
 		verifyNoInteractions(passwordEncoder);

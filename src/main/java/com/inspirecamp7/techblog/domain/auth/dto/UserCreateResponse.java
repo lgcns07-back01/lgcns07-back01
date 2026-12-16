@@ -1,4 +1,4 @@
-package com.inspirecamp7.techblog.domain.user.dto;
+package com.inspirecamp7.techblog.domain.auth.dto;
 
 import com.inspirecamp7.techblog.domain.user.entitiy.User;
 

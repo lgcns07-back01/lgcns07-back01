@@ -63,4 +63,8 @@ public class JwtTokenProvider {
 		}
 		return username;
 	}
+
+	public Long getAccessTokenExpirationTime() {
+		return accessTokenExpiration;
+	}
 }

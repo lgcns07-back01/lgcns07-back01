@@ -6,7 +6,7 @@ import java.nio.charset.StandardCharsets;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 
-import com.inspirecamp7.techblog.global.response.ApiResponse;
+import com.inspirecamp7.techblog.global.response.ApiErrorResponse;
 import com.inspirecamp7.techblog.global.security.exception.AuthErrorCode;
 
 import jakarta.servlet.http.HttpServletResponse;
@@ -23,6 +23,6 @@ public class SecurityErrorResponseWriter {
 		response.setStatus(errorCode.getStatus().value());
 		response.setContentType(MediaType.APPLICATION_JSON_VALUE);
 		response.setCharacterEncoding(StandardCharsets.UTF_8);
-		objectMapper.writeValue(response.getOutputStream(), ApiResponse.failure(errorCode));
+		objectMapper.writeValue(response.getOutputStream(), ApiErrorResponse.of(errorCode));
 	}
 }
