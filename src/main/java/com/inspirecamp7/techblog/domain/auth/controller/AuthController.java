@@ -31,8 +31,7 @@ public class AuthController {
 		LoginRequest request) {
 
 		LoginResponse response = authService.login(request);
-		return ResponseEntity.ok(
-			ApiResponse.success(response));
+		return ResponseEntity.ok(ApiResponse.of(response));
 	}
 
 	@PostMapping("/signup")
@@ -41,8 +40,6 @@ public class AuthController {
 		@Valid
 		UserCreateRequest request) {
 		UserCreateResponse response = authService.signup(request);
-		return ResponseEntity.status(
-				HttpStatus.CREATED).
-			body(ApiResponse.success(response));
+		return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of(response));
 	}
 }

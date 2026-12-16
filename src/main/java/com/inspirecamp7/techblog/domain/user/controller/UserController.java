@@ -25,7 +25,7 @@ public class UserController {
 		@AuthenticationPrincipal CustomUserDetails userDetails) {
 
 		UserMeResponse response = userService.getMe(userDetails.getId());
-		return ResponseEntity.ok(ApiResponse.success(response));
+		return ResponseEntity.ok(ApiResponse.of(response));
 	}
 
 }

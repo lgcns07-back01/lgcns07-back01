@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-import com.inspirecamp7.techblog.global.response.ApiResponse;
+import com.inspirecamp7.techblog.global.response.ApiErrorResponse;
 import com.inspirecamp7.techblog.global.security.exception.AuthErrorCode;
 
 import lombok.extern.slf4j.Slf4j;
@@ -27,10 +27,10 @@ public class GlobalExceptionHandler {
 
 	/**
 	 * {@code @Valid} 검증에 실패하면 HTTP 400을 반환한다.
-	 * 응답의 {@code data}에는 검증에 실패한 필드 이름과 필드별 오류 메시지 한 개씩을 담는다.
+	 * 응답의 {@code errors}에는 검증에 실패한 필드 이름과 필드별 오류 메시지 한 개씩을 담는다.
 	 */
 	@ExceptionHandler(MethodArgumentNotValidException.class)
-	public ResponseEntity<ApiResponse<Map<String, String>>> handleValidationException(
+	public ResponseEntity<ApiErrorResponse> handleValidationException(
 		MethodArgumentNotValidException ex
 	) {
 		Map<String, String> errors = new LinkedHashMap<>();
@@ -43,7 +43,7 @@ public class GlobalExceptionHandler {
 				errors.putIfAbsent(error.getField(), message);
 			}
 		}
-		return ResponseEntity.badRequest().body(ApiResponse.failure(CommonErrorCode.INVALID_REQUEST, errors));
+		return ResponseEntity.badRequest().body(ApiErrorResponse.of(CommonErrorCode.INVALID_REQUEST, errors));
 	}
 
 	/**
@@ -51,7 +51,7 @@ public class GlobalExceptionHandler {
 	 * 필드별 오류 정보 없이 HTTP 400을 반환한다.
 	 */
 	@ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
-	public ResponseEntity<ApiResponse<Void>> handleInvalidRequest() {
+	public ResponseEntity<ApiErrorResponse> handleInvalidRequest() {
 		return failure(CommonErrorCode.INVALID_REQUEST);
 	}
 
@@ -60,7 +60,7 @@ public class GlobalExceptionHandler {
 	 * HTTP 상태를 그대로 응답에 반영한다.
 	 */
 	@ExceptionHandler(BusinessException.class)
-	public ResponseEntity<ApiResponse<Void>> handleBusinessException(BusinessException ex) {
+	public ResponseEntity<ApiErrorResponse> handleBusinessException(BusinessException ex) {
 		return failure(ex.getErrorCode());
 	}
 
@@ -71,7 +71,7 @@ public class GlobalExceptionHandler {
 	 * @throws Exception 인증·인가 예외는 Spring Security가 처리하도록 다시 던진다.
 	 */
 	@ExceptionHandler(Exception.class)
-	public ResponseEntity<ApiResponse<Void>> handleException(Exception ex) throws Exception {
+	public ResponseEntity<ApiErrorResponse> handleException(Exception ex) throws Exception {
 		// 메서드 보안에서 발생한 예외도 Spring Security의 401/403 처리기로 전달한다.
 		if (ex instanceof AuthenticationException || ex instanceof AccessDeniedException) {
 			throw ex;
@@ -87,7 +87,7 @@ public class GlobalExceptionHandler {
 	 * Spring MVC의 HTTP 상태에 맞는 공통 오류 코드를 선택한다.
 	 * 원래 상태와 응답 헤더를 유지해 HTTP 405의 {@code Allow} 같은 정보도 전달한다.
 	 */
-	private ResponseEntity<ApiResponse<Void>> handleMvcError(ErrorResponse error) {
+	private ResponseEntity<ApiErrorResponse> handleMvcError(ErrorResponse error) {
 		CommonErrorCode errorCode = switch (error.getStatusCode().value()) {
 			case 404 -> CommonErrorCode.NOT_FOUND;
 			case 405 -> CommonErrorCode.METHOD_NOT_ALLOWED;
@@ -95,18 +95,15 @@ public class GlobalExceptionHandler {
 			default -> error.getStatusCode().is4xxClientError()
 				? CommonErrorCode.INVALID_REQUEST : CommonErrorCode.INTERNAL_SERVER_ERROR;
 		};
-		return new ResponseEntity<>(ApiResponse.failure(errorCode), error.getHeaders(), error.getStatusCode());
+		return new ResponseEntity<>(ApiErrorResponse.of(errorCode), error.getHeaders(), error.getStatusCode());
 	}
 
-	/**
-	 * 오류 코드에 정의된 HTTP 상태와 메시지로 {@code data}가 {@code null}인 실패 응답을 만든다.
-	 */
-	private ResponseEntity<ApiResponse<Void>> failure(ErrorCode errorCode) {
-		return ResponseEntity.status(errorCode.getStatus()).body(ApiResponse.failure(errorCode));
+	private ResponseEntity<ApiErrorResponse> failure(ErrorCode errorCode) {
+		return ResponseEntity.status(errorCode.getStatus()).body(ApiErrorResponse.of(errorCode));
 	}
 
 	@ExceptionHandler(BadCredentialsException.class)
-	public ResponseEntity<ApiResponse<Void>> handleBadCredentialsException() {
+	public ResponseEntity<ApiErrorResponse> handleBadCredentialsException() {
 		return failure(AuthErrorCode.INVALID_CREDENTIALS);
 	}
 }

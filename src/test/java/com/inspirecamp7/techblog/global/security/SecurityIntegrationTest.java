@@ -75,6 +75,7 @@ class SecurityIntegrationTest {
 	private static final SecretKey KEY = Keys.hmacShaKeyFor(TEST_SECRET.getBytes(StandardCharsets.UTF_8));
 	private static final String EMAIL = "tester@example.org";
 	private static final String SIGNUP_PATH = "/api/auth/signup";
+	private static final String LOGIN_PATH = "/api/auth/login";
 	private static final String ME_PATH = "/api/user/me";
 	private static final String SIGNUP_JSON = """
 		{"email":"tester@example.org","password":"test-password","nickname":"tester"}
@@ -108,7 +109,7 @@ class SecurityIntegrationTest {
 
 		mvc.perform(request)
 			.andExpect(status().isCreated())
-			.andExpect(jsonPath("$.success").value(true))
+			.andExpect(jsonPath("$").value(aMapWithSize(1)))
 			.andExpect(jsonPath("$.data").value(aMapWithSize(3)))
 			.andExpect(jsonPath("$.data.id").value(42))
 			.andExpect(jsonPath("$.data.email").value(EMAIL))
@@ -120,7 +121,7 @@ class SecurityIntegrationTest {
 	@ValueSource(booleans = {false, true})
 	void loginIssuesUsableToken(boolean includeInvalidToken) throws Exception {
 		mockLoginUser();
-		var request = post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+		var request = post(LOGIN_PATH).contentType(MediaType.APPLICATION_JSON)
 			.content("""
 				{"email":"tester@example.org","password":"test-password"}
 				""");
@@ -130,7 +131,7 @@ class SecurityIntegrationTest {
 
 		String response = mvc.perform(request)
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.success").value(true))
+			.andExpect(jsonPath("$").value(aMapWithSize(1)))
 			.andExpect(jsonPath("$.data").value(aMapWithSize(4)))
 			.andExpect(jsonPath("$.data.accessToken").isNotEmpty())
 			.andExpect(jsonPath("$.data.accessTokenType").value("Bearer"))
@@ -149,7 +150,7 @@ class SecurityIntegrationTest {
 		if (registered) {
 			mockLoginUser();
 		}
-		assertError(mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+		assertError(mvc.perform(post(LOGIN_PATH).contentType(MediaType.APPLICATION_JSON)
 			.content("""
 				{"email":"tester@example.org","password":"wrong-password"}
 				""")), AuthErrorCode.INVALID_CREDENTIALS);
@@ -157,42 +158,35 @@ class SecurityIntegrationTest {
 
 	@Test
 	void missingLoginFieldsReturnRequiredMessages() throws Exception {
-		assertLoginValidationErrors("{}")
-			.andExpect(jsonPath("$.data").value(aMapWithSize(2)))
-			.andExpect(jsonPath("$.data.email").value("이메일을 입력해 주세요."))
-			.andExpect(jsonPath("$.data.password").value("비밀번호를 입력해 주세요."));
+		assertValidationErrors(LOGIN_PATH, "{}")
+			.andExpect(jsonPath("$.errors").value(aMapWithSize(2)))
+			.andExpect(jsonPath("$.errors.email").value("이메일을 입력해 주세요."))
+			.andExpect(jsonPath("$.errors.password").value("비밀번호를 입력해 주세요."));
 	}
 
 	@Test
 	void invalidLoginEmailReturnsOnlyEmailError() throws Exception {
-		assertLoginValidationErrors("""
+		assertValidationErrors(LOGIN_PATH, """
 			{"email":"invalid","password":"test-password"}
 			""")
-			.andExpect(jsonPath("$.data").value(aMapWithSize(1)))
-			.andExpect(jsonPath("$.data.email").value("올바른 이메일 형식이 아닙니다."));
+			.andExpect(jsonPath("$.errors").value(aMapWithSize(1)))
+			.andExpect(jsonPath("$.errors.email").value("올바른 이메일 형식이 아닙니다."));
 	}
 
 	@Test
 	void blankLoginPasswordReturnsOnlyPasswordError() throws Exception {
-		assertLoginValidationErrors("""
+		assertValidationErrors(LOGIN_PATH, """
 			{"email":"tester@example.org","password":" "}
 			""")
-			.andExpect(jsonPath("$.data").value(aMapWithSize(1)))
-			.andExpect(jsonPath("$.data.password").value("비밀번호를 입력해 주세요."));
+			.andExpect(jsonPath("$.errors").value(aMapWithSize(1)))
+			.andExpect(jsonPath("$.errors.password").value("비밀번호를 입력해 주세요."));
 	}
 
 	@Test
-	void malformedLoginJsonReturnsEmptyData() throws Exception {
-		assertError(mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+	void malformedLoginJsonOmitsFieldErrors() throws Exception {
+		assertError(mvc.perform(post(LOGIN_PATH).contentType(MediaType.APPLICATION_JSON)
 			.content("{")), CommonErrorCode.INVALID_REQUEST);
 		verifyNoInteractions(userRepository);
-	}
-
-	private ResultActions assertLoginValidationErrors(String body) throws Exception {
-		ResultActions result = mvc.perform(post("/api/auth/login")
-			.contentType(MediaType.APPLICATION_JSON).content(body));
-		verifyNoInteractions(userRepository);
-		return assertErrorEnvelope(result, CommonErrorCode.INVALID_REQUEST);
 	}
 
 	private void mockLoginUser() {
@@ -202,7 +196,7 @@ class SecurityIntegrationTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"/api/user", ME_PATH, SIGNUP_PATH, "/api/auth/login", "/api/auth/other",
+	@ValueSource(strings = {"/api/user", ME_PATH, SIGNUP_PATH, LOGIN_PATH, "/api/auth/other",
 		"/api/posts", "/error"})
 	void allGetRequestsRequireAuthentication(String path) throws Exception {
 		assertError(mvc.perform(get(path)), AuthErrorCode.UNAUTHORIZED)
@@ -222,7 +216,7 @@ class SecurityIntegrationTest {
 
 		mvc.perform(get(ME_PATH).header(AUTHORIZATION, bearer()))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.success").value(true))
+			.andExpect(jsonPath("$").value(aMapWithSize(1)))
 			.andExpect(jsonPath("$.data").value(aMapWithSize(3)))
 			.andExpect(jsonPath("$.data.id").value(42))
 			.andExpect(jsonPath("$.data.email").value(EMAIL))
@@ -297,42 +291,63 @@ class SecurityIntegrationTest {
 		{"email":" ", "password":" ", "nickname":" "}
 		"""})
 	void signupPrioritizesRequiredFieldMessages(String request) throws Exception {
-		assertValidationErrors(request)
-			.andExpect(jsonPath("$.data").value(aMapWithSize(3)))
-			.andExpect(jsonPath("$.data.email").value("이메일을 입력해 주세요."))
-			.andExpect(jsonPath("$.data.password").value("비밀번호를 입력해 주세요."))
-			.andExpect(jsonPath("$.data.nickname").value("닉네임을 입력해 주세요."));
+		assertValidationErrors(SIGNUP_PATH, request)
+			.andExpect(jsonPath("$.errors").value(aMapWithSize(3)))
+			.andExpect(jsonPath("$.errors.email").value("이메일을 입력해 주세요."))
+			.andExpect(jsonPath("$.errors.password").value("비밀번호를 입력해 주세요."))
+			.andExpect(jsonPath("$.errors.nickname").value("닉네임을 입력해 주세요."));
 	}
 
 	@Test
 	void signupReturnsOnlyInvalidFieldsWithoutEchoingInput() throws Exception {
-		assertValidationErrors("""
+		assertValidationErrors(SIGNUP_PATH, """
 			{"email":"invalid-email","password":"secret","nickname":"tester"}
 			""")
-			.andExpect(jsonPath("$.data").value(aMapWithSize(2)))
-			.andExpect(jsonPath("$.data.email").value("올바른 이메일 형식이 아닙니다."))
-			.andExpect(jsonPath("$.data.password").value("비밀번호는 8자 이상이어야 합니다."))
-			.andExpect(jsonPath("$.data.nickname").doesNotExist())
+			.andExpect(jsonPath("$.errors").value(aMapWithSize(2)))
+			.andExpect(jsonPath("$.errors.email").value("올바른 이메일 형식이 아닙니다."))
+			.andExpect(jsonPath("$.errors.password").value("비밀번호는 8자 이상이어야 합니다."))
+			.andExpect(jsonPath("$.errors.nickname").doesNotExist())
 			.andExpect(result -> assertThat(result.getResponse().getContentAsString())
 				.doesNotContain("secret", "invalid-email"));
 	}
 
 	@Test
 	void signupReportsNicknameLengthLimit() throws Exception {
-		assertValidationErrors(SIGNUP_JSON.replace("\"tester\"", "\"" + "가".repeat(33) + "\""))
-			.andExpect(jsonPath("$.data").value(aMapWithSize(1)))
-			.andExpect(jsonPath("$.data.nickname").value("닉네임은 32자 이하여야 합니다."));
+		assertValidationErrors(SIGNUP_PATH, SIGNUP_JSON.replace("\"tester\"", "\"" + "가".repeat(33) + "\""))
+			.andExpect(jsonPath("$.errors").value(aMapWithSize(1)))
+			.andExpect(jsonPath("$.errors.nickname").value("닉네임은 32자 이하여야 합니다."));
 	}
 
 	@Test
-	void malformedRequestsAndBusinessErrorsKeepEmptyData() throws Exception {
+	void malformedSignupRequestsOmitFieldErrors() throws Exception {
 		assertError(mvc.perform(post(SIGNUP_PATH)
 			.contentType(MediaType.APPLICATION_JSON).content("{")), CommonErrorCode.INVALID_REQUEST);
 		assertError(mvc.perform(post(SIGNUP_PATH)
 			.contentType(MediaType.TEXT_PLAIN).content(SIGNUP_JSON)), CommonErrorCode.UNSUPPORTED_MEDIA_TYPE);
+	}
+
+	@Test
+	void signupReturnsDuplicateEmailConflict() throws Exception {
 		when(userRepository.existsByEmail(EMAIL)).thenReturn(true);
+
 		assertError(mvc.perform(post(SIGNUP_PATH)
 			.contentType(MediaType.APPLICATION_JSON).content(SIGNUP_JSON)), UserErrorCode.DUPLICATE_EMAIL);
+	}
+
+	@Test
+	void signupReturnsDuplicateNicknameConflict() throws Exception {
+		when(userRepository.existsByNickname("tester")).thenReturn(true);
+
+		assertError(mvc.perform(post(SIGNUP_PATH)
+			.contentType(MediaType.APPLICATION_JSON).content(SIGNUP_JSON)), UserErrorCode.DUPLICATE_NICKNAME);
+	}
+
+	@Test
+	void unexpectedErrorsReturnOnlyPublicCodeAndMessage() throws Exception {
+		when(userRepository.existsByEmail(EMAIL)).thenThrow(new IllegalStateException("internal details"));
+
+		assertError(mvc.perform(post(SIGNUP_PATH)
+			.contentType(MediaType.APPLICATION_JSON).content(SIGNUP_JSON)), CommonErrorCode.INTERNAL_SERVER_ERROR);
 	}
 
 	@Test
@@ -356,22 +371,22 @@ class SecurityIntegrationTest {
 		return "Bearer " + tokenProvider.createAccessToken(EMAIL);
 	}
 
-	private ResultActions assertValidationErrors(String request) throws Exception {
-		ResultActions result = mvc.perform(post(SIGNUP_PATH).contentType(MediaType.APPLICATION_JSON).content(request));
+	private ResultActions assertValidationErrors(String path, String request) throws Exception {
+		ResultActions result = mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content(request));
 		verifyNoInteractions(userRepository);
 		return assertErrorEnvelope(result, CommonErrorCode.INVALID_REQUEST)
+			.andExpect(jsonPath("$").value(aMapWithSize(3)))
 			.andExpect(response -> assertThat(response.getResolvedException())
 				.isInstanceOf(MethodArgumentNotValidException.class));
 	}
 
 	private ResultActions assertError(ResultActions result, ErrorCode error) throws Exception {
-		return assertErrorEnvelope(result, error).andExpect(jsonPath("$.data").isEmpty());
+		return assertErrorEnvelope(result, error).andExpect(jsonPath("$").value(aMapWithSize(2)));
 	}
 
 	private ResultActions assertErrorEnvelope(ResultActions result, ErrorCode error) throws Exception {
 		return result.andExpect(status().is(error.getStatus().value()))
 			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-			.andExpect(jsonPath("$.success").value(false))
 			.andExpect(jsonPath("$.code").value(error.getCode()))
 			.andExpect(jsonPath("$.message").value(error.getMessage()));
 	}
