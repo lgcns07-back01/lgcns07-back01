@@ -12,21 +12,22 @@ export default function PostCard({ post }: { post: PostSummary }) {
   return (
     <Link
       href={`/posts/${post.id}`}
-      className="flex h-full flex-col rounded-xl border border-gray-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+      className="block rounded-xl border border-gray-200 bg-white px-6 py-4 shadow-sm transition hover:border-emerald-300 hover:shadow-md"
     >
-      {/* 위: 카테고리, 제목, 날짜 */}
-      <div className="flex flex-1 flex-col gap-2 p-5">
-        <span className="w-fit rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+      {/* 윗줄: 카테고리 + 제목 */}
+      <div className="flex items-center gap-3">
+        <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
           {post.categoryName}
         </span>
-        <h2 className="line-clamp-2 text-lg font-bold text-gray-900">{post.title}</h2>
-        <p className="mt-auto pt-3 text-xs text-gray-400">{formatDate(post.createdAt)}</p>
+        <h2 className="truncate text-lg font-bold text-gray-900">{post.title}</h2>
       </div>
 
-      {/* 아래: 작성자 */}
-      <div className="border-t border-gray-100 px-5 py-3 text-sm text-gray-600">
-        by <span className="font-medium text-gray-900">{post.nickname}</span>
-      </div>
-    </Link>
+      {/* 아랫줄: 작성자 · 날짜 */}
+      <p className="mt-2 text-sm text-gray-500">
+        <span className="font-medium text-gray-700">{post.nickname}</span>
+        {" · "}
+        {formatDate(post.createdAt)}
+      </p>
+    </Link> 
   );
 }
