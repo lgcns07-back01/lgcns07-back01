@@ -1,8 +1,8 @@
-package com.inspirecamp7.techblog.domain.category.dto;
+package com.inspirecamp7.techblog.domain.categories.dto;
 
 import java.time.LocalDateTime;
 
-import com.inspirecamp7.techblog.domain.category.entity.CategoryEntity;
+import com.inspirecamp7.techblog.domain.categories.entity.CategoryEntity;
 
 public record CategoryResponse(
 	Long id,

@@ -1,4 +1,4 @@
-package com.inspirecamp7.techblog.domain.category.dto;
+package com.inspirecamp7.techblog.domain.categories.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

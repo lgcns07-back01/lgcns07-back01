@@ -1,4 +1,4 @@
-package com.inspirecamp7.techblog.domain.category.entity;
+package com.inspirecamp7.techblog.domain.categories.entity;
 
 import com.inspirecamp7.techblog.global.common.BaseEntity;
 
