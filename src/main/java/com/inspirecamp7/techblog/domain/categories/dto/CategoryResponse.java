@@ -2,7 +2,7 @@ package com.inspirecamp7.techblog.domain.categories.dto;
 
 import java.time.LocalDateTime;
 
-import com.inspirecamp7.techblog.domain.categories.entity.CategoryEntity;
+import com.inspirecamp7.techblog.domain.categories.entity.Category;
 
 public record CategoryResponse(
 	Long id,
@@ -10,7 +10,7 @@ public record CategoryResponse(
 	LocalDateTime createdAt,
 	LocalDateTime updatedAt
 ) {
-	public static CategoryResponse from(CategoryEntity entity) {
+	public static CategoryResponse from(Category entity) {
 		return new CategoryResponse(
 			entity.getId(),
 			entity.getName(),
