@@ -1,15 +1,17 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { askSpringQuestion, type ChatAnswer } from "@/lib/chat";
 
-const markdownInstruction = "\n\nMarkdown 형식으로 답변해 주세요.";
-const maxQuestionLength = 1000 - markdownInstruction.length;
+const maxQuestionLength = 1000;
 
 export function QuestionForm({ inputId = "spring-question" }: { inputId?: string }) {
   const [question, setQuestion] = useState("");
   const [notice, setNotice] = useState("");
-  const [answer, setAnswer] = useState<ChatAnswer | null>(null);
+  const [messages, setMessages] = useState<{question: string; answer: ChatAnswer}[]>([]);
+  const conversation = useRef<string | null>(null);
+  const router = useRouter();
   const [loading, setLoading] = useState(false);
   const requestRef = useRef<AbortController | null>(null);
 
@@ -25,10 +27,10 @@ export function QuestionForm({ inputId = "spring-question" }: { inputId?: string
     requestRef.current = controller;
     setLoading(true);
     setNotice("");
-    setAnswer(null);
+    conversation.current ??= crypto.randomUUID();
     try {
-      const result = await askSpringQuestion({ question: `${value}${markdownInstruction}` }, controller.signal);
-      if (!controller.signal.aborted) setAnswer(result);
+      const result = await askSpringQuestion({ question: value, conversationId: conversation.current }, controller.signal);
+      if (!controller.signal.aborted) { setMessages(previous => [...previous, {question: value, answer: result}]); setQuestion(""); }
     } catch (error) {
       if (!controller.signal.aborted) setNotice(error instanceof TypeError ? "서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요." : error instanceof Error ? error.message : "질문을 처리하지 못했어요. 다시 시도해 주세요.");
     } finally {
@@ -45,11 +47,11 @@ export function QuestionForm({ inputId = "spring-question" }: { inputId?: string
       <button className="send-button" type="submit" aria-label="질문 보내기" disabled={loading}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21 3-6.5 18-4-7.5L3 9.5 21 3Z" /><path d="m10.5 13.5 5-5" /></svg></button>
     </form>
     <p id={`${inputId}-notice`} className="question-notice" role="status">{loading ? "답변을 생성하고 있어요…" : notice}</p>
-    {answer && <section className="answer-card" aria-label="AI 답변">
-      <h2>AI 답변</h2>
+    {messages.map(({question: asked, answer}, index) => <section key={index} className="answer-card" aria-label="AI 답변">
+      <h2>AI 답변</h2><p className="text-sm text-gray-500">질문: {asked}</p>
       <p className="answer-text">{answer.answer}</p>
       {answer.sources?.length > 0 && <div className="answer-sources"><h3>출처</h3><ul>{answer.sources.map((item, index) => <li key={`${item.source}-${index}`}>{item.source} · {item.tech} {item.version}</li>)}</ul></div>}
-      {answer.draft && <div className="answer-draft"><h3>생성된 초안</h3><strong>{answer.draft.title}</strong><p>{answer.draft.content}</p></div>}
-    </section>}
+      {answer.draft && <div className="answer-draft"><h3>생성된 초안</h3><strong>{answer.draft.title}</strong><p className="whitespace-pre-wrap">{answer.draft.content}</p><button type="button" className="rounded bg-emerald-700 px-3 py-2 text-white" onClick={() => { const draft = answer.draft!; sessionStorage.setItem("aiDraft", JSON.stringify(draft)); router.push(draft.postId === null ? "/posts/new" : `/posts/${draft.postId}/edit`); }}>초안 적용</button></div>}
+    </section>)}
   </div>;
 }
