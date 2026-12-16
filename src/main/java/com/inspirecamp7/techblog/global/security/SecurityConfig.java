@@ -32,50 +32,44 @@ import jakarta.servlet.DispatcherType;
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    @Bean
-    public SecurityFilterChain securityFilterChain(
-            HttpSecurity http, JwtTokenProvider tokenProvider, UserDetailsService userDetailsService,
-            JwtAuthenticationEntryPoint entryPoint, JwtAccessDeniedHandler deniedHandler
-    ) throws Exception {
-        RequestMatcher authEndpoints = new OrRequestMatcher(
-                pathPattern(HttpMethod.POST, "/api/user"),
-                pathPattern(HttpMethod.POST, "/api/auth/login")
-        );
-        RequestMatcher publicEndpoints = new OrRequestMatcher(
-                authEndpoints,
-                pathPattern("/api/ai/**")
-        );
+	@Bean
+	public SecurityFilterChain securityFilterChain(
+		HttpSecurity http, JwtTokenProvider tokenProvider, UserDetailsService userDetailsService,
+		JwtAuthenticationEntryPoint entryPoint, JwtAccessDeniedHandler deniedHandler
+	) throws Exception {
+		RequestMatcher authEndpoints = new OrRequestMatcher(
+			pathPattern(HttpMethod.POST, "/api/auth/signup"),
+			pathPattern(HttpMethod.POST, "/api/auth/login")
+		);
+		// 서블릿 필터로 중복 등록되지 않도록 보안 체인에서만 생성한다.
+		JwtAuthenticationFilter jwtFilter =
+			new JwtAuthenticationFilter(tokenProvider, userDetailsService, entryPoint, authEndpoints);
 
-        // 서블릿 필터로 중복 등록되지 않도록 보안 체인에서만 생성한다.
-        JwtAuthenticationFilter jwtFilter =
-                new JwtAuthenticationFilter(tokenProvider, userDetailsService, entryPoint, publicEndpoints);
+		return http
+			// 인증 정보는 쿠키나 세션 대신 Authorization 헤더로만 전달받는다.
+			.csrf(AbstractHttpConfigurer::disable)
+			.formLogin(AbstractHttpConfigurer::disable)
+			.httpBasic(AbstractHttpConfigurer::disable)
+			.logout(AbstractHttpConfigurer::disable)
+			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+			.exceptionHandling(exceptions -> exceptions
+				.authenticationEntryPoint(entryPoint)
+				.accessDeniedHandler(deniedHandler))
+			.authorizeHttpRequests(requests -> requests
+				.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+				.requestMatchers(authEndpoints).permitAll()
+				.anyRequest().authenticated())
+			.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
+			.build();
+	}
 
-        return http
-                // 인증 정보는 쿠키나 세션 대신 Authorization 헤더로만 전달받는다.
-                .csrf(AbstractHttpConfigurer::disable)
-                .formLogin(AbstractHttpConfigurer::disable)
-                .httpBasic(AbstractHttpConfigurer::disable)
-                .logout(AbstractHttpConfigurer::disable)
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .exceptionHandling(exceptions -> exceptions
-                        .authenticationEntryPoint(entryPoint)
-                        .accessDeniedHandler(deniedHandler))
-                .authorizeHttpRequests(requests -> requests
-                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers(authEndpoints).permitAll()
-                        .requestMatchers("/api/ai/**").permitAll()
-                        .anyRequest().authenticated())
-                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
-                .build();
-    }
+	@Bean
+	public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
+		return configuration.getAuthenticationManager();
+	}
 
-    @Bean
-    public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
-        return configuration.getAuthenticationManager();
-    }
-
-    @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
-    }
+	@Bean
+	public PasswordEncoder passwordEncoder() {
+		return new BCryptPasswordEncoder();
+	}
 }

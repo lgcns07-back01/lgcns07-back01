@@ -7,10 +7,14 @@ import org.springframework.ai.reader.TextReader;
 import org.springframework.ai.transformer.splitter.TokenTextSplitter;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.FileSystemResource;
+import org.springframework.jdbc.support.JdbcTransactionManager;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 
+import javax.sql.DataSource;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -55,14 +59,17 @@ public class IngestionService {
     private static final int MAX_NUM_CHUNKS = 10000;
 
     private final VectorStore vectorStore;   // 벡터 DB (DataSourceConfig 의 PGvector)
+    private final TransactionTemplate vectorTx;  // 벡터 DB 작업을 한 묶음으로 처리한다 (트랜잭션)
     private final Path docsPath;             // 문서 폴더
     private final int chunkSize;             // 조각 크기(토큰)
 
     // 스프링이 필요한 것을 넣어 준다. 설정이 없으면 콜론 뒤의 기본값을 쓴다
     public IngestionService(VectorStore vectorStore,
+                            @Qualifier("vectorDataSource") DataSource vectorDataSource,
                             @Value("${rag.docs-path:docs/spring}") Path docsPath,
                             @Value("${rag.chunk-size:500}") int chunkSize) {
         this.vectorStore = vectorStore;
+        this.vectorTx = new TransactionTemplate(new JdbcTransactionManager(vectorDataSource));
         this.docsPath = docsPath;
         this.chunkSize = chunkSize;
     }
@@ -108,12 +115,15 @@ public class IngestionService {
     }
 
     // 같은 문서를 다시 적재해도 중복되지 않도록 먼저 지운다
+    // 지우기와 저장은 한 묶음이라, 저장에 실패하면 지운 조각도 되돌아온다
     private void replace(String source, List<Document> chunks) {
         FilterExpressionBuilder b = new FilterExpressionBuilder();
-        // collection 과 source 가 모두 같은 조각만 지운다
-        vectorStore.delete(b.and(b.eq(COLLECTION_KEY, COLLECTION), b.eq(SOURCE_KEY, source)).build());
-        // 임베딩(글 -> 숫자 1536개)과 저장이 함께 일어난다. OpenAI 비용이 드는 곳
-        vectorStore.add(chunks);
+        vectorTx.executeWithoutResult(status -> {
+            // collection 과 source 가 모두 같은 조각만 지운다
+            vectorStore.delete(b.and(b.eq(COLLECTION_KEY, COLLECTION), b.eq(SOURCE_KEY, source)).build());
+            // 임베딩(글 -> 숫자 1536개)과 저장이 함께 일어난다. OpenAI 비용이 드는 곳
+            vectorStore.add(chunks);
+        });
     }
 
     // 긴 글을 chunkSize 토큰 정도로 자른다
