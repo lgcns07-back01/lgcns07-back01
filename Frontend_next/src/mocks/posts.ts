@@ -100,6 +100,42 @@ export function getMockPostPage(page: number, size = 3): PageResponse<PostSummar
   };
 }
 
+// 1번 글 전용 테스트 본문: Markdown 모양 확인 + XSS 차단 확인용
+const sampleMarkdown = [
+  "## N+1 문제가 뭐예요?",
+  "",
+  "게시글 10개를 조회했는데 **작성자 조회 쿼리가 10번 더** 나가는 문제예요. `fetch join`으로 해결할 수 있어요.",
+  "",
+  "### 해결 코드",
+  "",
+  "```java",
+  "@Query(\"select p from Post p join fetch p.user\")",
+  "List<Post> findAllWithUser();",
+  "```",
+  "",
+  "### 방법 비교",
+  "",
+  "| 방법 | 장점 | 단점 |",
+  "| --- | --- | --- |",
+  "| fetch join | 쿼리 1번 | 페이징과 같이 쓰기 어려움 |",
+  "| @BatchSize | 페이징 가능 | 쿼리가 몇 번 더 나감 |",
+  "",
+  "> 팁: 개발할 때는 SQL 로그를 켜 두면 N+1을 빨리 찾을 수 있어요.",
+  "",
+  "1. 쿼리 로그 켜기",
+  "2. N+1 찾기",
+  "3. fetch join 적용",
+  "",
+  "자세한 내용은 [Spring Data JPA 공식 문서](https://docs.spring.io/spring-data/jpa/reference/)를 보세요.",
+  "",
+  "### XSS 테스트 (아래는 실행되면 안 돼요)",
+  "",
+  "<script>alert('xss')</script>",
+  "",
+  "<img src=x onerror=\"alert('xss')\">",
+  "",
+  "[위험한 링크](javascript:alert('xss'))",
+].join("\n");
 
 // 상세 API 흉내: id로 글 하나 찾기 (없으면 undefined)
 export function getMockPostDetail(id: number): PostDetail | undefined {
@@ -109,7 +145,10 @@ export function getMockPostDetail(id: number): PostDetail | undefined {
   return {
     ...post,
     categoryId: 1, // 가짜 값
-    content: `## ${post.title}\n\n이 글은 **mock 데이터**예요.\n\n- 백엔드 API가 나오면 진짜 본문으로 바뀌어요.\n- 본문은 Markdown 원문이에요.`,
+    content:
+      id === 1
+        ? sampleMarkdown
+        : `## ${post.title}\n\n이 글은 **mock 데이터**예요.\n\n- 백엔드 API가 나오면 진짜 본문으로 바뀌어요.\n- 본문은 Markdown 원문이에요.`,
     updatedAt: post.createdAt,
   };
 }
