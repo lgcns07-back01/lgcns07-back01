@@ -38,7 +38,7 @@ public class SecurityConfig {
 		JwtAuthenticationEntryPoint entryPoint, JwtAccessDeniedHandler deniedHandler
 	) throws Exception {
 		RequestMatcher authEndpoints = new OrRequestMatcher(
-			pathPattern(HttpMethod.POST, "/api/user"),
+			pathPattern(HttpMethod.POST, "/api/auth/signup"),
 			pathPattern(HttpMethod.POST, "/api/auth/login")
 		);
 		// 서블릿 필터로 중복 등록되지 않도록 보안 체인에서만 생성한다.
