@@ -17,8 +17,7 @@ public class CommentController {
 
     private final CommentService commentService;
 
-    // TODO 게시글 엔티티 나오면 게시글별 댓글 목록 추가
-
+    // 댓글 등록
     @PostMapping("/posts/{postId}/comments")
     public ResponseEntity<ApiResponse<CommentDTO.Response>> createComment(
             @PathVariable Long postId,
@@ -29,16 +28,18 @@ public class CommentController {
         return ResponseEntity.ok(ApiResponse.of(createComment));
     }
 
+    // 댓글 수정
     @PutMapping("/comments/{commentId}")
     public ResponseEntity<ApiResponse<CommentDTO.Response>> updateComment(
             @PathVariable Long commentId,
             @Valid @RequestBody CommentDTO.Request updateRequest,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
 
-        CommentDTO.Response updetedComment = commentService.updateComment(commentId, updateRequest, userDetails.getId());
-        return ResponseEntity.ok(ApiResponse.of(updetedComment));
+        CommentDTO.Response updatedComment = commentService.updateComment(commentId, updateRequest, userDetails.getId());
+        return ResponseEntity.ok(ApiResponse.of(updatedComment));
     }
 
+    // 댓글 삭제
     @DeleteMapping("/comments/{commentId}")
     public ResponseEntity<Void> deleteComment(
             @PathVariable Long commentId,

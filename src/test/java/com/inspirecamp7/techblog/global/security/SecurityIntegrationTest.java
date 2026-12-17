@@ -189,7 +189,7 @@ class SecurityIntegrationTest {
 			.andExpect(jsonPath("$.data.email").value(EMAIL))
 			.andReturn().getResponse().getContentAsString();
 		String token = JsonPath.read(response, "$.data.accessToken");
-		mvc.perform(get("/api/posts").header(AUTHORIZATION, "Bearer " + token))
+		mvc.perform(get("/api/test/protected").header(AUTHORIZATION, "Bearer " + token))
 			.andExpect(status().isOk())
 			.andExpect(content().string(EMAIL));
 	}
@@ -247,7 +247,7 @@ class SecurityIntegrationTest {
 
 	@ParameterizedTest
 	@ValueSource(strings = {"/api/user", ME_PATH, SIGNUP_PATH, LOGIN_PATH, "/api/auth/other",
-		"/api/posts", "/error"})
+		"/api/test/protected", "/error"})
 	void allGetRequestsRequireAuthentication(String path) throws Exception {
 		assertError(mvc.perform(get(path)), AuthErrorCode.UNAUTHORIZED)
 			.andExpect(header().string(WWW_AUTHENTICATE, "Bearer"));
@@ -284,17 +284,17 @@ class SecurityIntegrationTest {
 	@Test
 	void validTokenLoadsUserOnceAndDoesNotPersistCredentialsOrSession() throws Exception {
 		mockUser();
-		mvc.perform(get("/api/posts").header(AUTHORIZATION, bearer()))
+		mvc.perform(get("/api/test/protected").header(AUTHORIZATION, bearer()))
 			.andExpect(status().isOk())
 			.andExpect(content().string(EMAIL))
 			.andExpect(result -> assertThat(result.getRequest().getSession(false)).isNull());
 		verify(userRepository).findByEmail(EMAIL);
-		assertError(mvc.perform(get("/api/posts")), AuthErrorCode.UNAUTHORIZED);
+		assertError(mvc.perform(get("/api/test/protected")), AuthErrorCode.UNAUTHORIZED);
 	}
 
 	@Test
 	void missingUserIsAnInvalidToken() throws Exception {
-		assertError(mvc.perform(get("/api/posts").header(AUTHORIZATION, bearer())), AuthErrorCode.INVALID_TOKEN);
+		assertError(mvc.perform(get("/api/test/protected").header(AUTHORIZATION, bearer())), AuthErrorCode.INVALID_TOKEN);
 	}
 
 	@Test
@@ -307,7 +307,7 @@ class SecurityIntegrationTest {
 	void expiredTokenHasItsOwnErrorCode() throws Exception {
 		String expired = Jwts.builder().subject(EMAIL).expiration(Date.from(Instant.now().minusSeconds(60)))
 			.signWith(KEY, Jwts.SIG.HS256).compact();
-		assertError(mvc.perform(get("/api/posts").header(AUTHORIZATION, "Bearer " + expired)),
+		assertError(mvc.perform(get("/api/test/protected").header(AUTHORIZATION, "Bearer " + expired)),
 			AuthErrorCode.EXPIRED_TOKEN);
 		verifyNoInteractions(userRepository);
 	}
@@ -322,7 +322,7 @@ class SecurityIntegrationTest {
 		String noExpiry = Jwts.builder().subject(EMAIL).signWith(KEY, Jwts.SIG.HS256).compact();
 
 		for (String token : new String[] {wrongKey, wrongAlgorithm, noSubject, noExpiry, "invalid", ""}) {
-			assertError(mvc.perform(get("/api/posts").header(AUTHORIZATION, "Bearer " + token)),
+			assertError(mvc.perform(get("/api/test/protected").header(AUTHORIZATION, "Bearer " + token)),
 				AuthErrorCode.INVALID_TOKEN)
 				.andExpect(header().string(WWW_AUTHENTICATE, "Bearer error=\"invalid_token\""));
 		}
@@ -331,7 +331,7 @@ class SecurityIntegrationTest {
 
 	@Test
 	void duplicateHeadersAreRejected() throws Exception {
-		assertError(mvc.perform(get("/api/posts").header(AUTHORIZATION, bearer(), bearer())),
+		assertError(mvc.perform(get("/api/test/protected").header(AUTHORIZATION, bearer(), bearer())),
 			AuthErrorCode.INVALID_TOKEN);
 		verifyNoInteractions(userRepository);
 	}
@@ -404,7 +404,7 @@ class SecurityIntegrationTest {
 	void mvcPreservesNotFoundAndMethodNotAllowed() throws Exception {
 		mockUser();
 		assertError(mvc.perform(get("/api/missing").header(AUTHORIZATION, bearer())), CommonErrorCode.NOT_FOUND);
-		assertError(mvc.perform(post("/api/posts").header(AUTHORIZATION, bearer())), CommonErrorCode.METHOD_NOT_ALLOWED)
+		assertError(mvc.perform(post("/api/test/protected").header(AUTHORIZATION, bearer())), CommonErrorCode.METHOD_NOT_ALLOWED)
 			.andExpect(header().exists("Allow"));
 	}
 
@@ -443,7 +443,7 @@ class SecurityIntegrationTest {
 	@RestController
 	static class TestController {
 
-		@GetMapping("/api/posts")
+		@GetMapping("/api/test/protected")
 		@PreAuthorize("hasRole('USER')")
 		public String posts(@AuthenticationPrincipal CustomUserDetails user) {
 			assertThat(user.getPassword()).isNull();

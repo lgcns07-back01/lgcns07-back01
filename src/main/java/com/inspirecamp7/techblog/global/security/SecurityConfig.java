@@ -66,6 +66,7 @@ public class SecurityConfig {
 			.authorizeHttpRequests(requests -> requests
 				.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 				.requestMatchers(authEndpoints).permitAll()
+				.requestMatchers(HttpMethod.GET, "/api/posts", "/api/posts/{postId:[0-9]+}").permitAll()
 				.anyRequest().authenticated())
 			.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
 			.build();

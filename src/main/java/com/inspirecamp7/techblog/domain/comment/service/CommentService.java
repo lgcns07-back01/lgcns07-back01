@@ -4,6 +4,9 @@ import com.inspirecamp7.techblog.domain.comment.dto.CommentDTO;
 import com.inspirecamp7.techblog.domain.comment.entity.Comment;
 import com.inspirecamp7.techblog.domain.comment.exception.CommentErrorCode;
 import com.inspirecamp7.techblog.domain.comment.repository.CommentRepository;
+import com.inspirecamp7.techblog.domain.post.entity.Post;
+import com.inspirecamp7.techblog.domain.post.exception.PostErrorCode;
+import com.inspirecamp7.techblog.domain.post.repository.PostRepository;
 import com.inspirecamp7.techblog.domain.user.entitiy.User;
 import com.inspirecamp7.techblog.domain.user.exception.UserErrorCode;
 import com.inspirecamp7.techblog.domain.user.repository.UserRepository;
@@ -19,11 +22,13 @@ public class CommentService {
 
     private final CommentRepository commentRepository;
     private final UserRepository userRepository;
+    private final PostRepository postRepository;
 
     @Transactional
     public CommentDTO.Response createComment(Long postId, CommentDTO.Request request, Long userId) {
 
-        // TODO 게시글 엔티티 나오면 게시글 번호로 게시글 찾기. 없으면 404
+        // 게시글 번호로 게시글 찾기. 없으면 404
+        Post post = postRepository.findById(postId).orElseThrow(() -> new BusinessException(PostErrorCode.NOT_FOUND));
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(UserErrorCode.USER_NOT_FOUND));
@@ -32,6 +37,8 @@ public class CommentService {
                 .content(request.getContent())
                 //댓글 쓴 회원 저장
                 .user(user)
+                //댓글 달린 게시글 저장
+                .post(post)
                 .build();
 
         Comment savedComment = commentRepository.save(comment);
