@@ -36,6 +36,8 @@ public class ChatService {
             String answer,
             @JsonPropertyDescription("예제 코드를 보여 달라고 했을 때 그 코드 전체. 설명 없이 코드만 넣고, 게시글 초안을 쓸 때나 보여 줄 코드가 없으면 null")
             String exampleCode,
+            @JsonPropertyDescription("[참고 문서]의 내용을 답이나 예제 코드, 초안에 실제로 썼으면 true. 게시글 조회·요약이나 인사처럼 쓰지 않았으면 false")
+            Boolean usedDocuments,
             @JsonPropertyDescription("기존 게시글을 고쳐 달라고 했을 때만 그 글 번호. 새 글이거나 글을 참고만 하면 null")
             Long postId,
             @JsonPropertyDescription("게시글 초안의 제목. 게시글을 써 달라거나 고쳐 달라고 하면 넣고, 그 밖에는 null")
@@ -92,8 +94,9 @@ public class ChatService {
             answer = hasCode ? "예제 코드입니다." : NOT_FOUND_ANSWER;
         }
 
-        // 3) 모른다고 답했으면 출처를 붙이지 않는다
-        List<DocumentSourceDto> sources = answer.contains(NOT_FOUND_ANSWER) ? List.of() : toSources(docs);
+        // 3) 참고 문서를 실제로 쓴 답변에만 출처를 붙인다. 모른다고 답했으면 붙이지 않는다
+        boolean showSources = Boolean.TRUE.equals(payload.usedDocuments()) && !answer.contains(NOT_FOUND_ANSWER);
+        List<DocumentSourceDto> sources = showSources ? toSources(docs) : List.of();
 
         // 4) 예제 코드가 있으면 답 아래에 코드 상자로 붙인다. 모른다고 답했으면 붙이지 않는다
         if (hasCode && !answer.contains(NOT_FOUND_ANSWER)) {
