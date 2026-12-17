@@ -17,7 +17,7 @@ public enum DraftErrorCode implements ErrorCode {
 	DRAFT_ORIGINAL_POST_DELETED(HttpStatus.CONFLICT, "DRAFT_004", "원본 글이 삭제되었습니다."),
 	DRAFT_INVALID_ORIGINAL_POST(HttpStatus.NOT_FOUND, "DRAFT_005", "원본 글이 유효하지 않습니다."),
 	DRAFT_PUBLISH_INVALID(HttpStatus.BAD_REQUEST, "DRAFT_006", "글을 발행할 수 없습니다."),
-	DRAFT_EDIT_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "DRAFT_007", "원본 글의 수정 시각을 확인할 수 없어 수정안을 저장할 수 없습니다.");
+	DRAFT_EDIT_UNAVAILABLE(HttpStatus.CONFLICT, "DRAFT_007", "수정안의 원문 조회 기록이 유효하지 않습니다. 원문을 다시 확인해 주세요.");
 
 	private final HttpStatus status;
 	private final String code;

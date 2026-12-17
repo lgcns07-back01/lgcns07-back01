@@ -45,7 +45,7 @@ class DraftPreviewServiceTest {
 
 	@BeforeEach
 	void setUp() {
-		service = new DraftPreviewService(new DraftPreviewHelper(posts), previews, CLOCK);
+		service = new DraftPreviewService(new DraftPreviewHelper(posts, previews, CLOCK), previews, CLOCK);
 	}
 
 	@Test
@@ -70,7 +70,7 @@ class DraftPreviewServiceTest {
 		assertThat(preview.getUserId()).isEqualTo(USER_ID);
 		assertThat(preview.getOriginalPostId()).isEqualTo(POST_ID);
 		assertThat(preview.getExpiresAt()).isEqualTo(LocalDateTime.now(CLOCK).plusMinutes(30));
-		verify(posts).findById(POST_ID);
+		verify(posts).findForDraftById(POST_ID);
 	}
 
 	@Test
@@ -95,7 +95,7 @@ class DraftPreviewServiceTest {
 
 	private Post givenPost() {
 		Post post = mock(Post.class);
-		when(posts.findById(POST_ID)).thenReturn(Optional.of(post));
+		when(posts.findForDraftById(POST_ID)).thenReturn(Optional.of(post));
 		return post;
 	}
 

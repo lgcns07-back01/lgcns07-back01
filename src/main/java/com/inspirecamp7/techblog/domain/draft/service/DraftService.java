@@ -1,6 +1,5 @@
 package com.inspirecamp7.techblog.domain.draft.service;
 
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -24,16 +23,12 @@ import lombok.RequiredArgsConstructor;
 public class DraftService {
 
 	private final DraftRepository draftRepository;
-	private final DraftCreationTransactions draftCreationTransactions;
+	private final DraftCreationHelper creationHelper;
 
 	// AI도 이 진입점에서 DTO 검증을 거친다. 저장 트랜잭션이 롤백된 뒤에만 재조회한다.
 	@Transactional(propagation = Propagation.NOT_SUPPORTED)
 	public DraftResponse.Saved create(Long userId, @NotNull @Valid DraftRequest.Create request) {
-		try {
-			return draftCreationTransactions.createOrGet(userId, request);
-		} catch (DataIntegrityViolationException ex) {
-			return draftCreationTransactions.recoverDuplicateRequest(userId, request.requestId(), ex);
-		}
+		return creationHelper.create(userId, request);
 	}
 
 	public DraftResponse.PageData getDrafts(Long userId, int page, int size) {

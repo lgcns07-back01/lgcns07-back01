@@ -2,10 +2,12 @@ package com.inspirecamp7.techblog.domain.post.repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -13,7 +15,12 @@ import org.springframework.data.repository.query.Param;
 import com.inspirecamp7.techblog.domain.comment.entity.Comment;
 import com.inspirecamp7.techblog.domain.post.entity.Post;
 
+import jakarta.persistence.LockModeType;
+
 public interface PostRepository extends JpaRepository<Post, Long> {
+
+	@Lock(LockModeType.PESSIMISTIC_READ)
+	Optional<Post> findForDraftById(Long id);
 
 	interface SummaryRow {
 		Long getId();
