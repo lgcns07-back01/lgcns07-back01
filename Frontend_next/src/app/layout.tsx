@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { SiteHeader } from "@/components/site-header";
+import { SearchProvider } from "@/components/search/search-context";
+import { SearchContent } from "@/components/search/search-content";
 import { AuthProvider } from "@/components/auth-context";
 import { FloatingChat } from "@/components/floating-chat";
 
@@ -27,7 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="ko"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col"><AuthProvider><Suspense fallback={null}><SiteHeader /></Suspense>{children}<Suspense fallback={null}><FloatingChat /></Suspense></AuthProvider></body>
+      <body className="min-h-full flex flex-col"><AuthProvider><SearchProvider><Suspense fallback={null}><SiteHeader /></Suspense><Suspense fallback={children}><FloatingChat><SearchContent>{children}</SearchContent></FloatingChat></Suspense></SearchProvider></AuthProvider></body>
     </html>
   );
 }
