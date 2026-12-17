@@ -71,7 +71,8 @@ class DraftCreationTransactionsTest {
 	@BeforeEach
 	void setUp() {
 		var previewHelper = new DraftPreviewHelper(posts, previews, CLOCK);
-		var transactions = new DraftCreationTransactions(drafts, users, new DraftHelper(categories, drafts), previewHelper);
+		var factory = new DraftFactory(users, new DraftHelper(categories, drafts), previewHelper);
+		var transactions = new DraftCreationTransactions(drafts, factory, previewHelper);
 		creation = new DraftCreationHelper(transactions);
 	}
 
@@ -195,7 +196,7 @@ class DraftCreationTransactionsTest {
 	@Test
 	@DisplayName("다른 사용자의 글이면 미리보기 소비 전에 수정안을 거부한다")
 	void rejectsOtherAuthor() {
-		givenEditUser();
+		givenUser();
 		when(posts.findForDraftById(POST_ID)).thenReturn(Optional.of(mock(Post.class)));
 		assertRejected(editRequest(), DraftErrorCode.DRAFT_INVALID_ORIGINAL_POST);
 	}
@@ -203,7 +204,7 @@ class DraftCreationTransactionsTest {
 	@Test
 	@DisplayName("삭제된 글의 수정안은 저장하지 않는다")
 	void rejectsDeletedPost() {
-		givenEditUser();
+		givenUser();
 		assertRejected(editRequest(), PostErrorCode.NOT_FOUND);
 	}
 
@@ -239,13 +240,9 @@ class DraftCreationTransactionsTest {
 		when(users.findById(USER_ID)).thenReturn(Optional.of(user));
 	}
 
-	private void givenEditUser() {
+	private Post givenOwnedPost() {
 		givenUser();
 		when(user.getId()).thenReturn(USER_ID);
-	}
-
-	private Post givenOwnedPost() {
-		givenEditUser();
 		Post post = new Post(user, new Category("Java"), "원제", "원문");
 		when(posts.findForDraftById(POST_ID)).thenReturn(Optional.of(post));
 		return post;

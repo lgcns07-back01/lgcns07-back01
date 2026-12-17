@@ -62,7 +62,7 @@ import jakarta.validation.ConstraintViolationException;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ImportAutoConfiguration(ValidationAutoConfiguration.class)
 @Import({JpaConfig.class, PostService.class, DraftService.class, DraftPreviewService.class,
-	DraftCreationHelper.class, DraftCreationTransactions.class, DraftHelper.class, DraftPreviewHelper.class,
+	DraftCreationHelper.class, DraftCreationTransactions.class, DraftFactory.class, DraftHelper.class, DraftPreviewHelper.class,
 	DraftPublishHelper.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @DisplayName("MariaDB에서 AI 호출 없이 초안 저장과 발행 트랜잭션 검증")
