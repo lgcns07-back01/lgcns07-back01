@@ -65,6 +65,7 @@ public class PostAiTools {
         if (!post.author().id().equals(userId)) {
             return "본인이 작성한 게시글만 수정할 수 있습니다.";
         }
+        // TODO 본인 확인 후 userId, post.id(), post.updatedAt()을 정밀도 손실 없이 이번 생성 요청에만 기록한다.
         return "[수정 가능] postId: %d\n기존 제목: %s\n기존 본문:\n%s"
                 .formatted(post.id(), post.title(), post.content());
     }
