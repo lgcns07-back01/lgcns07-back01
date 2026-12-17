@@ -22,6 +22,9 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 	@Lock(LockModeType.PESSIMISTIC_READ)
 	Optional<Post> findForDraftById(Long id);
 
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	Optional<Post> findForUpdateById(Long id);
+
 	interface SummaryRow {
 		Long getId();
 		String getTitle();

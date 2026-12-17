@@ -10,7 +10,6 @@ import com.inspirecamp7.techblog.domain.draft.dto.DraftRequest;
 import com.inspirecamp7.techblog.domain.draft.dto.DraftResponse;
 import com.inspirecamp7.techblog.domain.draft.entity.Draft;
 import com.inspirecamp7.techblog.domain.draft.repository.DraftRepository;
-import com.inspirecamp7.techblog.domain.post.entity.Post;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -26,6 +25,7 @@ public class DraftService {
 	private final DraftRepository draftRepository;
 	private final DraftCreationHelper creationHelper;
 	private final DraftHelper helper;
+	private final DraftPublishHelper publisher;
 
 	// AI도 이 진입점에서 DTO 검증을 거친다. 저장 트랜잭션이 롤백된 뒤에만 재조회한다.
 	@Transactional(propagation = Propagation.NOT_SUPPORTED)
@@ -58,16 +58,10 @@ public class DraftService {
 	}
 
 	@Transactional(isolation = Isolation.READ_COMMITTED)
-	public DraftResponse.Published publish(Long draftId, Long userId, DraftRequest.Publish request) {
-		// TODO 본인 초안을 잠금 조회하고 버전과 발행 필수값 검증
-		// TODO 수정안은 원문을 잠금 조회한 뒤 validateOriginalPostForPublish 호출
-		// TODO PostService로 등록 또는 수정하고 같은 트랜잭션에서 초안 삭제
-		throw new UnsupportedOperationException("초안 발행 미구현");
-	}
-
-	private void validateOriginalPostForPublish(Draft draft, Post lockedOriginalPost) {
-		// TODO 원문 삭제 여부와 소유권을 확인하고 저장된 기준 시각과 잠근 원문의 updatedAt 비교
-		// TODO 삭제 또는 변경 시 각각 DRAFT_ORIGINAL_POST_DELETED, DRAFT_ORIGINAL_POST_CHANGED 처리
-		throw new UnsupportedOperationException("발행 전 원문 검증 미구현");
+	public DraftResponse.Published publish(Long draftId, Long userId, @NotNull @Valid DraftRequest.Publish request) {
+		Draft draft = helper.lockForPublish(draftId, userId, request.version());
+		Long postId = publisher.publish(draft, userId);
+		draftRepository.delete(draft);
+		return new DraftResponse.Published(postId);
 	}
 }

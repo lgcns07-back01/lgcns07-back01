@@ -40,7 +40,14 @@ class DraftHelper {
 		return draft;
 	}
 
-	void validateVersion(Draft draft, Long version) {
+	Draft lockForPublish(Long draftId, Long userId, Long version) {
+		Draft draft = drafts.findForUpdateByIdAndUserId(draftId, userId)
+			.orElseThrow(() -> new BusinessException(DraftErrorCode.DRAFT_NOT_FOUND));
+		validateVersion(draft, version);
+		return draft;
+	}
+
+	private void validateVersion(Draft draft, Long version) {
 		if (!draft.getVersion().equals(version)) {
 			throw new BusinessException(DraftErrorCode.DRAFT_VERSION_CONFLICT);
 		}

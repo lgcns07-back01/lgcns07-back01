@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -53,11 +54,12 @@ class DraftServiceTest {
 	@Mock DraftRepository drafts;
 	@Mock CategoryRepository categories;
 	@Mock DraftCreationHelper creation;
+	@Mock DraftPublishHelper publisher;
 	private DraftService service;
 
 	@BeforeEach
 	void setUp() {
-		service = new DraftService(drafts, creation, new DraftHelper(categories, drafts));
+		service = new DraftService(drafts, creation, new DraftHelper(categories, drafts), publisher);
 	}
 
 	@Test
@@ -161,6 +163,47 @@ class DraftServiceTest {
 		givenEditDraft();
 		doThrow(new OptimisticLockingFailureException("동시 변경")).when(drafts).flush();
 		assertFailure(change(operation, 0L), DraftErrorCode.DRAFT_VERSION_CONFLICT);
+	}
+
+	@Test
+	@DisplayName("발행할 본인 초안을 잠근 뒤 게시글 저장이 성공하면 해당 초안만 삭제한다")
+	void publishesLockedDraft() {
+		Draft draft = givenLockedDraft();
+		when(publisher.publish(draft, USER_ID)).thenReturn(91L);
+
+		assertThat(publish(0L)).isEqualTo(91L);
+
+		var order = inOrder(drafts, publisher);
+		order.verify(drafts).findForUpdateByIdAndUserId(DRAFT_ID, USER_ID);
+		order.verify(publisher).publish(draft, USER_ID);
+		order.verify(drafts).delete(draft);
+	}
+
+	@Test
+	@DisplayName("이미 발행됐거나 다른 사람의 초안이면 발행하지 않는다")
+	void rejectsMissingDraftOnPublish() {
+		assertFailure(() -> publish(0L), DraftErrorCode.DRAFT_NOT_FOUND);
+		verifyNoInteractions(publisher);
+	}
+
+	@Test
+	@DisplayName("발행 잠금 획득 후 버전이 다르면 게시글을 저장하거나 초안을 삭제하지 않는다")
+	void rejectsStalePublish() {
+		givenLockedDraft();
+		assertFailure(() -> publish(1L), DraftErrorCode.DRAFT_VERSION_CONFLICT);
+		verifyNoInteractions(publisher);
+		verify(drafts, never()).delete(any());
+	}
+
+	private Draft givenLockedDraft() {
+		Draft draft = mock(Draft.class);
+		when(draft.getVersion()).thenReturn(0L);
+		when(drafts.findForUpdateByIdAndUserId(DRAFT_ID, USER_ID)).thenReturn(Optional.of(draft));
+		return draft;
+	}
+
+	private Long publish(Long version) {
+		return service.publish(DRAFT_ID, USER_ID, new DraftRequest.Publish(version)).postId();
 	}
 
 	private Draft givenEditDraft() {
