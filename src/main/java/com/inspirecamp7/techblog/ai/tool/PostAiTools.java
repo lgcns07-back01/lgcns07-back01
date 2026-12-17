@@ -84,8 +84,10 @@ public class PostAiTools {
         }
     }
 
+    // 뒤의 안내가 없으면 AI 가 "제공된 문서에서 확인할 수 없습니다"라고 답해서 글이 없다는 뜻이 안 전해진다
     private String notFound(Long postId) {
-        return postId == null ? "게시글 번호가 필요합니다." : postId + "번 게시글을 찾을 수 없습니다.";
+        return postId == null ? "게시글 번호가 필요합니다."
+                : postId + "번 게시글을 찾을 수 없습니다. [이 문장을 그대로 answer에 쓴다]";
     }
 
     // 사용자 번호는 AI 에게 인자로 받지 않는다. 서버가 JWT 로 확인한 로그인 사용자만 믿는다

@@ -83,22 +83,29 @@ public class ChatService {
             draft = new DraftPostDto(payload.postId(), payload.draftTitle(), payload.draftContent());
         }
 
-        String answer = (payload.answer() != null && !payload.answer().isBlank())
-                ? payload.answer()
-                : NOT_FOUND_ANSWER;
+        String code = payload.exampleCode();
+        boolean hasCode = code != null && !code.isBlank();
+
+        // 설명이 비어 있어도 코드가 왔으면 모른다고 하지 않고 코드를 보여 준다
+        String answer = payload.answer();
+        if (answer == null || answer.isBlank()) {
+            answer = hasCode ? "예제 코드입니다." : NOT_FOUND_ANSWER;
+        }
 
         // 3) 모른다고 답했으면 출처를 붙이지 않는다
         List<DocumentSourceDto> sources = answer.contains(NOT_FOUND_ANSWER) ? List.of() : toSources(docs);
 
-        return new ChatResponseData(withExampleCode(answer, payload.exampleCode()), sources, draft);
+        // 4) 예제 코드가 있으면 답 아래에 코드 상자로 붙인다. 모른다고 답했으면 붙이지 않는다
+        if (hasCode && !answer.contains(NOT_FOUND_ANSWER)) {
+            answer += codeBlock(code);
+        }
+
+        return new ChatResponseData(answer, sources, draft);
     }
 
-    // 예제 코드가 있으면 답 아래에 코드 상자(```)로 붙인다. 모른다고 답했을 때는 붙이지 않는다
-    private String withExampleCode(String answer, String code) {
-        if (code == null || code.isBlank() || answer.contains(NOT_FOUND_ANSWER)) {
-            return answer;
-        }
-        return answer + "\n\n```java\n" + code.strip() + "\n```";
+    // AI 가 코드 상자 표시(```)까지 같이 보냈으면 그 줄을 지운다. 남겨 두면 상자가 중간에 닫힌다
+    private String codeBlock(String code) {
+        return "\n\n```java\n" + code.replaceAll("(?m)^\\s*```.*$", "").strip() + "\n```";
     }
 
     // AI 에게 보낼 글 : [참고 문서] 조각들 + [질문] 원래 한국어 질문
