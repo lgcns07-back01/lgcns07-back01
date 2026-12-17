@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Pagination from "@/components/post/Pagination";
 import PostCard from "@/components/post/PostCard";
 import PostFilter from "@/components/post/PostFilter";
-import { getPosts } from "@/lib/posts";
+import { getPosts, rememberListUrl } from "@/lib/posts";
 import type { PostSummary } from "@/types/post";
 import type { PageResponse } from "@/types/api";
 
@@ -49,6 +49,12 @@ function PostList() {
     useState<PageResponse<PostSummary> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  // 지금 목록 주소를 기억해 둬요 → 상세의 "← 목록으로"가 여기로 돌아와요
+  const queryString = searchParams.toString();
+  useEffect(() => {
+    rememberListUrl(queryString ? `${pathname}?${queryString}` : pathname);
+  }, [pathname, queryString]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -125,6 +131,27 @@ function PostList() {
         onCategoryChange={handleCategoryChange}
         onSearch={handleSearch}
       />
+
+      {/* 검색·카테고리 조건이 있으면: 결과 개수 + 조건 지우기 */}
+      {filtering && !loading && !error && postPage && (
+        <div className="mt-6 flex items-center gap-3 text-sm text-gray-600">
+          <p>
+            {keyword && (
+              <span className="font-medium text-gray-900">
+                &ldquo;{keyword}&rdquo;{" "}
+              </span>
+            )}
+            검색 결과 {postPage.totalElements}개
+          </p>
+          <button
+            type="button"
+            onClick={() => moveTo({ page: 0, categoryId: null, keyword: "" })}
+            className="text-emerald-700 hover:underline"
+          >
+            조건 지우기
+          </button>
+        </div>
+      )}
 
       {loading ? (
         <p className="mt-16 text-center text-gray-500">
