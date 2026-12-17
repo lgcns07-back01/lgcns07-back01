@@ -48,3 +48,6 @@
 @media (max-width: 480px) { .writeButton { padding: 5px 12px; font-size: 13px; } }
 
 .dropdown button,.dropdown a{display:flex;align-items:center;gap:8px}.chevron{display:flex}
+
+@media(max-width:800px){.actions{min-width:0;flex-wrap:wrap}}
+@media(max-width:640px){.actions{width:100%;margin-left:0;justify-content:flex-end}.nav{order:4}}

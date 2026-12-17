@@ -19,7 +19,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Spring AI | 공식 문서, AI로 더 빠르게",
+  title: "Spring AI Blog",
   description: "궁금한 Spring 기능을 질문하고, 공식 문서를 기반으로 요약된 기술 글을 확인하세요.",
 };
 
