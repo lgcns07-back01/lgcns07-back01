@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import PostForm from "@/components/post/PostForm";
+import PostForm from "@/components/post-form/PostForm";
 
 export default function NewPostPage() {
   return (

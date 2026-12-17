@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { ArrowLeft, Check, ChevronDown } from "lucide-react";
@@ -131,8 +131,8 @@ function PostFormContent({ userId, postId = null, initialValues }: Props & { use
         return;
       }
       router.push(`/posts/${result.id}`);
-    } catch {
-      setNotice("게시글을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "게시글을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -173,7 +173,7 @@ function PostFormContent({ userId, postId = null, initialValues }: Props & { use
         <div className={styles.footer}>
           <p className={styles.notice} role="status">{notice}</p>
           <div className={styles.actions}>
-            <Link className={styles.cancel} href="/posts">취소</Link>
+            <Link className={styles.cancel} href={postId === null ? "/posts" : `/posts/${postId}`}>취소</Link>
             <button className={styles.publish} id="post-submit" type="submit" disabled={userId === 0 || saving || !editorReady || categoryStatus !== "ready" || categories.length === 0}>{saving ? "저장 중…" : postId === null ? "게시글 등록" : "수정 완료"}</button>
           </div>
         </div>

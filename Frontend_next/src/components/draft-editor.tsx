@@ -1,9 +1,0 @@
-"use client";
-import {useEffect,useState,type FormEvent} from 'react';
-import {apiRequest,type ChatDraft} from '@/lib/chat';
-export function DraftEditor({postId}:{postId:number|null}) {
- const [title,setTitle]=useState(''), [content,setContent]=useState(''), [category,setCategory]=useState(''), [notice,setNotice]=useState(''), [busy,setBusy]=useState(false);
- useEffect(()=>{try {const raw=sessionStorage.getItem('aiDraft'); if(raw){const d=JSON.parse(raw) as ChatDraft; if(d.postId===postId){setTitle(d.title);setContent(d.content);sessionStorage.removeItem('aiDraft');}}}catch{setNotice('초안을 읽지 못했습니다.');}},[postId]);
- async function save(e:FormEvent){e.preventDefault();setBusy(true);setNotice('');try{const result=await apiRequest(postId===null?'/posts':`/posts/${postId}`,postId===null?'POST':'PUT',{categoryId:Number(category),title,content});setNotice(`저장 완료 (게시글 ${result.id})`);}catch(e){setNotice(e instanceof Error?e.message:'저장 실패');}finally{setBusy(false);}}
- return <main className="mx-auto max-w-3xl p-6"><h1 className="mb-6 text-2xl font-bold">{postId===null?'글 작성':'AI 수정 초안'}</h1><form id="post-form" onSubmit={save} className="grid gap-4"><label>카테고리 ID (테스트용)<input id="post-category" type="number" min="1" step="1" required value={category} onChange={e=>setCategory(e.target.value)} className="block w-full rounded border p-2"/></label><label>제목<input id="post-title" required value={title} onChange={e=>setTitle(e.target.value)} className="block w-full rounded border p-2"/></label><label>본문 (Markdown)<textarea id="post-content" required rows={16} value={content} onChange={e=>setContent(e.target.value)} className="block w-full rounded border p-2"/></label><button disabled={busy} className="rounded bg-emerald-700 p-3 text-white">{busy?'저장 중':'저장'}</button><p role="status">{notice}</p></form></main>;
-}
