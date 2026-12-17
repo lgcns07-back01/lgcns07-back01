@@ -1,8 +1,8 @@
-﻿export type SignupInput = { email: string; password: string; nickname: string };
+export type SignupInput = { email: string; password: string; nickname: string };
 export type SignupUser = { id: number; email: string; nickname: string };
 export type LoginInput = { email: string; password: string };
 export type LoginResult = { accessToken: string; accessTokenType: "Bearer"; accessTokenExpirationTime: number; email: string };
-export type CurrentUser = { id: number; email: string; nickname: string };
+export type CurrentUser = { id: number; email: string; nickname: string; isAdmin: boolean };
 
 type ApiSuccess<T> = { success: true; data: T; message: string | null };
 type ApiFailure = { success: false; data: null; code: string; message: string };
@@ -77,6 +77,6 @@ export async function getCurrentUser(signal?: AbortSignal): Promise<CurrentUser>
   if (response.status !== 200 || !data || !("id" in data) || typeof data.id !== "number" || typeof data.email !== "string" || typeof data.nickname !== "string") {
     throw new Error("회원 정보를 확인하지 못했어요.");
   }
-  return data;
+  return { ...data, isAdmin: data.isAdmin === true };
 }
 
