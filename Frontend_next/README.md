@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Spring AI 기술 블로그 - Frontend
 
-## Getting Started
+Spring 공식 문서를 기반으로 AI 기술 질의응답 및 게시글 작성·공유 기능을 제공하는 기술 블로그입니다.
 
-First, run the development server:
+## 1. 설치 및 실행
+
+프론트엔드 디렉터리로 이동합니다.
+
+```bash
+cd Frontend_next
+```
+
+필요한 라이브러리를 설치합니다.
+
+```bash
+npm install
+```
+
+개발 서버를 실행합니다.
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+브라우저에서 http://localhost:3000 에 접속합니다.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 2. 환경변수 설정
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+`Frontend_next` 디렉터리에 `.env.local` 파일을 생성하고 백엔드 서버 주소를 설정합니다.
 
-## Learn More
+```env
+NEXT_PUBLIC_API_BASE_URL=http://localhost:8080
+NEXT_PUBLIC_AUTH_API_URL=http://localhost:8080
+```
 
-To learn more about Next.js, take a look at the following resources:
+외부 백엔드 서버를 사용하는 경우 해당 서버 주소로 변경합니다.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 3. 주요 기능
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- 회원가입 및 로그인
+- 게시글 조회, 작성, 수정 및 삭제
+- 게시글 검색 및 카테고리 필터링
+- 댓글 관리
+- 내 게시글 조회
+- Spring 공식 문서 기반 AI 질의응답
+- AI 기반 게시글 작성, 요약 및 개선
 
-## Deploy on Vercel
+## 4. 실행 환경 구분
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- 개발 및 테스트 환경: `npm run dev`
+- 실제 운영 환경: `npm run build` 빌드 후 -> `npm run start`
+ 
