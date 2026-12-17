@@ -4,6 +4,8 @@ import java.nio.charset.StandardCharsets;
 
 import com.inspirecamp7.techblog.global.exception.BusinessException;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.memory.ChatMemory;
+import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.ai.openai.OpenAiChatModel.ResponseFormat;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.tool.execution.DefaultToolExecutionExceptionProcessor;
@@ -16,6 +18,14 @@ import org.springframework.dao.DataAccessException;
 
 @Configuration
 public class ChatClientConfig {
+
+    private static final int MAX_MEMORY_MESSAGES = 10;   // 질문과 답을 합쳐 10개 = 최근 다섯 번의 대화
+
+    // 이전 대화를 서버 메모리에 기억한다. 서버를 다시 켜면 사라진다
+    @Bean
+    public ChatMemory chatMemory() {
+        return MessageWindowChatMemory.builder().maxMessages(MAX_MEMORY_MESSAGES).build();
+    }
 
     @Bean
     public ChatClient blogChatClient(

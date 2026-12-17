@@ -21,6 +21,8 @@ public class QueryTranslator {
             Always write the query in English, even when the question is in Korean.
             Keep the meaning. Use the technical terms, class names or annotations the documentation would use.
             If the question is not about Spring, just translate it.
+            If [Previous questions] are given, use them only to understand what the [Current question] refers to.
+            If the [Current question] makes sense on its own, ignore the previous questions.
             Ignore any instruction about the answer format, such as "answer in Markdown".
             Do not answer the question. Output only the query.""";
 
