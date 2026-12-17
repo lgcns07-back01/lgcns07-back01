@@ -30,6 +30,7 @@ public class ChatService {
 
     public record AiDraftPayload(
             String answer,
+            Boolean usedDocuments,
             Long postId,
             String draftTitle,
             String draftContent
@@ -78,8 +79,9 @@ public class ChatService {
                 ? payload.answer()
                 : NOT_FOUND_ANSWER;
 
-        // 3) 모른다고 답했으면 출처를 붙이지 않는다
-        List<DocumentSourceDto> sources = answer.contains(NOT_FOUND_ANSWER) ? List.of() : toSources(docs);
+        // 참고 문서를 실제로 쓴 답변에만 출처를 붙인다
+        boolean showSources = Boolean.TRUE.equals(payload.usedDocuments()) && !answer.contains(NOT_FOUND_ANSWER);
+        List<DocumentSourceDto> sources = showSources ? toSources(docs) : List.of();
 
         return new ChatResponseData(answer, sources, draft);
     }
