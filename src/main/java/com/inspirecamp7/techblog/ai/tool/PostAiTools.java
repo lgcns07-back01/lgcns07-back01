@@ -49,7 +49,8 @@ public class PostAiTools {
         if (post == null) {
             return notFound(postId);
         }
-        return "[게시글 %d번]\n제목: %s\n작성자: %s\n본문:\n%s"
+        // 참고해서 새 글을 쓸 때 이 번호가 초안에 붙으면, 저장할 때 원래 글을 덮어쓰게 된다
+        return "[읽기용 게시글 %d번. 이 번호는 초안의 postId에 넣지 않는다]\n제목: %s\n작성자: %s\n본문:\n%s"
                 .formatted(post.id(), post.title(), post.author().nickname(), post.content());
     }
 
