@@ -3,6 +3,7 @@ package com.inspirecamp7.techblog.ai.chat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -13,6 +14,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -24,6 +27,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import com.inspirecamp7.techblog.ai.chat.dto.ChatResponseData;
 import com.inspirecamp7.techblog.ai.chat.dto.ChatResponseData.DocumentSourceDto;
+import com.inspirecamp7.techblog.ai.chat.dto.DocumentSearchResponseData;
 import com.inspirecamp7.techblog.ai.exception.AiErrorCode;
 import com.inspirecamp7.techblog.domain.user.entitiy.User;
 import com.inspirecamp7.techblog.domain.user.repository.UserRepository;
@@ -132,6 +136,41 @@ class ChatControllerTest {
                 """)
                 .andExpect(status().isBadGateway())
                 .andExpect(jsonPath("$.code").value("AI_001"));
+    }
+
+    @ParameterizedTest(name = "q=[{0}] topK={1} threshold={2}")
+    @CsvSource({
+            "'   ', 4, 0.0",
+            "트랜잭션, 99, 0.0",
+            "트랜잭션, 0, 0.0",
+            "트랜잭션, 4, 1.5"
+    })
+    @DisplayName("문서 검색 값이 범위를 벗어나면 검색하지 않고 400을 준다")
+    void rejectsInvalidSearchParameters(String q, String topK, String threshold) throws Exception {
+        search(q, topK, threshold)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMON_001"));
+
+        verifyNoInteractions(documentSearchService);
+    }
+
+    @Test
+    @DisplayName("문서 검색 값이 맞으면 200을 준다")
+    void searchesDocuments() throws Exception {
+        when(documentSearchService.search("트랜잭션", 4, 0.0, null))
+                .thenReturn(new DocumentSearchResponseData(List.of()));
+
+        search("트랜잭션", "4", "0.0")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.results").isArray());
+    }
+
+    private ResultActions search(String q, String topK, String threshold) throws Exception {
+        return mvc.perform(get("/api/ai/documents/search")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenProvider.createAccessToken(EMAIL))
+                .param("q", q)
+                .param("topK", topK)
+                .param("threshold", threshold));
     }
 
     private ResultActions ask(String json) throws Exception {
