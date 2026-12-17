@@ -58,7 +58,7 @@ public class CommentService {
 
         comment.setContent(request.getContent());
 
-        Comment updatedComment = commentRepository.save(comment);
+        Comment updatedComment = commentRepository.saveAndFlush(comment);
         return CommentDTO.Response.fromEntity(updatedComment);
     }
 
