@@ -1,0 +1,44 @@
+.page { width: min(920px, calc(100% - 48px)); margin: 0 auto; padding: 44px 0 80px; }
+.heading { padding-bottom: 24px; border-bottom: 1px solid #e5e7eb; margin-bottom: 28px; }
+.heading h1, .page > h1 { font-size: 30px; font-weight: 700; letter-spacing: -1px; margin: 12px 0 0; color: #17212b; }
+.back { display: inline-flex; gap: 7px; align-items: center; color: #687281; font-size: 14px; text-decoration: none; }
+.back:hover { color: #087e63; }
+.signIn { margin: 16px 0; color: #687281; }
+.form { display: grid; gap: 25px; }
+.field { min-width: 0; display: grid; gap: 9px; }
+.field > label, .editorLabel > span:first-child { font-size: 15px; font-weight: 650; color: #374151; }
+.field > input, .selectWrap select { width: 100%; outline: 0; border: 1px solid #dbe1e4; border-radius: 8px; background: #fff; padding: 13px 14px; font: inherit; color: #17212b; }
+.field > input { min-height: 49px; font-size: 19px; font-weight: 550; }
+.field > input::placeholder { color: #9ca3af; font-weight: 400; }
+.field > input:focus, .selectWrap select:focus { border-color: #098569; box-shadow: 0 0 0 3px #09856912; }
+.selectWrap { position: relative; max-width: 350px; }
+.selectWrap select { appearance: none; padding-right: 42px; font-size: 14px; }
+.selectWrap > svg { position: absolute; right: 13px; top: 50%; transform: translateY(-50%); color: #6b7280; pointer-events: none; }
+.selectWrap select:disabled { color: #9ca3af; background: #f9fafb; }
+.editorLabel { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.draftStatus { display: inline-flex; gap: 5px; align-items: center; color: #087e63; font-size: 12px; }
+.editorShell { min-width: 0; border: 1px solid #dbe1e4; border-radius: 10px; background: #fff; }
+.editorShell:focus-within { border-color: #8dbbaa; }
+.editor { min-width: 0; min-height: 450px; }
+.editor :global(.milkdown) { --crepe-color-background: #fff; }
+.editor :global(.milkdown .ProseMirror) { min-height: 415px; padding: 28px 36px; font-family: inherit; font-size: 16px; line-height: 1.8; overflow-wrap: anywhere; }
+.editor :global(.milkdown .ProseMirror:focus) { outline: none; }
+.editor :global(.milkdown button) { font-size: 13px; }
+.editorStatus { padding: 12px 20px; color: #6b7280; font-size: 14px; }
+.hint { color: #8a929d; font-size: 12px; margin: 0; }
+.fieldNotice, .notice { color: #b45309; font-size: 13px; line-height: 1.6; margin: 0; }
+.retry { color: #087e63; text-decoration: underline; padding: 0; border: 0; background: none; font: inherit; }
+.footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; padding-top: 12px; border-top: 1px solid #e5e7eb; }
+.actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-left: auto; }
+.cancel, .publish { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 10px 19px; border-radius: 7px; font-weight: 600; font-size: 14px; text-decoration: none; }
+.cancel { border: 1px solid #dbe1e4; color: #4b5563; background: #fff; }
+.cancel:hover { background: #f9fafb; }
+.publish { color: #fff; border: 1px solid #087e63; background: #087e63; }
+.publish:hover:not(:disabled) { background: #07664f; }
+.publish:disabled { cursor: not-allowed; opacity: .45; }
+@media (max-width: 600px) {
+  .page { width: calc(100% - 32px); padding-top: 28px; }
+  .heading h1, .page > h1 { font-size: 25px; }
+  .editor :global(.milkdown .ProseMirror) { padding: 22px 20px; }
+  .selectWrap { max-width: none; }
+}

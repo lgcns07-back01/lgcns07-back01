@@ -1,5 +1,5 @@
 .header { --header-green: #059669; --header-text: #111827; --header-muted: #4b5563; --header-border: #e5e7eb; width: 100%; background: #fff; border-bottom: 1px solid var(--header-border); color: var(--header-text); }
-.inner { width: min(1024px, calc(100% - 48px)); min-height: 80px; margin: 0 auto; padding: 16px 0; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.inner { width: min(1200px, calc(100% - 48px)); min-height: 80px; margin: 0 auto; padding: 16px 0; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .header a { text-decoration: none; }
 .header a:focus-visible, .header button:focus-visible { outline: 2px solid var(--header-green); outline-offset: 5px; }
 .logo { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
