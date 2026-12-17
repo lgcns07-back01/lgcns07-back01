@@ -20,6 +20,14 @@ export default function PostFilter({
 }: PostFilterProps) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [input, setInput] = useState(keyword); // 검색창에 치는 중인 글자
+  const [shownKeyword, setShownKeyword] = useState(keyword);
+
+  // 헤더 검색이나 뒤로 가기로 검색어(주소)가 바뀌면 검색창 글자도 맞춰요.
+  // (useEffect 대신 렌더링 중에 비교해서 바꾸는 React 권장 방식)
+  if (keyword !== shownKeyword) {
+    setShownKeyword(keyword);
+    setInput(keyword);
+  }
 
   // 카테고리 목록은 처음 한 번만 가져와요.
   // 실패하면 카테고리 버튼만 안 보이고, 검색은 그대로 쓸 수 있어요.
