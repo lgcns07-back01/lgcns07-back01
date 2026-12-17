@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import com.inspirecamp7.techblog.domain.categories.entity.Category;
-import com.inspirecamp7.techblog.domain.categories.repository.CategoryRepository;
+import com.inspirecamp7.techblog.domain.categories.repository.PostCategoryRepository;
 import com.inspirecamp7.techblog.domain.post.dto.PostRequest;
 import com.inspirecamp7.techblog.domain.post.dto.PostResponse.*;
 import com.inspirecamp7.techblog.domain.post.entity.Post;
@@ -30,7 +30,7 @@ import lombok.RequiredArgsConstructor;
 public class PostService {
 
 	private final PostRepository postRepository;
-	private final CategoryRepository categoryRepository;
+	private final PostCategoryRepository categoryRepository;
 	private final UserRepository userRepository;
 
 	/**
@@ -84,11 +84,18 @@ public class PostService {
 	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public Id update(Long postId, Long userId, PostRequest request) {
 		Post post = findOwnedPost(postId, userId);
+		if (request.version() == null) {
+			throw new BusinessException(CommonErrorCode.INVALID_REQUEST);
+		}
+		if (!post.getVersion().equals(request.version())) {
+			throw new BusinessException(PostErrorCode.VERSION_CONFLICT);
+		}
 		post.update(findCategory(request.categoryId()), request.title(), request.content());
 		return new Id(post.getId());
 	}
 
-	@Transactional
+	// 발행이 먼저 커밋되면 MariaDB의 이전 스냅샷 오류(1020) 대신 DELETE의 버전 조건으로 충돌을 판별한다.
+	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public void delete(Long postId, Long userId) {
 		findOwnedPost(postId, userId);
 		postRepository.deleteComments(postId);
@@ -112,12 +119,12 @@ public class PostService {
 	 * 게시글에 연결할 카테고리를 공유 잠금으로 조회한다.
 	 *
 	 * <p>일반 조회 후 게시글을 저장하기 전에 카테고리가 삭제되면 외래 키 제약을 위반한다.
-	 * {@link CategoryRepository#findForPostById(Long)}의 공유 잠금은 같은 카테고리를 참조하는
+	 * {@link PostCategoryRepository#findById(Long)}의 공유 잠금은 같은 카테고리를 참조하는
 	 * 다른 게시글의 저장을 허용하면서, 카테고리 삭제에 필요한 쓰기 잠금은 이 트랜잭션이
 	 * 끝날 때까지 대기시킨다.
 	 */
 	private Category findCategory(Long categoryId) {
-		return categoryRepository.findForPostById(categoryId)
+		return categoryRepository.findById(categoryId)
 			.orElseThrow(() -> new BusinessException(PostErrorCode.CATEGORY_NOT_FOUND));
 	}
 

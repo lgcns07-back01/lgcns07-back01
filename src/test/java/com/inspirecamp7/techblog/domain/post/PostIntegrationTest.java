@@ -75,6 +75,10 @@ class PostIntegrationTest {
 	@Test
 	void createCommentUpdateAndDelete() throws Exception {
 		long id = create("Spring");
+		String detail = mvc.perform(get("/api/posts/{id}", id))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.data.version").value(0))
+			.andReturn().getResponse().getContentAsString();
+		Number version = JsonPath.read(detail, "$.data.version");
 		User reader = user();
 		String response = mvc.perform(post("/api/posts/{id}/comments", id).header(AUTHORIZATION, bearer(reader))
 				.contentType(APPLICATION_JSON).content("{\"content\":\"댓글\"}"))
@@ -83,13 +87,16 @@ class PostIntegrationTest {
 			.andReturn().getResponse().getContentAsString();
 		Number commentId = JsonPath.read(response, "$.data.id");
 		mvc.perform(put("/api/posts/{id}", id).header(AUTHORIZATION, token)
-				.contentType(APPLICATION_JSON).content(body("수정")))
+				.contentType(APPLICATION_JSON).content("""
+					{"title":"수정","content":"본문","categoryId":%d,"version":%d}
+					""".formatted(category.getId(), version)))
 			.andExpect(status().isOk()).andExpect(jsonPath("$.data.id").value(id));
 		em.flush();
 		em.clear();
 		mvc.perform(get("/api/posts/{id}", id))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.title").value("수정"))
+			.andExpect(jsonPath("$.data.version").value(1))
 			.andExpect(jsonPath("$.data.category.name").value(category.getName()))
 			.andExpect(jsonPath("$.data.author.nickname").value(author.getNickname()))
 			.andExpect(jsonPath("$.data.commentCount").value(1))
@@ -138,6 +145,14 @@ class PostIntegrationTest {
 		mvc.perform(put("/api/posts/{id}", id).header(AUTHORIZATION, other)
 				.contentType(APPLICATION_JSON).content(body("변경"))).andExpect(status().isForbidden());
 		mvc.perform(delete("/api/posts/{id}", id).header(AUTHORIZATION, other)).andExpect(status().isForbidden());
+		mvc.perform(get("/api/posts/{id}", id)).andExpect(jsonPath("$.data.title").value("원문"));
+	}
+
+	@Test
+	void updateRequiresVersion() throws Exception {
+		long id = create("원문");
+		mvc.perform(put("/api/posts/{id}", id).header(AUTHORIZATION, token)
+				.contentType(APPLICATION_JSON).content(body("변경"))).andExpect(status().isBadRequest());
 		mvc.perform(get("/api/posts/{id}", id)).andExpect(jsonPath("$.data.title").value("원문"));
 	}
 

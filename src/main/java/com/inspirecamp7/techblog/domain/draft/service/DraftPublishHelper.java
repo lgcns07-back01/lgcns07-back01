@@ -6,7 +6,6 @@ import com.inspirecamp7.techblog.domain.draft.entity.Draft;
 import com.inspirecamp7.techblog.domain.draft.exception.DraftErrorCode;
 import com.inspirecamp7.techblog.domain.post.dto.PostRequest;
 import com.inspirecamp7.techblog.domain.post.entity.Post;
-import com.inspirecamp7.techblog.domain.post.repository.PostRepository;
 import com.inspirecamp7.techblog.domain.post.service.PostService;
 import com.inspirecamp7.techblog.global.exception.BusinessException;
 
@@ -17,7 +16,6 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 class DraftPublishHelper {
 
-	private final PostRepository posts;
 	private final PostService postService;
 	private final Validator validator;
 
@@ -30,28 +28,28 @@ class DraftPublishHelper {
 			return postService.create(userId, request).id();
 		}
 
-		Long postId = draft.getOriginalPost().getId();
-		validateLockedOriginal(postId, draft, userId);
-		return postService.update(postId, userId, request).id();
+		Post original = validateLockedOriginal(draft, userId);
+		return postService.update(original.getId(), userId, request).id();
 	}
 
 	private PostRequest validatedRequest(Draft draft) {
 		Long categoryId = draft.getCategory() == null ? null : draft.getCategory().getId();
-		var request = new PostRequest(categoryId, draft.getTitle(), draft.getContent());
+		var request = new PostRequest(categoryId, draft.getTitle(), draft.getContent(), draft.getBasePostVersion());
 		if (!validator.validate(request).isEmpty()) {
 			throw new BusinessException(DraftErrorCode.DRAFT_PUBLISH_INVALID);
 		}
 		return request;
 	}
 
-	private void validateLockedOriginal(Long postId, Draft draft, Long userId) {
-		Post original = posts.findForUpdateById(postId)
-			.orElseThrow(() -> new BusinessException(DraftErrorCode.DRAFT_ORIGINAL_POST_DELETED));
+	private Post validateLockedOriginal(Draft draft, Long userId) {
+		Post original = draft.getOriginalPost();
 		if (!original.isAuthor(userId)) {
 			throw new BusinessException(DraftErrorCode.DRAFT_INVALID_ORIGINAL_POST);
 		}
-		if (!original.getUpdatedAt().equals(draft.getBasePostUpdatedAt())) {
+		if (!original.getVersion().equals(draft.getBasePostVersion())
+			|| !original.getUpdatedAt().equals(draft.getBasePostUpdatedAt())) {
 			throw new BusinessException(DraftErrorCode.DRAFT_ORIGINAL_POST_CHANGED);
 		}
+		return original;
 	}
 }

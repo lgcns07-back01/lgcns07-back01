@@ -1,5 +1,7 @@
 package com.inspirecamp7.techblog.domain.post.entity;
 
+import org.hibernate.annotations.ColumnDefault;
+
 import com.inspirecamp7.techblog.domain.categories.entity.Category;
 import com.inspirecamp7.techblog.domain.user.entitiy.User;
 import com.inspirecamp7.techblog.global.common.BaseEntity;
@@ -18,6 +20,11 @@ public class Post extends BaseEntity {
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
+
+	@Version
+	@ColumnDefault("0")
+	@Column(nullable = false)
+	private Long version;
 
 	@Column(nullable = false)
 	private String title;
