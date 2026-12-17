@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mockingDetails;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -14,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -36,6 +38,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import com.inspirecamp7.techblog.domain.categories.entity.Category;
 import com.inspirecamp7.techblog.domain.categories.repository.CategoryRepository;
+import com.inspirecamp7.techblog.domain.comment.entity.Comment;
+import com.inspirecamp7.techblog.domain.comment.repository.CommentRepository;
 import com.inspirecamp7.techblog.domain.draft.dto.DraftRequest;
 import com.inspirecamp7.techblog.domain.draft.dto.DraftResponse;
 import com.inspirecamp7.techblog.domain.draft.exception.DraftErrorCode;
@@ -64,18 +68,20 @@ class DraftConcurrencyTest {
 	@Autowired DraftService service;
 	@Autowired DraftPreviewService previews;
 	@Autowired DraftRepository drafts;
-	@Autowired PostRepository posts;
-	@Autowired CategoryRepository categories;
+	@Autowired CommentRepository comments;
 	@Autowired UserRepository users;
 	@Autowired JdbcTemplate jdbc;
 	@Autowired EntityManager entityManager;
 	@Autowired TransactionTemplate transaction;
+	@MockitoSpyBean CategoryRepository categories;
+	@MockitoSpyBean PostRepository posts;
 	@MockitoSpyBean PostService postService;
 	@MockitoSpyBean DraftHelper helper;
 
 	private final ExecutorService workers = Executors.newFixedThreadPool(2);
 	private final CountDownLatch paused = new CountDownLatch(1);
 	private final CountDownLatch resume = new CountDownLatch(1);
+	private final CompletableFuture<Long> deletingConnection = new CompletableFuture<>();
 	private User author;
 	private Long categoryId;
 
@@ -91,7 +97,7 @@ class DraftConcurrencyTest {
 		resume.countDown();
 		workers.shutdownNow();
 		assertThat(workers.awaitTermination(15, SECONDS)).isTrue();
-		for (String table : List.of("draft_edit_previews", "drafts", "posts")) {
+		for (String table : List.of("draft_edit_previews", "drafts", "comments", "posts")) {
 			jdbc.update("delete from " + table + " where user_id = ?", author.getId());
 		}
 		users.deleteById(author.getId());
@@ -126,13 +132,33 @@ class DraftConcurrencyTest {
 		var saved = saveEdit(postId);
 		var before = service.getDraft(saved.draftId(), author.getId());
 		var request = updateRequest(postId);
+		var publishing = pauseBeforeParentLocks(saved);
 		assertThat(update(postId, request).getResponse().getStatus()).isEqualTo(200);
+		resume.countDown();
 
-		var result = publish(saved);
-
-		assertBusinessError(result, DraftErrorCode.DRAFT_ORIGINAL_POST_CHANGED);
+		assertBusinessError(publishing.get(15, SECONDS), DraftErrorCode.DRAFT_ORIGINAL_POST_CHANGED);
 		assertThat(service.getDraft(saved.draftId(), author.getId())).isEqualTo(before);
 		assertPost(postId, request.title(), request.content());
+	}
+
+	@Test
+	@DisplayName("같은 원문의 두 수정안이 경합하면 먼저 발행한 내용과 나중 요청의 초안이 남는다")
+	void preservesCompetingEditOfSamePost() throws Exception {
+		Long postId = createPost();
+		var pending = saveEdit(postId);
+		var before = service.getDraft(pending.draftId(), author.getId());
+		var other = saveEdit(postId);
+		var winner = service.update(other.draftId(), author.getId(),
+			new DraftRequest.Update(categoryId, "다른 수정안", "먼저 발행한 본문", other.version()));
+
+		var publishing = pauseBeforeParentLocks(pending);
+		assertThat(publish(winner).getResponse().getStatus()).isEqualTo(200);
+		resume.countDown();
+
+		assertBusinessError(publishing.get(15, SECONDS), DraftErrorCode.DRAFT_ORIGINAL_POST_CHANGED);
+		assertPost(postId, "다른 수정안", "먼저 발행한 본문");
+		assertThat(drafts.existsById(winner.draftId())).isFalse();
+		assertThat(service.getDraft(pending.draftId(), author.getId())).isEqualTo(before);
 	}
 
 	@Test
@@ -171,6 +197,7 @@ class DraftConcurrencyTest {
 	@DisplayName("발행이 먼저 카테고리를 잠그면 삭제는 게시글이 생긴 것을 확인하고 409로 거부된다")
 	void publishesOrDeletesCategoryWithoutDeadlock() throws Exception {
 		var saved = saveNewDraft();
+		doAnswer(this::trackDeleteConnection).when(categories).findForUpdateById(categoryId);
 		var result = publishBeforeDelete(saved, deleteCategory(), "categories", categoryId);
 
 		assertThat(result.getResponse().getStatus()).isEqualTo(409);
@@ -199,9 +226,30 @@ class DraftConcurrencyTest {
 	void publishesOrDeletesOriginalWithoutDeadlock() throws Exception {
 		Long postId = createPost();
 		var saved = saveEdit(postId);
+		Long version = postService.getPost(postId).version();
+		doAnswer(this::trackDeleteConnection).when(posts).deleteByIdAndVersion(postId, version);
 		var result = publishBeforeDelete(saved, deletePost(postId), "posts", postId);
 
 		assertPostConflict(result, postId, "수정안", "발행 본문");
+		assertThat(postService.getPost(postId).version()).isEqualTo(version + 1);
+	}
+
+	@Test
+	@DisplayName("댓글 일괄 삭제 후 수정안이 먼저 커밋되면 게시글 삭제를 거부하고 댓글도 복구한다")
+	void rollsBackCommentDeletionWhenPublishCommitsBeforePostDelete() throws Exception {
+		Long postId = createPost();
+		var saved = saveEdit(postId);
+		var comment = createComment(postId);
+		doAnswer(this::pauseAfterCall).when(posts).deleteComments(postId);
+		var deleting = workers.submit(() -> mvc.perform(deletePost(postId)).andReturn());
+		assertThat(paused.await(10, SECONDS)).as("댓글 일괄 삭제 완료").isTrue();
+
+		assertThat(publish(saved).getResponse().getStatus()).isEqualTo(200);
+		resume.countDown();
+
+		assertPostConflict(deleting.get(15, SECONDS), postId, "수정안", "발행 본문");
+		assertThat(comments.findById(comment.getId()).orElseThrow().getContent()).isEqualTo("기존 댓글");
+		assertThat(drafts.existsById(saved.draftId())).isFalse();
 	}
 
 	@Test
@@ -209,10 +257,12 @@ class DraftConcurrencyTest {
 	void keepsDraftWhenOriginalDeletedFirst() throws Exception {
 		Long postId = createPost();
 		var saved = saveEdit(postId);
+		var comment = createComment(postId);
 		var result = deleteBeforePublish(saved, deletePost(postId));
 
 		assertBusinessError(result, DraftErrorCode.DRAFT_ORIGINAL_POST_DELETED);
 		assertThat(posts.existsById(postId)).isFalse();
+		assertThat(comments.existsById(comment.getId())).isFalse();
 		assertThat(preservedDraft(saved).originalPostId()).isNull();
 	}
 
@@ -236,21 +286,18 @@ class DraftConcurrencyTest {
 		doAnswer(this::pauseAfterCall).when(helper).lockForPublish(saved.draftId(), author.getId(), saved.version());
 		var publishing = workers.submit(() -> publish(saved));
 		assertThat(paused.await(10, SECONDS)).as("초안 쓰기 잠금").isTrue();
-		var deleting = workers.submit(() -> mvc.perform(deletion).andReturn());
 
-		// 발행이 부모 잠금을 먼저 얻어도 삭제 SQL이 DB에 도착하기 전에 발행을 재개하지 않는다.
-		String deletingSql = "delete from " + table + " %";
-		String lockingSql = "select % from " + table + " % for update%";
+		// 삭제 요청을 보내기 전에 발행 트랜잭션이 해당 부모 행을 잠갔는지 확인한다.
+		String probe = "select id from " + table + " where id = ? for update skip locked";
+		var unlocked = transaction.execute(status -> jdbc.queryForList(probe, Long.class, id));
+		assertThat(unlocked).as(table + " 부모 행 잠금").isEmpty();
+
+		var deleting = workers.submit(() -> mvc.perform(deletion).andReturn());
+		Long connectionId = deletingConnection.get(5, SECONDS);
 		await().alias(table + " 삭제 요청").atMost(5, SECONDS).until(() -> jdbc.queryForObject("""
 			select count(*) from information_schema.processlist
-			where db = database() and id <> connection_id()
-			  and (lower(info) like ? or lower(info) like ?)
-			""", Integer.class, deletingSql, lockingSql) > 0);
-
-		// 별도 연결에서 부모 행의 잠금을 확인한다.
-		String probe = "select id from " + table + " where id = ? for update skip locked";
-		await().alias(table + " 부모 행 잠금").atMost(5, SECONDS).until(() -> transaction.execute(status ->
-			jdbc.queryForList(probe, Long.class, id).isEmpty()));
+			where id = ? and db = database() and info is not null
+			""", Integer.class, connectionId) == 1);
 		assertThat(deleting.isDone()).as("초안을 잠근 동안 부모 삭제는 아직 커밋되지 않아야 한다").isFalse();
 		resume.countDown();
 		assertThat(publishing.get(15, SECONDS).getResponse().getStatus()).isEqualTo(200);
@@ -258,12 +305,23 @@ class DraftConcurrencyTest {
 		return deleting.get(15, SECONDS);
 	}
 
+	private Object trackDeleteConnection(InvocationOnMock call) throws Throwable {
+		// 잠금을 요청할 연결만 관찰해 다른 테스트의 쿼리나 Hibernate의 SQL 별칭에 영향받지 않는다.
+		deletingConnection.complete(jdbc.queryForObject("select connection_id()", Long.class));
+		return invokeSpy(call);
+	}
+
 	private Object pauseAfterCall(InvocationOnMock call) throws Throwable {
-		Object result = call.callRealMethod();
+		Object result = invokeSpy(call);
 		assertThat(entityManager.isJoinedToTransaction()).isTrue();
 		paused.countDown();
 		assertThat(resume.await(15, SECONDS)).as("상대 트랜잭션 진행").isTrue();
 		return result;
+	}
+
+	private Object invokeSpy(InvocationOnMock call) throws Throwable {
+		// Spring Data 인터페이스는 스파이의 기본 응답이 실제 저장소 프록시에 위임한다.
+		return mockingDetails(call.getMock()).getMockCreationSettings().getDefaultAnswer().answer(call);
 	}
 
 	private void assertBusinessError(MvcResult result, ErrorCode expected) throws Exception {
@@ -300,6 +358,11 @@ class DraftConcurrencyTest {
 
 	private Long createPost() {
 		return postService.create(author.getId(), new PostRequest(categoryId, "원제", "원문")).id();
+	}
+
+	private Comment createComment(Long postId) {
+		return comments.save(Comment.builder().post(posts.findById(postId).orElseThrow())
+			.user(author).content("기존 댓글").build());
 	}
 
 	private DraftResponse.Saved saveEdit(Long postId) {

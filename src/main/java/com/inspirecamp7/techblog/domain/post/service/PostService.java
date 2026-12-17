@@ -97,9 +97,12 @@ public class PostService {
 	// 발행이 먼저 커밋되면 MariaDB의 이전 스냅샷 오류(1020) 대신 DELETE의 버전 조건으로 충돌을 판별한다.
 	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public void delete(Long postId, Long userId) {
-		findOwnedPost(postId, userId);
+		Long version = findOwnedPost(postId, userId).getVersion();
 		postRepository.deleteComments(postId);
-		postRepository.deleteById(postId);
+		// 댓글 일괄 삭제가 영속성 컨텍스트를 비워도 작성자 확인 당시의 버전만 삭제한다.
+		if (postRepository.deleteByIdAndVersion(postId, version) == 0) {
+			throw new BusinessException(PostErrorCode.VERSION_CONFLICT);
+		}
 	}
 
 	private Post findOwnedPost(Long postId, Long userId) {
