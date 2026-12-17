@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.dao.DataAccessResourceFailureException;
 
 import com.inspirecamp7.techblog.ai.exception.AiErrorCode;
@@ -22,7 +23,8 @@ class ChatServiceTest {
 
     private final ChatClient chatClient = mock(ChatClient.class);
     private final SpringDocRetriever docRetriever = mock(SpringDocRetriever.class);
-    private final ChatService chatService = new ChatService(chatClient, docRetriever, mock(PostAiTools.class));
+    private final ChatService chatService = new ChatService(chatClient, docRetriever, mock(PostAiTools.class),
+            mock(ChatMemory.class));
 
     @BeforeEach
     void setUp() {
