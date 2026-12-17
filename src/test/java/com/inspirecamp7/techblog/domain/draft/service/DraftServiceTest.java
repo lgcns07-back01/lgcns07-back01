@@ -2,10 +2,15 @@ package com.inspirecamp7.techblog.domain.draft.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,15 +22,22 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.test.util.ReflectionTestUtils;
 
+import com.inspirecamp7.techblog.domain.categories.entity.Category;
 import com.inspirecamp7.techblog.domain.categories.repository.CategoryRepository;
+import com.inspirecamp7.techblog.domain.draft.dto.DraftRequest;
 import com.inspirecamp7.techblog.domain.draft.entity.Draft;
 import com.inspirecamp7.techblog.domain.draft.exception.DraftErrorCode;
 import com.inspirecamp7.techblog.domain.draft.repository.DraftRepository;
+import com.inspirecamp7.techblog.domain.post.entity.Post;
+import com.inspirecamp7.techblog.domain.post.exception.PostErrorCode;
 import com.inspirecamp7.techblog.domain.user.entitiy.User;
 import com.inspirecamp7.techblog.global.exception.BusinessException;
 import com.inspirecamp7.techblog.global.exception.CommonErrorCode;
@@ -90,6 +102,84 @@ class DraftServiceTest {
 	@DisplayName("본인 소유의 초안이 없으면 존재 여부를 구분하지 않는다")
 	void hidesMissingOrForeignDrafts() {
 		assertFailure(() -> service.getDraft(DRAFT_ID, USER_ID), DraftErrorCode.DRAFT_NOT_FOUND);
+	}
+
+	@Test
+	@DisplayName("재저장하면 편집 필드만 변경하고 원문 연결과 기준 시각은 유지한다")
+	void updatesOnlyEditableFields() {
+		Draft draft = givenEditDraft();
+		Post original = draft.getOriginalPost();
+		LocalDateTime baseTime = draft.getBasePostUpdatedAt();
+		Category category = new Category("Java");
+		when(categories.findForPostById(3L)).thenReturn(Optional.of(category));
+
+		var saved = service.update(DRAFT_ID, USER_ID, updateRequest(0L));
+
+		assertThat(saved.draftId()).isEqualTo(DRAFT_ID);
+		assertThat(draft.isEdit()).isTrue();
+		assertThat(draft.getOriginalPost()).isSameAs(original);
+		assertThat(draft.getBasePostUpdatedAt()).isEqualTo(baseTime);
+		assertThat(draft.getCategory()).isSameAs(category);
+		assertThat(draft.getTitle()).isEqualTo("변경");
+		assertThat(draft.getContent()).isEmpty();
+		verify(drafts).flush();
+	}
+
+	@Test
+	@DisplayName("재저장하려는 카테고리가 없으면 기존 내용을 유지한다")
+	void rejectsMissingCategory() {
+		Draft draft = givenEditDraft();
+		assertFailure(() -> service.update(DRAFT_ID, USER_ID, updateRequest(0L)), PostErrorCode.CATEGORY_NOT_FOUND);
+		assertThat(draft.getTitle()).isEqualTo("원제");
+		verify(drafts, never()).flush();
+	}
+
+	@Test
+	@DisplayName("삭제는 요청한 초안 한 건에만 적용한다")
+	void deletesOwnedDraft() {
+		Draft draft = givenEditDraft();
+		service.delete(DRAFT_ID, USER_ID, 0L);
+		verify(drafts).delete(draft);
+		verify(drafts).flush();
+	}
+
+	@ParameterizedTest(name = "[{index}] {0}")
+	@ValueSource(strings = {"수정", "삭제"})
+	@DisplayName("읽었던 버전이 다르면 수정과 삭제를 모두 거부한다")
+	void rejectsStaleVersion(String operation) {
+		givenEditDraft();
+		assertFailure(change(operation, 1L), DraftErrorCode.DRAFT_VERSION_CONFLICT);
+		verifyNoInteractions(categories);
+		verify(drafts, never()).delete(any());
+		verify(drafts, never()).flush();
+	}
+
+	@ParameterizedTest(name = "[{index}] {0}")
+	@ValueSource(strings = {"수정", "삭제"})
+	@DisplayName("버전 확인 후 발생한 낙관적 잠금 충돌도 같은 오류로 처리한다")
+	void translatesOptimisticConflict(String operation) {
+		givenEditDraft();
+		doThrow(new OptimisticLockingFailureException("동시 변경")).when(drafts).flush();
+		assertFailure(change(operation, 0L), DraftErrorCode.DRAFT_VERSION_CONFLICT);
+	}
+
+	private Draft givenEditDraft() {
+		Draft draft = Draft.createEdit(mock(User.class), mock(Post.class), LocalDateTime.of(2026, 12, 17, 9, 40),
+			null, "원제", "본문", UUID.randomUUID());
+		ReflectionTestUtils.setField(draft, "id", DRAFT_ID);
+		ReflectionTestUtils.setField(draft, "version", 0L);
+		givenDraft(draft);
+		return draft;
+	}
+
+	private DraftRequest.Update updateRequest(Long version) {
+		return new DraftRequest.Update(3L, "변경", null, version);
+	}
+
+	private ThrowingCallable change(String operation, Long version) {
+		return operation.equals("수정")
+			? () -> service.update(DRAFT_ID, USER_ID, new DraftRequest.Update(null, "변경", null, version))
+			: () -> service.delete(DRAFT_ID, USER_ID, version);
 	}
 
 	private DraftRepository.SummaryRow summary(String title) {

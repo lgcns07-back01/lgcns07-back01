@@ -14,6 +14,7 @@ import com.inspirecamp7.techblog.domain.post.entity.Post;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -42,15 +43,18 @@ public class DraftService {
 	}
 
 	@Transactional(isolation = Isolation.READ_COMMITTED)
-	public DraftResponse.Saved update(Long draftId, Long userId, DraftRequest.Update request) {
-		// TODO 본인 초안의 버전과 카테고리를 확인하고 재저장 후 갱신된 버전 반환
-		throw new UnsupportedOperationException("초안 수정 미구현");
+	public DraftResponse.Saved update(Long draftId, Long userId, @NotNull @Valid DraftRequest.Update request) {
+		Draft draft = helper.findForChange(draftId, userId, request.version());
+		draft.update(helper.findOptionalCategory(request.categoryId()), request.title(), request.content());
+		helper.flushChanges();
+		return DraftResponse.Saved.from(draft);
 	}
 
 	@Transactional
-	public void delete(Long draftId, Long userId, Long version) {
-		// TODO 본인 초안의 버전을 확인하고 해당 초안만 삭제
-		throw new UnsupportedOperationException("초안 삭제 미구현");
+	public void delete(Long draftId, Long userId, @NotNull @PositiveOrZero Long version) {
+		Draft draft = helper.findForChange(draftId, userId, version);
+		draftRepository.delete(draft);
+		helper.flushChanges();
 	}
 
 	@Transactional(isolation = Isolation.READ_COMMITTED)
