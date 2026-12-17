@@ -41,13 +41,16 @@ public class CategoryService {
 	}
 
 	public CategoryResponse getCategory(Long categoryId) {
-		return CategoryResponse.from(findCategory(categoryId));
+		validateCategoryId(categoryId);
+		return categoryRepository.findById(categoryId)
+			.map(CategoryResponse::from)
+			.orElseThrow(() -> new BusinessException(CategoryErrorCode.CATEGORY_NOT_FOUND));
 	}
 
 	@PreAuthorize("hasRole('ADMIN')")
 	@Transactional
 	public CategoryResponse updateCategory(CategoryRequest request, Long categoryId) {
-		Category category = findCategory(categoryId);
+		Category category = findCategoryForUpdate(categoryId);
 		if (categoryRepository.existsByNameAndIdNot(request.name(), categoryId)) {
 			throw new BusinessException(CategoryErrorCode.CATEGORY_NAME_DUPLICATE);
 		}
@@ -61,18 +64,22 @@ public class CategoryService {
 	@PreAuthorize("hasRole('ADMIN')")
 	@Transactional
 	public void deleteCategory(Long categoryId) {
-		Category category = findCategory(categoryId);
+		Category category = findCategoryForUpdate(categoryId);
 		if (postRepository.existsByCategoryId(categoryId)) {
 			throw new BusinessException(CategoryErrorCode.CATEGORY_IN_USE);
 		}
 		categoryRepository.delete(category);
 	}
 
-	private Category findCategory(Long categoryId) {
+	private Category findCategoryForUpdate(Long categoryId) {
+		validateCategoryId(categoryId);
+		return categoryRepository.findForUpdateById(categoryId)
+			.orElseThrow(() -> new BusinessException(CategoryErrorCode.CATEGORY_NOT_FOUND));
+	}
+
+	private void validateCategoryId(Long categoryId) {
 		if (categoryId < 1) {
 			throw new BusinessException(CommonErrorCode.INVALID_REQUEST);
 		}
-		return categoryRepository.findById(categoryId)
-			.orElseThrow(() -> new BusinessException(CategoryErrorCode.CATEGORY_NOT_FOUND));
 	}
 }

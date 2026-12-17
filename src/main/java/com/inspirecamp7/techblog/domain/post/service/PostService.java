@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
@@ -32,7 +33,8 @@ public class PostService {
 	private final CategoryRepository categoryRepository;
 	private final UserRepository userRepository;
 
-	@Transactional
+	// 작성자나 게시글 조회 이후 삭제된 카테고리도 잠금 조회 시 최신 상태로 확인한다.
+	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public Id create(Long userId, PostRequest request) {
 		Post post = new Post(findUser(userId), findCategory(request.categoryId()), request.title(), request.content());
 		return new Id(postRepository.save(post).getId());
@@ -66,7 +68,7 @@ public class PostService {
 		return Detail.from(post, comments);
 	}
 
-	@Transactional
+	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public Id update(Long postId, Long userId, PostRequest request) {
 		Post post = findOwnedPost(postId, userId);
 		post.update(findCategory(request.categoryId()), request.title(), request.content());
@@ -94,7 +96,7 @@ public class PostService {
 	}
 
 	private Category findCategory(Long categoryId) {
-		return categoryRepository.findById(categoryId)
+		return categoryRepository.findForPostById(categoryId)
 			.orElseThrow(() -> new BusinessException(PostErrorCode.CATEGORY_NOT_FOUND));
 	}
 

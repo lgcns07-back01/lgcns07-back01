@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -13,8 +14,12 @@ import org.springframework.data.repository.query.Param;
 import com.inspirecamp7.techblog.domain.comment.entity.Comment;
 import com.inspirecamp7.techblog.domain.post.entity.Post;
 
+import jakarta.persistence.LockModeType;
+
 public interface PostRepository extends JpaRepository<Post, Long> {
 
+	// 삭제 트랜잭션의 이전 스냅샷 대신 방금 커밋된 게시글까지 확인한다.
+	@Lock(LockModeType.PESSIMISTIC_READ)
 	boolean existsByCategoryId(Long categoryId);
 
 	interface SummaryRow {
