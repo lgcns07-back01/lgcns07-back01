@@ -15,6 +15,8 @@ import com.inspirecamp7.techblog.domain.post.entity.Post;
 
 public interface PostRepository extends JpaRepository<Post, Long> {
 
+	boolean existsByCategoryId(Long categoryId);
+
 	interface SummaryRow {
 		Long getId();
 		String getTitle();

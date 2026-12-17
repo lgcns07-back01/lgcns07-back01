@@ -11,6 +11,7 @@ import com.inspirecamp7.techblog.domain.categories.dto.CategoryResponse;
 import com.inspirecamp7.techblog.domain.categories.entity.Category;
 import com.inspirecamp7.techblog.domain.categories.exception.CategoryErrorCode;
 import com.inspirecamp7.techblog.domain.categories.repository.CategoryRepository;
+import com.inspirecamp7.techblog.domain.post.repository.PostRepository;
 import com.inspirecamp7.techblog.global.exception.BusinessException;
 import com.inspirecamp7.techblog.global.exception.CommonErrorCode;
 
@@ -22,6 +23,7 @@ import lombok.RequiredArgsConstructor;
 public class CategoryService {
 
 	private final CategoryRepository categoryRepository;
+	private final PostRepository postRepository;
 
 	@PreAuthorize("hasRole('ADMIN')")
 	@Transactional
@@ -42,13 +44,6 @@ public class CategoryService {
 		return CategoryResponse.from(findCategory(categoryId));
 	}
 
-	@Transactional
-	@PreAuthorize("hasRole('ADMIN')")
-	public void deleteCategory(Long categoryId) {
-		Category category = findCategory(categoryId);
-		categoryRepository.delete(category);
-	}
-
 	@PreAuthorize("hasRole('ADMIN')")
 	@Transactional
 	public CategoryResponse updateCategory(CategoryRequest request, Long categoryId) {
@@ -63,11 +58,16 @@ public class CategoryService {
 		return CategoryResponse.from(category);
 	}
 
-	// private void validateCategoryNotInUse(Long id) {
-	// 	if (categoryRepository.existsPostByCategoryId(id)) {
-	// 		throw new BusinessException(CategoryErrorCode.CATEGORY_IN_USE);
-	// 	}
-	// }
+	@PreAuthorize("hasRole('ADMIN')")
+	@Transactional
+	public void deleteCategory(Long categoryId) {
+		Category category = findCategory(categoryId);
+		if (postRepository.existsByCategoryId(categoryId)) {
+			throw new BusinessException(CategoryErrorCode.CATEGORY_IN_USE);
+		}
+		categoryRepository.delete(category);
+	}
+
 	private Category findCategory(Long categoryId) {
 		if (categoryId < 1) {
 			throw new BusinessException(CommonErrorCode.INVALID_REQUEST);

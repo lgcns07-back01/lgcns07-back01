@@ -179,6 +179,7 @@ class CategoryIntegrationTest {
 			.andExpect(status().isUnauthorized());
 		mvc.perform(put(CATEGORY, 1).contentType(APPLICATION_JSON).content(body(uniqueName())))
 			.andExpect(status().isUnauthorized());
+		mvc.perform(delete(CATEGORY, 1)).andExpect(status().isUnauthorized());
 	}
 
 	@Test
@@ -189,5 +190,38 @@ class CategoryIntegrationTest {
 			.andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("AUTH_004"));
 		mvc.perform(put(CATEGORY, category.getId()).contentType(APPLICATION_JSON).content(body(uniqueName())))
 			.andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("AUTH_004"));
+		mvc.perform(delete(CATEGORY, category.getId()))
+			.andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("AUTH_004"));
+		assertThat(categories.existsById(category.getId())).isTrue();
+	}
+
+	@Test
+	@WithMockUser(roles = "ADMIN")
+	void deletingUnusedCategoryReturnsNoContentThenNotFound() throws Exception {
+		Category category = categories.save(new Category(uniqueName()));
+
+		mvc.perform(delete(CATEGORY, category.getId()))
+			.andExpect(status().isNoContent()).andExpect(content().string(""));
+		em.flush();
+		em.clear();
+		assertThat(categories.existsById(category.getId())).isFalse();
+		mvc.perform(delete(CATEGORY, category.getId()))
+			.andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("CATEGORY_002"));
+	}
+
+	@Test
+	@WithMockUser(roles = "ADMIN")
+	void deletingUsedCategoryPreservesCategoryAndPost() throws Exception {
+		Category category = categories.save(new Category(uniqueName()));
+		Post post = createPost(category);
+		em.flush();
+		em.clear();
+
+		mvc.perform(delete(CATEGORY, category.getId()))
+			.andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CATEGORY_003"));
+		em.flush();
+		em.clear();
+		assertThat(categories.existsById(category.getId())).isTrue();
+		assertThat(posts.findById(post.getId()).orElseThrow().getCategory().getId()).isEqualTo(category.getId());
 	}
 }

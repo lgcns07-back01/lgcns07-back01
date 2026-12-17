@@ -51,13 +51,8 @@ public class CategoryController {
 	}
 
 	@DeleteMapping("/{categoryId}")
-	public ResponseEntity<ApiResponse<Void>> deleteCategory(
-		@PathVariable Long categoryId
-		)
-	{
+	public ResponseEntity<Void> deleteCategory(@PathVariable Long categoryId) {
 		categoryService.deleteCategory(categoryId);
-
-		return ResponseEntity.noContent()
-			.build();
+		return ResponseEntity.noContent().build();
 	}
 }
