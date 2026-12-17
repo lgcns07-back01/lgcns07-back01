@@ -1,4 +1,4 @@
-export type SignupInput = { email: string; password: string; nickname: string };
+﻿export type SignupInput = { email: string; password: string; nickname: string };
 export type SignupUser = { id: number; email: string; nickname: string };
 export type LoginInput = { email: string; password: string };
 export type LoginResult = { accessToken: string; accessTokenType: "Bearer"; accessTokenExpirationTime: number; email: string };
@@ -33,7 +33,7 @@ async function authRequest<T>(path: string, input: SignupInput | LoginInput, exp
     const error = result as { code?: string; message?: string } | null;
     throw new Error(messages[error?.code ?? ""] ?? error?.message ?? "요청에 실패했습니다. 다시 시도해 주세요.");
   }
-  const data = envelope?.success === true ? envelope.data : result;
+  const data = result && typeof result === "object" && "data" in result ? result.data : result;
   if (response.status !== expectedStatus || !data || typeof data !== "object") {
     throw new Error("서버 응답을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.");
   }
@@ -73,9 +73,10 @@ export async function getCurrentUser(signal?: AbortSignal): Promise<CurrentUser>
     const error = result as { code?: string; message?: string } | null;
     throw new Error(error?.message || messages[error?.code ?? ""] || "회원 정보를 불러오지 못했어요.");
   }
-  const data = envelope?.success === true ? envelope.data : result;
+  const data = result && typeof result === "object" && "data" in result ? result.data : result;
   if (response.status !== 200 || !data || !("id" in data) || typeof data.id !== "number" || typeof data.email !== "string" || typeof data.nickname !== "string") {
     throw new Error("회원 정보를 확인하지 못했어요.");
   }
   return data;
 }
+

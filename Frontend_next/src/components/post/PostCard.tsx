@@ -12,17 +12,19 @@ export default function PostCard({ post }: { post: PostSummary }) {
       {/* 윗줄: 카테고리 + 제목 */}
       <div className="flex items-center gap-3">
         <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
-          {post.categoryName}
+          {post.category.name}
         </span>
         <h2 className="truncate text-lg font-bold text-gray-900">{post.title}</h2>
       </div>
 
-      {/* 아랫줄: 작성자 · 날짜 */}
+      {/* 아랫줄: 작성자 · 날짜 · 댓글 수 */}
       <p className="mt-2 text-sm text-gray-500">
-        <span className="font-medium text-gray-700">{post.nickname}</span>
+        <span className="font-medium text-gray-700">{post.author.nickname}</span>
         {" · "}
         {formatDate(post.createdAt)}
+        {" · "}
+        댓글 {post.commentCount}
       </p>
-    </Link> 
+    </Link>
   );
 }
