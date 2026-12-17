@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useAuth } from "@/components/auth-context";
 import PostForm from "@/components/post-form/PostForm";
 import { getPost } from "@/lib/posts";
@@ -34,5 +34,5 @@ function EditPostContent({ postId, userId }: { postId: number; userId: number })
   if (error) return <main className="mx-auto max-w-3xl p-6"><p role="alert">{error}</p><button type="button" onClick={() => { setError(""); setRetry(n => n + 1); }}>다시 시도</button> · <Link href="/posts">목록으로</Link></main>;
   if (!post) return <main className="mx-auto max-w-3xl p-6" role="status">게시글을 불러오는 중입니다.</main>;
   if (post.author?.id !== userId) return <main className="mx-auto max-w-3xl p-6"><p role="alert">본인이 작성한 글만 수정할 수 있습니다.</p><Link href={`/posts/${postId}`}>게시글로 돌아가기</Link></main>;
-  return <PostForm postId={postId} initialValues={{ title: post.title, categoryId: post.category.id, content: post.content }} />;
+  return <Suspense fallback={null}><PostForm basePostUpdatedAt={post.updatedAt} postId={postId} initialValues={{ title: post.title, categoryId: post.category.id, content: post.content }} /></Suspense>;
 }
