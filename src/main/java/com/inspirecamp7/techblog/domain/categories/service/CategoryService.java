@@ -1,5 +1,7 @@
 package com.inspirecamp7.techblog.domain.categories.service;
 
+import java.util.List;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -23,26 +25,36 @@ public class CategoryService {
 
 	private final CategoryRepository categoryRepository;
 
-
 	@PreAuthorize("hasRole('ADMIN')")
 	@Transactional
 	public CategoryResponse createCategory(@Valid CategoryRequest request) {
 		isCategoryNameDuplicate(request.name());
 
 		Category category = Category.builder()
-				.name(request.name())
-				.build();
+			.name(request.name())
+			.build();
 
 		categoryRepository.save(category);
 
 		return CategoryResponse.from(category);
 	}
 
+	public List<CategoryResponse> getCategories() {
+		return null;
+	}
 
-	private void isCategoryNameDuplicate(String name) {
-		if (categoryRepository.existsByName(name)) {
-			throw new BusinessException(CategoryErrorCode.CATEGORY_NAME_DUPLICATE);
-		}
+	public CategoryResponse getCategory(Long categoryId) {
+		return null;
+	}
+
+	@PreAuthorize("hasRole('ADMIN')")
+	public void deleteCategory(Long categoryId) {
+
+	}
+
+	@PreAuthorize("hasRole('ADMIN')")
+	public CategoryResponse updateCategory(CategoryRequest request, Long categoryId) {
+		return null;
 	}
 
 	// private void validateCategoryNotInUse(Long id) {
@@ -50,6 +62,10 @@ public class CategoryService {
 	// 		throw new BusinessException(CategoryErrorCode.CATEGORY_IN_USE);
 	// 	}
 	// }
-
+	private void isCategoryNameDuplicate(String name) {
+		if (categoryRepository.existsByName(name)) {
+			throw new BusinessException(CategoryErrorCode.CATEGORY_NAME_DUPLICATE);
+		}
+	}
 
 }
