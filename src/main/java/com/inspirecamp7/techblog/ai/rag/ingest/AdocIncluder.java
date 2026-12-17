@@ -1,8 +1,5 @@
 package com.inspirecamp7.techblog.ai.rag.ingest;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -15,8 +12,6 @@ import java.util.regex.Pattern;
  * 이 줄을 그대로 두면 그 부분의 설명이 벡터 DB 에 저장되지 않는다.
  */
 public class AdocIncluder {
-
-    private static final Logger log = LoggerFactory.getLogger(AdocIncluder.class);
 
     // include::파일주소[옵션] 한 줄. 예제 코드를 넣는 include-code:: 는 해당하지 않는다
     private static final Pattern INCLUDE_LINE = Pattern.compile("(?m)^include::(\\S+?)\\[[^\\]]*\\]$");
@@ -32,12 +27,12 @@ public class AdocIncluder {
      */
     public static String fill(String text, String tech, Path docsPath) {
         return INCLUDE_LINE.matcher(text.replace("\r\n", "\n")).replaceAll(match -> {
-            Path file = docsPath.resolve(toPath(match.group(1), tech));
+            Path file = docsPath.resolve(toPath(match.group(1), tech)).normalize();
 
-            // 받아 두지 않은 파일이면 원래 줄을 그대로 둔다
-            if (!Files.isRegularFile(file)) {
-                log.warn("끼워 넣을 파일이 없다: {}", file);
-                return Matcher.quoteReplacement(match.group());
+            // 문서 폴더 밖이거나 받아 두지 않은 파일이면 멈춘다
+            // 그대로 저장하면 설명이 빠진 글이 멀쩡한 옛 조각을 지우고 들어간다
+            if (!file.startsWith(docsPath.normalize()) || !Files.isRegularFile(file)) {
+                throw new IllegalStateException("끼워 넣을 수 없는 파일: " + match.group(1));
             }
             // quoteReplacement : 내용에 든 $ 와 \ 를 특별한 기호가 아닌 글자 그대로 넣는다
             return Matcher.quoteReplacement(read(file));

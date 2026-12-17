@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class AdocIncluderTest {
 
@@ -31,11 +32,23 @@ class AdocIncluderTest {
     }
 
     @Test
-    @DisplayName("파일이 없거나 예제 코드를 넣는 줄이면 그대로 둔다")
+    @DisplayName("예제 코드를 넣는 줄이나 보통 문장은 그대로 둔다")
     void keepsOtherLines() {
-        String text = "include::partial$nothing.adoc[]\ninclude-code::MyBean[]\nThis page includes examples";
+        String text = "include-code::MyBean[]\nThis page includes examples";
 
         assertThat(AdocIncluder.fill(text, "spring-boot", docs)).isEqualTo(text);
+    }
+
+    @Test
+    @DisplayName("파일이 없거나 문서 폴더 밖이면 멈춘다")
+    void stopsWhenFileIsMissingOrOutside() throws IOException {
+        Path inner = Files.createDirectories(docs.resolve("spring"));
+        Files.writeString(docs.resolve("secret.txt"), "secret");  // 문서 폴더(spring) 바로 바깥
+
+        assertThatThrownBy(() -> AdocIncluder.fill("include::partial$nothing.adoc[]", "spring-boot", inner))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> AdocIncluder.fill("include::../../secret.txt[]", "spring-boot", inner))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test
