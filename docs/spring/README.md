@@ -6,10 +6,11 @@
 |---|---|---|---|---|---|
 | Spring Boot | 4.0.10 | 12 | 396 KB | 설정 · 프로필 · 로깅 · 자동 설정 · 데이터 접속 · 웹 · 액추에이터 · 테스트 | https://github.com/spring-projects/spring-boot |
 | Spring Framework | 7.0.11 | 17 | 199 KB | 빈과 의존성 주입 · 검증 · 트랜잭션 · MVC 컨트롤러 · 예외 처리 · CORS | https://github.com/spring-projects/spring-framework |
-| Spring Security | 7.0.9 | 13 | 388 KB | 필터 구조 · 인증 · 비밀번호 저장 · 세션 · 인가 · 메서드 보안 · JWT · CSRF · CORS | https://github.com/spring-projects/spring-security |
+| Spring Security | 7.0.9 | 14 | 389 KB | 필터 구조 · 인증 · 비밀번호 저장 · 세션 · 인가 · 메서드 보안 · JWT · CSRF · CORS | https://github.com/spring-projects/spring-security |
 | Spring Data JPA | 4.0.9 | 7 | 63 KB | 시작하기 · 엔티티 저장 · 쿼리 메서드 · 트랜잭션 · Specification · 잠금 · 프로젝션 | https://github.com/spring-projects/spring-data-jpa |
+| Spring Data Commons | 4.0.9 | 4 | 17 KB | Data JPA 문서가 끌어다 쓰는 공통 설명(프로젝션 · 스크롤) | https://github.com/spring-projects/spring-data-commons |
 
-합계 49개 · 약 1048 KB · 받은 날 2026-12-15
+합계 54개 · 약 1066 KB · 받은 날 2026-12-15 (끼워 넣는 글 5개는 2026-12-17)
 
 ## 버전을 이렇게 고른 이유
 
@@ -21,8 +22,9 @@
 docs/spring/
 ├─ spring-boot/        원본의 reference/pages/ 아래 경로 그대로
 ├─ spring-framework/   원본의 ROOT/pages/ 아래 경로 그대로
-├─ spring-security/    원본의 ROOT/pages/ 아래 경로 그대로
+├─ spring-security/    원본의 ROOT/pages/ 아래 경로 그대로 (partials/ 는 원본의 ROOT/partials/)
 ├─ spring-data-jpa/    원본의 ROOT/pages/ 아래 경로 그대로
+├─ spring-data-commons/ 원본의 ROOT/pages/ 아래 경로 그대로
 ├─ manifest.json       파일별 기술 · 버전 · 원본 주소 · 크기 · 해시
 └─ LICENSE-APACHE-2.0.txt
 ```
@@ -34,13 +36,14 @@ docs/spring/
 ## 알아 둘 점
 
 - 문서는 **영어**다.
-- `.adoc` 원본이라 `include::…[]` · `xref:…[]` · `[source,java]` · `{속성}` 같은 표시 글자가 그대로 들어 있다. 포함(include)되는 예제 코드는 이 폴더에 없다.
+- `.adoc` 원본이라 `include::…[]` · `xref:…[]` · `[source,java]` · `{속성}` 같은 표시 글자가 그대로 들어 있다.
+- `include::…[]`는 다른 글을 끼워 넣는 자리다. 적재하는 문서에 필요한 글 5개는 받아 두었고, 적재할 때 `AdocIncluder`가 끼워 넣는다. 예제 코드를 넣는 `include-code::…[]`의 파일은 이 폴더에 없다.
 - 문서를 더하거나 뺄 때는 `manifest.json`도 같이 고친다. 버전이 섞이지 않게 **같은 태그**에서 받는다.
 - 문서를 넣을(적재할) 때마다 임베딩 비용이 든다.
 
 ## 라이선스
 
-네 저장소 모두 **Apache License 2.0**이다(`LICENSE-APACHE-2.0.txt`). 저작권은 원저작자에게 있으며, 파일별 원본 주소는 `manifest.json`의 `upstream`에 있다.
+다섯 저장소 모두 **Apache License 2.0**이다(`LICENSE-APACHE-2.0.txt`). 저작권은 원저작자에게 있으며, 파일별 원본 주소는 `manifest.json`의 `upstream`에 있다.
 
 ## 파일 목록
 
@@ -104,3 +107,14 @@ docs/spring/
 - `spring-data-jpa/jpa/specifications.adoc` (7 KB)
 - `spring-data-jpa/jpa/locking.adoc` (1 KB)
 - `spring-data-jpa/repositories/projections.adoc` (4 KB)
+
+### Spring Data Commons 4.0.9 (Data JPA 문서에 끼워 넣는 글)
+
+- `spring-data-commons/repositories/projections-intro.adoc` (1 KB)
+- `spring-data-commons/repositories/projections-interface.adoc` (6 KB)
+- `spring-data-commons/repositories/projections-class.adoc` (3 KB)
+- `spring-data-commons/repositories/scrolling.adoc` (7 KB)
+
+### Spring Security 7.0.9 (Security 문서에 끼워 넣는 글)
+
+- `spring-security/partials/servlet/architecture/request-cache-continue.adoc` (1 KB)
