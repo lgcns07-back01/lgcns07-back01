@@ -4,7 +4,6 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -42,23 +41,13 @@ public class CategoryController {
 	}
 
 	@GetMapping
-	public ResponseEntity<ApiResponse<List<CategoryResponse>>> getCategories()
-	{
-		List<CategoryResponse> response = categoryService.getCategories();
-
-		return ResponseEntity.ok()
-			.body(ApiResponse.of(response));
+	public ApiResponse<List<CategoryResponse>> getCategories() {
+		return ApiResponse.of(categoryService.getCategories());
 	}
 
 	@GetMapping("/{categoryId}")
-	public ResponseEntity<ApiResponse<CategoryResponse>> getCategory(
-		@PathVariable Long categoryId
-		)
-	{
-		CategoryResponse response = categoryService.getCategory(categoryId);
-
-		return ResponseEntity.ok()
-			.body(ApiResponse.of(response));
+	public ApiResponse<CategoryResponse> getCategory(@PathVariable Long categoryId) {
+		return ApiResponse.of(categoryService.getCategory(categoryId));
 	}
 
 	@DeleteMapping("/{categoryId}")

@@ -1,9 +1,7 @@
 package com.inspirecamp7.techblog.domain.categories.service;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,7 +12,7 @@ import com.inspirecamp7.techblog.domain.categories.entity.Category;
 import com.inspirecamp7.techblog.domain.categories.exception.CategoryErrorCode;
 import com.inspirecamp7.techblog.domain.categories.repository.CategoryRepository;
 import com.inspirecamp7.techblog.global.exception.BusinessException;
-import com.inspirecamp7.techblog.global.response.ApiResponse;
+import com.inspirecamp7.techblog.global.exception.CommonErrorCode;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -41,17 +39,13 @@ public class CategoryService {
 	}
 
 	public List<CategoryResponse> getCategories() {
-
-		return categoryRepository.findAllByOrderByNameAsc()
-			.stream()
+		return categoryRepository.findAllByOrderByNameAsc().stream()
 			.map(CategoryResponse::from)
-			.collect(Collectors.toList());
+			.toList();
 	}
 
 	public CategoryResponse getCategory(Long categoryId) {
-		return CategoryResponse.from(
-			findCategory(categoryId)
-		);
+		return CategoryResponse.from(findCategory(categoryId));
 	}
 
 	@Transactional
@@ -79,14 +73,10 @@ public class CategoryService {
 	}
 
 	private Category findCategory(Long categoryId) {
+		if (categoryId < 1) {
+			throw new BusinessException(CommonErrorCode.INVALID_REQUEST);
+		}
 		return categoryRepository.findById(categoryId)
-			.orElseThrow(() ->
-				new BusinessException(
-					CategoryErrorCode.CATEGORY_NOT_FOUND
-				)
-			);
+			.orElseThrow(() -> new BusinessException(CategoryErrorCode.CATEGORY_NOT_FOUND));
 	}
-
-
-
 }

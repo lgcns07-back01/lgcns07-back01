@@ -67,7 +67,7 @@ public class SecurityConfig {
 				.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 				.requestMatchers(authEndpoints).permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/posts", "/api/posts/{postId:[0-9]+}").permitAll()
-				.requestMatchers(HttpMethod.GET, "/api/categories", "/api/categories/{categoryId:[0-9]+}").permitAll()
+				.requestMatchers(HttpMethod.GET, "/api/categories", "/api/categories/{categoryId}").permitAll()
 				.anyRequest().authenticated())
 			.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
 			.build();
