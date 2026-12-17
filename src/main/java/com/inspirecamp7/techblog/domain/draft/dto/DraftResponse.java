@@ -2,11 +2,21 @@ package com.inspirecamp7.techblog.domain.draft.dto;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 import com.inspirecamp7.techblog.domain.draft.entity.Draft;
 import com.inspirecamp7.techblog.domain.draft.entity.DraftKind;
 
 public class DraftResponse {
+
+	public record EditPreview(
+		UUID requestId,
+		Long originalPostId,
+		LocalDateTime basePostUpdatedAt,
+		String title,
+		String content
+	) {
+	}
 
 	public record Saved(
 		Long draftId,
