@@ -23,12 +23,12 @@ public class Comment extends BaseEntity {
 
     // N:1 에서 N쪽 (댓글을 쓴 회원)
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id")
+    @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
     // N:1 에서 N쪽 (댓글이 달린 게시글)
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "post_id")
+    @JoinColumn(name = "post_id", nullable = false)
     private Post post;
 
 }
