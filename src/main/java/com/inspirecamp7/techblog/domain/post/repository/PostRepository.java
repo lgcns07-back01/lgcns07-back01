@@ -18,10 +18,6 @@ import jakarta.persistence.LockModeType;
 
 public interface PostRepository extends JpaRepository<Post, Long> {
 
-	// 삭제 트랜잭션의 이전 스냅샷 대신 방금 커밋된 게시글까지 확인한다.
-	@Lock(LockModeType.PESSIMISTIC_READ)
-	boolean existsByCategoryId(Long categoryId);
-
 	interface SummaryRow {
 		Long getId();
 		String getTitle();
@@ -58,4 +54,17 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 	@Modifying(flushAutomatically = true, clearAutomatically = true)
 	@Query("delete from Comment c where c.post.id = :postId")
 	void deleteComments(@Param("postId") Long postId);
+
+	/**
+	 * 카테고리 삭제 전에 해당 카테고리를 참조하는 게시글이 있는지 확인한다.
+	 *
+	 * <p>MariaDB의 {@code REPEATABLE READ}에서 일반 조회는 기존 스냅샷 이후에
+	 * 커밋된 게시글을 놓칠 수 있다. 카테고리 행에 쓰기 잠금을 건 뒤 게시글을
+	 * 공유 잠금으로 조회해, 외래 키 위반이 발생하기 전에 삭제를 거부할 수 있게 한다.
+	 *
+	 * @param categoryId 삭제할 카테고리 ID
+	 * @return 해당 카테고리를 참조하는 게시글이 하나라도 있으면 {@code true}
+	 */
+	@Lock(LockModeType.PESSIMISTIC_READ)
+	boolean existsByCategoryId(Long categoryId);
 }
