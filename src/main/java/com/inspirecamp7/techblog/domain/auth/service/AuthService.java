@@ -1,5 +1,7 @@
 package com.inspirecamp7.techblog.domain.auth.service;
 
+import com.inspirecamp7.techblog.domain.user.entitiy.UserRole;
+import com.inspirecamp7.techblog.global.security.details.CustomUserDetails;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -37,13 +39,15 @@ public class AuthService {
 			)
 		);
 
-		String email = authentication.getName();
+        CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
+		String email = userDetails.getUsername();
 		String accessToken = jwtTokenProvider.createAccessToken(email);
 
 		return LoginResponse.of(
 			accessToken,
 			jwtTokenProvider.getAccessTokenExpirationTime(),
-			email
+			email,
+            userDetails.getRole() == UserRole.ADMIN
 		);
 	}
 
