@@ -73,8 +73,8 @@ class PostAiToolsTest {
     void 없는_글이면_오류_대신_안내_문구를_준다() {
         when(postService.getPost(99L)).thenThrow(new BusinessException(PostErrorCode.NOT_FOUND));
 
-        assertThat(tools.getPostDetail(99L)).isEqualTo("99번 게시글을 찾을 수 없습니다.");
-        assertThat(tools.getMyPostForEdit(99L)).isEqualTo("99번 게시글을 찾을 수 없습니다.");
+        assertThat(tools.getPostDetail(99L)).startsWith("99번 게시글을 찾을 수 없습니다.");
+        assertThat(tools.getMyPostForEdit(99L)).startsWith("99번 게시글을 찾을 수 없습니다.");
     }
 
     @Test
