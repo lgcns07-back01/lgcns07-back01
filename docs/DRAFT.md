@@ -34,7 +34,7 @@
 
 2026-12-17 Maven Surefire 보고서에서 **Draft 단위 테스트 47건이 모두 통과**한 것을 확인했다. 실패·오류·건너뜀은 각각 0건이다. 매개변수별 실행을 포함해 생성과 중복 복구 17건, 미리보기 4건, 초안 관리 17건, 발행 조건 9건이다.
 
-`DraftIntegrationTest` 실행 결과는 아직 확인되지 않았다. MariaDB에서 동시 저장·발행, 롤백과 외래 키 삭제 동작을 검증하고 기존 DB의 외래 키 변경 필요 여부를 확인해야 한다.
+2026-12-17 개발자가 현재 사용 중인 MariaDB에서 `DraftIntegrationTest`가 통과했다고 보고했다. 이 테스트는 동시 저장·발행, 롤백, 원문과 카테고리 삭제 후 초안 보존을 다룬다. 로컬 Surefire 보고서에는 단위 테스트 결과만 있어 통합 테스트 실행 건수는 별도로 집계하지 않았다.
 
 단위 테스트는 프로젝트 루트의 PowerShell에서 실행한다.
 
@@ -42,7 +42,7 @@
 .\mvnw.cmd "-Dtest=DraftCreationTransactionsTest,DraftPreviewServiceTest,DraftServiceTest,DraftPublishHelperTest" test
 ```
 
-[통합 테스트](../src/test/java/com/inspirecamp7/techblog/domain/draft/service/DraftIntegrationTest.java)는 JPA와 필요한 Spring 빈만 로드한다. OpenAI 호출과 벡터 DB 연결은 필요 없다. 서비스별 트랜잭션을 실제 커밋하고 테스트가 만든 데이터를 정리한다. 테스트용 MariaDB에 빈 데이터베이스를 준비하고 해당 DB에 접근 가능한 계정으로 실행한다. 예시는 `appdb_test`를 사용한다.
+[통합 테스트](../src/test/java/com/inspirecamp7/techblog/domain/draft/service/DraftIntegrationTest.java)는 JPA와 필요한 Spring 빈만 로드한다. OpenAI 호출과 벡터 DB 연결은 필요 없다. 서비스별 트랜잭션을 실제 커밋하고 테스트가 만든 데이터를 정리한다. 아래는 별도 테스트 DB인 `appdb_test`에서 실행하는 예시다.
 
 ```powershell
 .\mvnw.cmd "-Dspring.datasource.url=jdbc:mariadb://localhost:3306/appdb_test" "-Dtest=DraftIntegrationTest" test
