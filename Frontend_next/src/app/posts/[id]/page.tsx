@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import CommentList from "@/components/post/CommentList";
 import MarkdownViewer from "@/components/post/MarkdownViewer";
 import { formatDate } from "@/lib/format";
 import type { PostDetail } from "@/types/post";
@@ -30,17 +31,15 @@ export default function PostDetailPage() {
           { signal: controller.signal }
         );
 
-        if (response.status === 404) {
-          throw new Error("게시글을 찾을 수 없어요.");
-        }
+        // 실패해도 백엔드가 { code, message } 를 보내줘요
+        const result = await response.json().catch(() => null);
 
         if (!response.ok) {
-          throw new Error("게시글을 불러오지 못했어요.");
+          // 백엔드 message를 그대로 보여주기 (예: POST_002 "게시글을 찾을 수 없습니다.")
+          throw new Error(result?.message ?? "게시글을 불러오지 못했어요.");
         }
 
-        const result = await response.json();
-
-        if (!result.data) {
+        if (!result?.data) {
           throw new Error("서버 응답을 확인하지 못했어요.");
         }
 
@@ -48,10 +47,13 @@ export default function PostDetailPage() {
       } catch (err) {
         if (controller.signal.aborted) return;
 
+        // fetch 자체가 실패(서버 꺼짐 등)하면 TypeError가 나요
         setError(
-          err instanceof Error
-            ? err.message
-            : "서버 연결에 실패했어요."
+          err instanceof TypeError
+            ? "서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요."
+            : err instanceof Error
+              ? err.message
+              : "게시글을 불러오지 못했어요."
         );
       } finally {
         if (!controller.signal.aborted) {
@@ -113,6 +115,8 @@ export default function PostDetailPage() {
           <MarkdownViewer content={post.content} />
         </div>
       </article>
+
+      <CommentList comments={post.comments ?? []} />
     </main>
   );
 }
