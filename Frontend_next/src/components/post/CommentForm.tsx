@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useAuth } from "@/components/auth-context"; // JUNES 파일: import만 해요
 import { createComment } from "@/lib/posts";
 import type { PostComment } from "@/types/post";
 
@@ -13,11 +14,9 @@ const MAX_LENGTH = 10000; // 백엔드 @Size(max = 10000)와 같게
 
 // 댓글 입력창: 로그인했을 때만 보여요
 export default function CommentForm({ postId, onCreated }: CommentFormProps) {
-  // 로그인 토큰이 있는지 처음 한 번 확인해요.
-  // 이 입력창은 상세 데이터를 받은 "뒤"에 브라우저에서만 그려져서 sessionStorage를 바로 읽어도 돼요.
-  const [loggedIn] = useState(
-    () => typeof window !== "undefined" && Boolean(sessionStorage.getItem("accessToken"))
-  );
+  // 로그인 정보는 헤더와 같은 곳(useAuth)에서 받아요 → 로그인·로그아웃하면 바로 바뀌어요
+  const { user, loadingUser } = useAuth();
+  const loggedIn = user !== null;
   const [content, setContent] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -44,6 +43,9 @@ export default function CommentForm({ postId, onCreated }: CommentFormProps) {
       setSubmitting(false);
     }
   }
+
+  // 로그인 확인 중에는 아무것도 안 보여요 (안내 문구가 깜빡이지 않게)
+  if (loadingUser) return null;
 
   if (!loggedIn) {
     return (

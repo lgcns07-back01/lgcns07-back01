@@ -6,7 +6,12 @@ import jakarta.validation.constraints.Size;
 public record CategoryRequest(
 
 	@NotBlank(message = "카테고리 이름은 필수 입력 항목입니다.")
-	@Size(min = 1, max = 30, message = "카테고리 이름은 1~30자 이내로 입력해주세요.")
+	@Size(max = 30, message = "카테고리 이름은 {max}자 이하여야 합니다.")
 	String name
 ) {
+	public CategoryRequest {
+		if (name != null) {
+			name = name.strip();
+		}
+	}
 }

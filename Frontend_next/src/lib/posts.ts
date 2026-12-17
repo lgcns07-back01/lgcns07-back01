@@ -134,3 +134,17 @@ export async function updateComment(commentId: number, content: string): Promise
 export async function deleteComment(commentId: number): Promise<void> {
   await request(`/comments/${commentId}`, { method: "DELETE", auth: true });
 }
+
+// 마지막으로 본 목록 주소 기억하기 (검색어·카테고리·페이지 포함)
+// 상세에서 "← 목록으로"를 누르면 보던 조건 그대로 돌아가요.
+const LIST_URL_KEY = "posts:listUrl";
+
+export function rememberListUrl(url: string) {
+  sessionStorage.setItem(LIST_URL_KEY, url);
+}
+
+export function getListUrl() {
+  const url = sessionStorage.getItem(LIST_URL_KEY);
+  // 우리 목록 주소일 때만 써요 (이상한 값이면 기본 목록)
+  return url && (url === "/posts" || url.startsWith("/posts?")) ? url : "/posts";
+}

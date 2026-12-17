@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { deletePost } from "@/lib/posts";
+import { deletePost, getListUrl } from "@/lib/posts";
 
 // "내 글이면" 보이는 [수정] [삭제] 버튼
 // 내 글인지는 상세 페이지가 비교해서, 내 글일 때만 이 컴포넌트를 그려요.
@@ -20,7 +20,7 @@ export default function PostOwnerActions({ postId }: { postId: number }) {
     setError("");
     try {
       await deletePost(postId);
-      router.push("/posts"); // 삭제되면 목록으로
+      router.push(getListUrl()); // 삭제되면 보던 목록으로
     } catch (err) {
       setError(err instanceof Error ? err.message : "게시글을 삭제하지 못했어요.");
       setDeleting(false);
