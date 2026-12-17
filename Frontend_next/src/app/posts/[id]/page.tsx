@@ -8,17 +8,18 @@ import CommentList from "@/components/post/CommentList";
 import MarkdownViewer from "@/components/post/MarkdownViewer";
 import PostOwnerActions from "@/components/post/PostOwnerActions";
 import { formatDate } from "@/lib/format";
+import { getPost } from "@/lib/posts";
+import { getCurrentUser } from "@/lib/signup"; // JUNES 파일: import만 해요
 import type { PostComment, PostDetail } from "@/types/post";
-
-const API_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
 
 export default function PostDetailPage() {
   const params = useParams<{ id: string }>();
   const [post, setPost] = useState<PostDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [currentUserId, setCurrentUserId] = useState<number | null>(null); // null = 로그인 안 함
 
+  // 게시글 상세 가져오기
   useEffect(() => {
     const controller = new AbortController();
 
@@ -28,35 +29,11 @@ export default function PostDetailPage() {
       setPost(null);
 
       try {
-        const response = await fetch(
-          `${API_URL}/api/posts/${params.id}`,
-          { signal: controller.signal }
-        );
-
-        // 실패해도 백엔드가 { code, message } 를 보내줘요
-        const result = await response.json().catch(() => null);
-
-        if (!response.ok) {
-          // 백엔드 message를 그대로 보여주기 (예: POST_002 "게시글을 찾을 수 없습니다.")
-          throw new Error(result?.message ?? "게시글을 불러오지 못했어요.");
-        }
-
-        if (!result?.data) {
-          throw new Error("서버 응답을 확인하지 못했어요.");
-        }
-
-        setPost(result.data);
+        // 오류 처리(백엔드 message, 서버 연결 실패)는 lib/posts.ts가 해요
+        setPost(await getPost(params.id, controller.signal));
       } catch (err) {
         if (controller.signal.aborted) return;
-
-        // fetch 자체가 실패(서버 꺼짐 등)하면 TypeError가 나요
-        setError(
-          err instanceof TypeError
-            ? "서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요."
-            : err instanceof Error
-              ? err.message
-              : "게시글을 불러오지 못했어요."
-        );
+        setError(err instanceof Error ? err.message : "게시글을 불러오지 못했어요.");
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false);
@@ -69,7 +46,19 @@ export default function PostDetailPage() {
     return () => controller.abort();
   }, [params.id]);
 
-  // 댓글이 등록되면 다시 조회하지 않고 목록 끝에 붙여요
+  // 로그인했으면 내 정보(/api/user/me)를 한 번만 가져와요.
+  // 게시글 버튼과 댓글 버튼이 같이 써요 → 내 글·내 댓글인지 비교
+  useEffect(() => {
+    if (!sessionStorage.getItem("accessToken")) return;
+
+    const controller = new AbortController();
+    getCurrentUser(controller.signal)
+      .then((user) => setCurrentUserId(user.id))
+      .catch(() => setCurrentUserId(null)); // 확인 못 하면 버튼을 숨겨요
+    return () => controller.abort();
+  }, []);
+
+  // 댓글이 바뀌면 다시 조회하지 않고 화면의 목록만 고쳐요
   function handleCommentCreated(comment: PostComment) {
     setPost((prev) =>
       prev
@@ -77,6 +66,31 @@ export default function PostDetailPage() {
             ...prev,
             comments: [...(prev.comments ?? []), comment],
             commentCount: prev.commentCount + 1,
+          }
+        : prev
+    );
+  }
+
+  function handleCommentUpdated(updated: PostComment) {
+    setPost((prev) =>
+      prev
+        ? {
+            ...prev,
+            comments: prev.comments.map((comment) =>
+              comment.id === updated.id ? updated : comment
+            ),
+          }
+        : prev
+    );
+  }
+
+  function handleCommentDeleted(commentId: number) {
+    setPost((prev) =>
+      prev
+        ? {
+            ...prev,
+            comments: prev.comments.filter((comment) => comment.id !== commentId),
+            commentCount: prev.commentCount - 1,
           }
         : prev
     );
@@ -115,7 +129,7 @@ export default function PostDetailPage() {
           <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
             {post.category.name}
           </span>
-          <PostOwnerActions postId={post.id} authorId={post.author.id} />
+          {currentUserId === post.author.id && <PostOwnerActions postId={post.id} />}
         </div>
 
         <h1 className="mt-3 text-3xl font-bold text-gray-900">
@@ -135,7 +149,12 @@ export default function PostDetailPage() {
         </div>
       </article>
 
-      <CommentList comments={post.comments ?? []} />
+      <CommentList
+        comments={post.comments ?? []}
+        currentUserId={currentUserId}
+        onUpdated={handleCommentUpdated}
+        onDeleted={handleCommentDeleted}
+      />
       <CommentForm postId={post.id} onCreated={handleCommentCreated} />
     </main>
   );

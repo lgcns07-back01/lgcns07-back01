@@ -1,27 +1,44 @@
-import type { PostComment } from "@/types/post";
+import type { PageResponse } from "@/types/api";
+import type { PostComment, PostDetail, PostSummary } from "@/types/post";
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
 
-// 로그인이 필요한 요청 (토큰을 Authorization 헤더에 붙여요)
+type RequestOptions = {
+  method?: string;
+  body?: unknown;
+  auth?: boolean; // true면 로그인 토큰을 붙여요
+  signal?: AbortSignal;
+};
+
+// 게시글·댓글 요청을 한 곳에서 처리해요.
+// 성공: { data } → data만 돌려주기 / 실패: { code, message, errors } → 백엔드 message로 에러
 // TODO: JUNES의 lib/api.ts가 머지되면 이 함수 대신 api.ts를 써요.
-async function authRequest(path: string, method: string, body?: unknown) {
-  const token = sessionStorage.getItem("accessToken");
-  if (!token) {
-    throw new Error("로그인이 필요합니다.");
+async function request(path: string, { method = "GET", body, auth = false, signal }: RequestOptions = {}) {
+  const headers: Record<string, string> = {};
+
+  if (auth) {
+    const token = sessionStorage.getItem("accessToken");
+    if (!token) {
+      throw new Error("로그인이 필요합니다.");
+    }
+    headers.Authorization = `Bearer ${token}`;
+  }
+  if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
   }
 
   let response: Response;
   try {
     response = await fetch(`${API_URL}/api${path}`, {
       method,
-      headers: {
-        Authorization: `Bearer ${token}`,
-        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-      },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal,
     });
-  } catch {
+  } catch (err) {
+    // 요청을 취소한 경우는 그대로 넘겨요 (화면에서 무시)
+    if (signal?.aborted) throw err;
     // fetch 자체가 실패(서버 꺼짐 등)
     throw new Error("서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.");
   }
@@ -41,23 +58,79 @@ async function authRequest(path: string, method: string, body?: unknown) {
   return result?.data;
 }
 
-// 댓글 등록: POST /api/posts/{postId}/comments → 등록된 댓글 하나
-export async function createComment(
-  postId: number,
-  content: string
-): Promise<PostComment> {
-  const comment = await authRequest(`/posts/${postId}/comments`, "POST", {
-    content,
-  });
+// ───────── 게시글 ─────────
 
-  if (!comment?.id) {
+export type PostSearch = {
+  page: number; // 0부터
+  size: number;
+  categoryId?: number | null; // 없으면 전체
+  keyword?: string; // 없으면 검색 안 함
+};
+
+// 게시글 목록: GET /api/posts?page=0&size=10&sort=createdAt,desc&categoryId=2&keyword=jpa
+export async function getPosts(
+  { page, size, categoryId, keyword }: PostSearch,
+  signal?: AbortSignal
+): Promise<PageResponse<PostSummary>> {
+  // 값이 있는 조건만 주소에 붙여요
+  const query = new URLSearchParams({
+    page: String(page),
+    size: String(size),
+    sort: "createdAt,desc",
+  });
+  if (categoryId != null) query.set("categoryId", String(categoryId));
+  if (keyword) query.set("keyword", keyword);
+
+  const data = await request(`/posts?${query}`, { signal });
+  if (!Array.isArray(data?.content)) {
     throw new Error("서버 응답을 확인하지 못했어요.");
   }
+  return data;
+}
 
-  return comment;
+// 게시글 상세: GET /api/posts/{postId}
+export async function getPost(postId: string | number, signal?: AbortSignal): Promise<PostDetail> {
+  const data = await request(`/posts/${postId}`, { signal });
+  if (!data?.id) {
+    throw new Error("서버 응답을 확인하지 못했어요.");
+  }
+  return data;
 }
 
 // 게시글 삭제: DELETE /api/posts/{postId} → 204 (본문 없음)
 export async function deletePost(postId: number): Promise<void> {
-  await authRequest(`/posts/${postId}`, "DELETE");
+  await request(`/posts/${postId}`, { method: "DELETE", auth: true });
+}
+
+// ───────── 댓글 ─────────
+
+// 댓글 등록: POST /api/posts/{postId}/comments → 등록된 댓글
+export async function createComment(postId: number, content: string): Promise<PostComment> {
+  const comment = await request(`/posts/${postId}/comments`, {
+    method: "POST",
+    body: { content },
+    auth: true,
+  });
+  if (!comment?.id) {
+    throw new Error("서버 응답을 확인하지 못했어요.");
+  }
+  return comment;
+}
+
+// 댓글 수정: PUT /api/comments/{commentId} → 수정된 댓글
+export async function updateComment(commentId: number, content: string): Promise<PostComment> {
+  const comment = await request(`/comments/${commentId}`, {
+    method: "PUT",
+    body: { content },
+    auth: true,
+  });
+  if (!comment?.id) {
+    throw new Error("서버 응답을 확인하지 못했어요.");
+  }
+  return comment;
+}
+
+// 댓글 삭제: DELETE /api/comments/{commentId} → 204 (본문 없음)
+export async function deleteComment(commentId: number): Promise<void> {
+  await request(`/comments/${commentId}`, { method: "DELETE", auth: true });
 }

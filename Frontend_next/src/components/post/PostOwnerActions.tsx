@@ -1,33 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { deletePost } from "@/lib/posts";
-import { getCurrentUser } from "@/lib/signup"; // JUNES 파일: import만 해요
-
-type PostOwnerActionsProps = {
-  postId: number;
-  authorId: number; // 게시글 작성자 id
-};
 
 // "내 글이면" 보이는 [수정] [삭제] 버튼
-export default function PostOwnerActions({ postId, authorId }: PostOwnerActionsProps) {
+// 내 글인지는 상세 페이지가 비교해서, 내 글일 때만 이 컴포넌트를 그려요.
+// (버튼을 숨겨도 백엔드가 한 번 더 검사해요: POST_001)
+export default function PostOwnerActions({ postId }: { postId: number }) {
   const router = useRouter();
-  const [isMine, setIsMine] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
-
-  // 로그인했으면 내 정보(/api/user/me)를 가져와서 작성자 id와 비교해요
-  useEffect(() => {
-    if (!sessionStorage.getItem("accessToken")) return;
-
-    const controller = new AbortController();
-    getCurrentUser(controller.signal)
-      .then((user) => setIsMine(user.id === authorId))
-      .catch(() => setIsMine(false)); // 확인 못 하면 버튼을 숨겨요
-    return () => controller.abort();
-  }, [authorId]);
 
   async function handleDelete() {
     if (!window.confirm("이 게시글을 삭제할까요? 삭제하면 되돌릴 수 없어요.")) return;
@@ -42,9 +26,6 @@ export default function PostOwnerActions({ postId, authorId }: PostOwnerActionsP
       setDeleting(false);
     }
   }
-
-  // 내 글이 아니면 아무것도 안 보여요 (버튼을 숨겨도 백엔드가 한 번 더 검사해요: POST_001)
-  if (!isMine) return null;
 
   return (
     <div className="flex flex-col items-end gap-1">
