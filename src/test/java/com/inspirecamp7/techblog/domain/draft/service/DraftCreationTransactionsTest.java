@@ -71,7 +71,7 @@ class DraftCreationTransactionsTest {
 	@BeforeEach
 	void setUp() {
 		var previewHelper = new DraftPreviewHelper(posts, previews, CLOCK);
-		var transactions = new DraftCreationTransactions(drafts, users, new DraftHelper(categories), previewHelper);
+		var transactions = new DraftCreationTransactions(drafts, users, new DraftHelper(categories, drafts), previewHelper);
 		creation = new DraftCreationHelper(transactions);
 	}
 

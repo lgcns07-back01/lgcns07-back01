@@ -4,8 +4,11 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.data.domain.Page;
+
 import com.inspirecamp7.techblog.domain.draft.entity.Draft;
 import com.inspirecamp7.techblog.domain.draft.entity.DraftKind;
+import com.inspirecamp7.techblog.domain.draft.repository.DraftRepository.SummaryRow;
 
 public class DraftResponse {
 
@@ -45,19 +48,9 @@ public class DraftResponse {
 		LocalDateTime updatedAt
 	) {
 
-		public static Summary from(Draft draft) {
-			return new Summary(
-				draft.getId(),
-				draft.getKind(),
-				draft.getOriginalPost() == null
-					? null : draft.getOriginalPost().getId(),
-				draft.getCategory() == null
-					? null : draft.getCategory().getId(),
-				draft.getTitle().isBlank()
-					? "제목 없음" : draft.getTitle(),
-				draft.getVersion(),
-				draft.getUpdatedAt()
-			);
+		public static Summary from(SummaryRow row) {
+			return new Summary(row.getId(), row.getKind(), row.getOriginalPostId(), row.getCategoryId(),
+				row.getTitle().isBlank() ? "제목 없음" : row.getTitle(), row.getVersion(), row.getUpdatedAt());
 		}
 	}
 
@@ -70,6 +63,10 @@ public class DraftResponse {
 		boolean first,
 		boolean last
 	) {
+		public static PageData from(Page<Summary> page) {
+			return new PageData(page.getContent(), page.getNumber(), page.getSize(), page.getTotalElements(),
+				page.getTotalPages(), page.isFirst(), page.isLast());
+		}
 	}
 
 	public record Detail(

@@ -24,6 +24,7 @@ public class DraftService {
 
 	private final DraftRepository draftRepository;
 	private final DraftCreationHelper creationHelper;
+	private final DraftHelper helper;
 
 	// AI도 이 진입점에서 DTO 검증을 거친다. 저장 트랜잭션이 롤백된 뒤에만 재조회한다.
 	@Transactional(propagation = Propagation.NOT_SUPPORTED)
@@ -32,13 +33,12 @@ public class DraftService {
 	}
 
 	public DraftResponse.PageData getDrafts(Long userId, int page, int size) {
-		// TODO 페이지 범위를 검증하고 본인의 초안 목록을 최근 수정순으로 반환
-		throw new UnsupportedOperationException("초안 목록 조회 미구현");
+		return DraftResponse.PageData.from(draftRepository.findSummariesByUserId(userId, helper.pageRequest(page, size))
+			.map(DraftResponse.Summary::from));
 	}
 
 	public DraftResponse.Detail getDraft(Long draftId, Long userId) {
-		// TODO 본인의 초안만 조회하고 없으면 DRAFT_NOT_FOUND 처리
-		throw new UnsupportedOperationException("초안 상세 조회 미구현");
+		return DraftResponse.Detail.from(helper.findOwnedDraft(draftId, userId));
 	}
 
 	@Transactional(isolation = Isolation.READ_COMMITTED)
