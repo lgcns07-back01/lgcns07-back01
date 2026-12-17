@@ -116,6 +116,8 @@ public class ChatService {
         DraftPostDto draft = null;
         if (payload.draftTitle() != null && !payload.draftTitle().isBlank()
                 && payload.draftContent() != null && !payload.draftContent().isBlank()) {
+            // TODO 수정안은 이번 요청의 getMyPostForEdit 기록과 postId가 일치할 때만 서버의 기준 시각을 연결한다.
+            // TODO 미리보기 저장 시 Draft에서 대조할 수 있도록 사용자와 requestId별로 검증된 원문 정보를 보관한다.
             draft = new DraftPostDto(payload.postId(), payload.draftTitle(), payload.draftContent());
         }
 
@@ -137,6 +139,8 @@ public class ChatService {
             answer += codeBlock(code);
         }
 
+        // TODO 작성 후 임시저장 모드에서만 DraftService.create를 호출하고 재시도에는 같은 requestId를 사용한다.
+        // TODO DTO 검증이나 저장이 실패하면 생성 결과와 미저장 상태를 함께 반환한다.
         return new ChatResponseData(answer, sources, draft);
     }
 

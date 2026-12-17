@@ -13,6 +13,7 @@ public record ChatResponseData(
             String version
     ) {}
 
+    // TODO 미리보기에서 저장할 때 사용할 requestId와 수정안의 서버 기록값인 basePostUpdatedAt을 전달한다.
     public record DraftPostDto(
             Long postId,
             String title,
