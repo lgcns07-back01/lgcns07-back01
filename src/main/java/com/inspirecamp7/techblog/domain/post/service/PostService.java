@@ -69,7 +69,8 @@ public class PostService {
 	}
 
 	public Detail getPost(Long postId) {
-		Post post = findPost(postId);
+		Post post = postRepository.findDetailById(postId)
+			.orElseThrow(() -> new BusinessException(PostErrorCode.NOT_FOUND));
 		List<CommentInfo> comments = postRepository.findComments(postId).stream().map(CommentInfo::from).toList();
 		return Detail.from(post, comments);
 	}
