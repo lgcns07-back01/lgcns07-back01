@@ -5,6 +5,8 @@ import java.util.Objects;
 import java.util.UUID;
 
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 import org.hibernate.type.SqlTypes;
 
 import com.inspirecamp7.techblog.domain.categories.entity.Category;
@@ -53,6 +55,7 @@ public class Draft extends BaseEntity {
 
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "original_post_id", updatable = false)
+	@OnDelete(action = OnDeleteAction.SET_NULL)
 	private Post originalPost;
 
 	@Column(
@@ -64,6 +67,7 @@ public class Draft extends BaseEntity {
 
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "category_id")
+	@OnDelete(action = OnDeleteAction.SET_NULL)
 	private Category category;
 
 	@Column(nullable = false, length = 255)
