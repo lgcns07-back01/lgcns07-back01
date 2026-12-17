@@ -1,6 +1,7 @@
 package com.inspirecamp7.techblog.domain.categories.service;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -40,18 +41,27 @@ public class CategoryService {
 	}
 
 	public List<CategoryResponse> getCategories() {
-		return null;
+
+		return categoryRepository.findAllByOrderByNameAsc()
+			.stream()
+			.map(CategoryResponse::from)
+			.collect(Collectors.toList());
 	}
 
 	public CategoryResponse getCategory(Long categoryId) {
-		return null;
+		return CategoryResponse.from(
+			findCategory(categoryId)
+		);
 	}
 
+	@Transactional
 	@PreAuthorize("hasRole('ADMIN')")
 	public void deleteCategory(Long categoryId) {
-
+		Category category = findCategory(categoryId);
+		categoryRepository.delete(category);
 	}
 
+	@Transactional
 	@PreAuthorize("hasRole('ADMIN')")
 	public CategoryResponse updateCategory(CategoryRequest request, Long categoryId) {
 		return null;
@@ -67,5 +77,16 @@ public class CategoryService {
 			throw new BusinessException(CategoryErrorCode.CATEGORY_NAME_DUPLICATE);
 		}
 	}
+
+	private Category findCategory(Long categoryId) {
+		return categoryRepository.findById(categoryId)
+			.orElseThrow(() ->
+				new BusinessException(
+					CategoryErrorCode.CATEGORY_NOT_FOUND
+				)
+			);
+	}
+
+
 
 }
