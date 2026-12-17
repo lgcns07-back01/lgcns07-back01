@@ -37,28 +37,30 @@ import jakarta.persistence.EntityManager;
 class CategoryConcurrencyTest {
 
 	@Autowired PlatformTransactionManager transactionManager;
-	@Autowired CategoryService categoryService;
 	@Autowired PostService postService;
 	@Autowired CategoryRepository categories;
 	@Autowired PostRepository posts;
 	@Autowired EntityManager em;
+	@MockitoSpyBean CategoryService categoryService;
 	@MockitoSpyBean UserRepository users;
 
-	private TransactionTemplate otherTransaction;
 	private Long categoryId;
 	private Long userId;
 	private Long postId;
 
 	@BeforeEach
 	void createFixtures() {
-		otherTransaction = new TransactionTemplate(transactionManager);
-		otherTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
 		String name = UUID.randomUUID().toString().substring(0, 16);
-		otherTransaction.executeWithoutResult(status -> {
-			categoryId = categories.save(new Category(name)).getId();
-			userId = users.save(User.builder().email(name + "@example.com").nickname(name).password("unused").build())
-				.getId();
-		});
+		categoryId = categories.save(new Category(name)).getId();
+		userId = users.save(User.builder().email(name + "@example.com").nickname(name).password("unused").build())
+			.getId();
+	}
+
+	private void withTransactionSuspended(Runnable action) {
+		// 상대 서비스가 자신의 격리 수준으로 새 트랜잭션을 시작하고 커밋하도록 한다.
+		TransactionTemplate template = new TransactionTemplate(transactionManager);
+		template.setPropagationBehavior(TransactionDefinition.PROPAGATION_NOT_SUPPORTED);
+		template.executeWithoutResult(status -> action.run());
 	}
 
 	@AfterEach
@@ -75,16 +77,22 @@ class CategoryConcurrencyTest {
 	}
 
 	@Test
-	void deleteSeesPostCommittedAfterSnapshot() {
-		assertThatThrownBy(() -> new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
-			// 조회 시점을 고정한 후 다른 트랜잭션에서 게시글을 먼저 커밋한다.
+	void deleteSeesPostCommittedAfterFirstRead() {
+		// 삭제 서비스가 시작한 트랜잭션에서 첫 조회와 카테고리 쓰기 잠금 사이에 게시글을 커밋한다.
+		doAnswer(invocation -> {
+			assertThat(em.isJoinedToTransaction()).isTrue();
 			assertThat(categories.existsById(categoryId)).isTrue();
-			otherTransaction.executeWithoutResult(inner ->
+			withTransactionSuspended(() ->
 				postId = postService.create(userId, new PostRequest(categoryId, "제목", "본문")).id());
-			categoryService.deleteCategory(categoryId);
-		}))
+			return invocation.callRealMethod();
+		}).when(categoryService).deleteCategory(categoryId);
+
+		assertThatThrownBy(() -> categoryService.deleteCategory(categoryId))
 			.isInstanceOf(BusinessException.class)
 			.extracting("errorCode").isEqualTo(CategoryErrorCode.CATEGORY_IN_USE);
+
+		assertThat(categories.existsById(categoryId)).isTrue();
+		assertThat(posts.findById(postId).orElseThrow().getCategory().getId()).isEqualTo(categoryId);
 	}
 
 	@Test
@@ -92,7 +100,7 @@ class CategoryConcurrencyTest {
 		// 실제 게시글 저장 트랜잭션의 작성자 조회와 카테고리 조회 사이에 삭제를 커밋한다.
 		doAnswer(invocation -> {
 			User author = em.find(User.class, userId);
-			otherTransaction.executeWithoutResult(status -> categoryService.deleteCategory(categoryId));
+			withTransactionSuspended(() -> categoryService.deleteCategory(categoryId));
 			return Optional.of(author);
 		}).when(users).findById(userId);
 
