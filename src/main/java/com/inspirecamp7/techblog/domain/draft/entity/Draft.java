@@ -4,6 +4,9 @@ import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.UUID;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import com.inspirecamp7.techblog.domain.categories.entity.Category;
 import com.inspirecamp7.techblog.domain.post.entity.Post;
 import com.inspirecamp7.techblog.domain.user.entitiy.User;
@@ -19,7 +22,7 @@ import lombok.NoArgsConstructor;
 	name = "drafts",
 	uniqueConstraints = {
 		@UniqueConstraint(
-			name = "uk_drafts_user_request",
+			name = Draft.USER_REQUEST_CONSTRAINT,
 			columnNames = {"user_id", "request_id"}
 		)
 	},
@@ -33,6 +36,8 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Draft extends BaseEntity {
+
+	public static final String USER_REQUEST_CONSTRAINT = "uk_drafts_user_request";
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -67,13 +72,14 @@ public class Draft extends BaseEntity {
 	@Column(nullable = false, columnDefinition = "LONGTEXT")
 	private String content;
 
+	@JdbcTypeCode(SqlTypes.CHAR)
 	@Column(
 		name = "request_id",
 		nullable = false,
 		columnDefinition = "CHAR(36)",
 		updatable = false
 	)
-	private String requestId;
+	private UUID requestId;
 
 	@Version
 	@Column(nullable = false)
@@ -93,7 +99,7 @@ public class Draft extends BaseEntity {
 		this.kind = Objects.requireNonNull(kind);
 		this.originalPost = originalPost;
 		this.basePostUpdatedAt = basePostUpdatedAt;
-		this.requestId = Objects.requireNonNull(requestId).toString();
+		this.requestId = Objects.requireNonNull(requestId);
 
 		update(category, title, content);
 	}
