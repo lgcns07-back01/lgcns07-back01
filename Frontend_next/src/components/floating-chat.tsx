@@ -14,6 +14,25 @@ const SIZE = 58, GAP = 12, EDGE = 12;
 function clampPoint(p: Point): Point {
   return {x: Math.max(0, Math.min(p.x, window.innerWidth - SIZE)), y: Math.max(0, Math.min(p.y, window.innerHeight - SIZE))};
 }
+// Check actual content boxes, not full-width layout wrappers or empty grid gaps.
+const CONTENT_SELECTOR = [
+  "main article", "main a[href]", "main button", "main input", "main textarea",
+  "main select", "main form", "main h1", "main h2", "main h3", "main h4",
+  "main p", "main img", "main pre", "main table", "main blockquote", "main li",
+  "main [role='alert']", "main [role='status']", "[role='dialog']",
+  "header a[href]", "header button", "header input", "header [role='menu']"
+].join(",");
+function overlapsPageContent(panel: HTMLElement, floating: HTMLElement): boolean {
+  const a = panel.getBoundingClientRect();
+  for (const element of document.querySelectorAll<HTMLElement>(CONTENT_SELECTOR)) {
+    if (floating.contains(element) || element.closest("[hidden], [inert]")) continue;
+    const style = window.getComputedStyle(element);
+    if (style.visibility !== "visible" || style.display === "none" || !element.getClientRects().length) continue;
+    const b = element.getBoundingClientRect();
+    if (b.width > 0 && b.height > 0 && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) return true;
+  }
+  return false;
+}
 type Turn = { id: string; question: string; answer?: ChatAnswer; error?: string };
 type Ownership = { postId: number; isOwner: boolean; token: string | null };
 // Call from the detail page after its real API response confirms ownership.
@@ -22,10 +41,11 @@ export function publishPostOwnership(postId: number, isOwner: boolean) {
 }
 export function FloatingChat({children}:{children:ReactNode}) {
   const pathname = usePathname();
+  const aiWriting = /^\/posts\/(new|\d+\/edit)$/.test(pathname);
   const { user } = useAuth();
-  return <>{children}{user && pathname !== "/chat" && <Assistant key={user.id} pathname={pathname}/>}</>;
+  return <>{children}{user && <Assistant key={user.id} userId={user.id} pathname={pathname} hidden={pathname === "/chat" || aiWriting}/>}</>;
 }
-function Assistant({pathname}:{pathname:string}) {
+function Assistant({pathname,userId,hidden}:{pathname:string;userId:number;hidden:boolean}) {
   const router=useRouter();
   const match=pathname.match(/^\/posts\/(\d+)$/);
   const postId=match?Number(match[1]):null;
@@ -33,6 +53,7 @@ function Assistant({pathname}:{pathname:string}) {
   const [open,setOpen]=useState(false);
   const openRef=useRef(false);
   const floatingRef=useRef<HTMLDivElement>(null);
+  const panelRef=useRef<HTMLElement>(null);
   const [unread,setUnread]=useState(false);
   function changeOpen(value:boolean){openRef.current=value;setOpen(value);if(value)setUnread(false);}
   const [expanded,setExpanded]=useState(false);
@@ -83,6 +104,20 @@ function Assistant({pathname}:{pathname:string}) {
   const active=useRef<AbortController|null>(null);
   const conversation=useRef<string|null>(null);
   const ownerToken=useRef<string|null>(null);
+  const storageKey=`spring-ai-chat:${userId}`;
+  const [restored,setRestored]=useState(false);
+  useEffect(()=>{
+    ownerToken.current=sessionStorage.getItem("accessToken");
+    try {
+      const raw=sessionStorage.getItem(storageKey);
+      if(raw){const saved=JSON.parse(raw);if(Array.isArray(saved.turns))setTurns(saved.turns.map((t:Turn)=>t.answer||t.error?t:{...t,error:"답변 생성이 중단되었습니다. 다시 질문해 주세요."}));if(typeof saved.conversationId==="string")conversation.current=saved.conversationId;}
+    } catch {}
+    setRestored(true);
+  },[storageKey]);
+  useEffect(()=>{
+    if(!restored||!ownerToken.current||sessionStorage.getItem("accessToken")!==ownerToken.current)return;
+    try {if(turns.length)sessionStorage.setItem(storageKey,JSON.stringify({turns,conversationId:conversation.current}));else sessionStorage.removeItem(storageKey);} catch {}
+  },[turns,restored,storageKey]);
   const input=useRef<HTMLTextAreaElement>(null);
   const scroll=useRef<HTMLDivElement>(null);
   useEffect(()=>{const listener=(e:Event)=>setOwnership((e as CustomEvent<Ownership>).detail);window.addEventListener("ai:post-ownership",listener);return()=>{window.removeEventListener("ai:post-ownership",listener);active.current?.abort();active.current=null;};},[]);
@@ -93,17 +128,33 @@ function Assistant({pathname}:{pathname:string}) {
     function dismiss(){openRef.current=false;setOpen(false);setExpanded(false);}
     function onKey(e:KeyboardEvent){if(e.key==="Escape")dismiss();}
     function onOutside(e:globalThis.PointerEvent){
-      if(e.target instanceof Node && floatingRef.current && !floatingRef.current.contains(e.target))dismiss();
+      const floating = floatingRef.current;
+      const panel = panelRef.current;
+      if (!(e.target instanceof Node) || !floating || floating.contains(e.target)) return;
+      if (!panel || overlapsPageContent(panel, floating)) dismiss();
     }
     window.addEventListener("keydown",onKey);
     if(!large)document.addEventListener("pointerdown",onOutside,true);
     return()=>{window.removeEventListener("keydown",onKey);document.removeEventListener("pointerdown",onOutside,true);};
   },[open,large]);
-  function reset(){setUnread(false);active.current?.abort();active.current=null;conversation.current=null;setTurns([]);setBusy(false);setNotice("");setQuestion("");}
+  function reset(){try{sessionStorage.removeItem(storageKey);}catch{}setUnread(false);active.current?.abort();active.current=null;conversation.current=null;setTurns([]);setBusy(false);setNotice("");setQuestion("");}
   function toggle(){const token=sessionStorage.getItem("accessToken");if(ownerToken.current!==token){reset();ownerToken.current=token;}setExpanded(false);changeOpen(!openRef.current);}
-  async function send(raw:string){const value=raw.trim();if(!value||active.current||value.length>1000)return;const token=sessionStorage.getItem("accessToken");if(!token){setNotice("로그인 후 이용해 주세요.");return;}if(ownerToken.current!==token){reset();ownerToken.current=token;}const controller=new AbortController();active.current=controller;conversation.current??=crypto.randomUUID();const id=crypto.randomUUID();setTurns(prev=>[...prev,{id,question:value}]);setBusy(true);setNotice("");setQuestion("");try{const answer=await askSpringQuestion({question:value,conversationId:conversation.current},controller.signal);if(!controller.signal.aborted){setTurns(prev=>prev.map(t=>t.id===id?{...t,answer}:t));if(!openRef.current)setUnread(true);}}catch(e){if(!controller.signal.aborted)setTurns(prev=>prev.map(t=>t.id===id?{...t,error:e instanceof Error?e.message:"요청 실패"}:t));}finally{if(active.current===controller){active.current=null;setBusy(false);}}}
+  async function send(raw:string){const value=raw.trim();if(!restored||!value||active.current||value.length>1000)return;const token=sessionStorage.getItem("accessToken");if(!token){setNotice("로그인 후 이용해 주세요.");return;}if(ownerToken.current!==token){reset();ownerToken.current=token;}const controller=new AbortController();active.current=controller;conversation.current??=crypto.randomUUID();const id=crypto.randomUUID();setTurns(prev=>[...prev,{id,question:value}]);setBusy(true);setNotice("");setQuestion("");try{const answer=await askSpringQuestion({question:value,conversationId:conversation.current},controller.signal);if(!controller.signal.aborted){setTurns(prev=>prev.map(t=>t.id===id?{...t,answer}:t));if(!openRef.current)setUnread(true);}}catch(e){if(!controller.signal.aborted)setTurns(prev=>prev.map(t=>t.id===id?{...t,error:e instanceof Error?e.message:"요청 실패"}:t));}finally{if(active.current===controller){active.current=null;setBusy(false);}}}
+  useEffect(()=>{
+    function onHomeQuestion(event:Event){
+      const detail=(event as CustomEvent<{question:string;accepted:boolean}>).detail;
+      if(!restored||pathname!=="/"||!detail||typeof detail.question!=="string")return;
+      const value=detail.question.trim();
+      if(!value||value.length>1000||active.current||!sessionStorage.getItem("accessToken"))return;
+      detail.accepted=true;
+      changeOpen(true);setExpanded(true);void send(value);
+    }
+    window.addEventListener("ai:home-question",onHomeQuestion);
+    return()=>window.removeEventListener("ai:home-question",onHomeQuestion);
+  });
   function prepare(value:string){setQuestion(value);input.current?.focus();}
   const canEdit=postId!==null&&ownership?.postId===postId&&ownership.isOwner&&ownership.token===ownerToken.current&&!!ownerToken.current;
-  const actions=[...(postId!==null?[{icon:FileText,title:"게시글 요약",desc:"현재 게시글의 핵심 내용 요약",run:()=>void send(`${postId}번 게시글을 요약해 줘.`)}]:[]),...(canEdit?[{icon:FilePenLine,title:"게시글 수정",desc:"현재 게시글의 내용 개선",run:()=>prepare(`${postId}번 게시글을 더 쉽게 수정해 줘.`)}]:[]),{icon:BookOpen,title:"공식 문서 설명",desc:"Spring 공식 문서 기반 질문",run:()=>prepare("Spring 공식 문서를 기반으로 설명해 줘: ")},{icon:Plus,title:"게시글 작성",desc:"AI 기술 블로그 초안 생성",run:()=>prepare("Spring 공식 문서를 기반으로 게시글 초안을 작성해 줘. 주제: ")}];
-  return <><div ref={floatingRef} className={large?styles.expanded:styles.floating} onClick={large?e=>{if(e.target===e.currentTarget)close();}:undefined}>{open&&<section className={styles.panel} style={large?undefined:panelPosition} role={large?"dialog":undefined} aria-modal={large?true:undefined} aria-label="AI 어시스턴트"><header className={styles.heading}><div><h2>AI 어시스턴트</h2><small>무엇을 도와드릴까요?</small></div><div className={styles.headingActions}><button type="button" onClick={()=>setExpanded(v=>!v)} aria-label={large?"챗봇 축소":"챗봇 확대"} title={large?"축소":"확대"}>{large?<Minimize2 size={20}/>:<Maximize2 size={20}/>}</button><button type="button" onClick={close} aria-label="닫기"><X size={22} strokeWidth={1.75} aria-hidden="true" /></button></div></header><div className={styles.toolbar}><button type="button" onClick={reset}><Plus size={15} strokeWidth={1.75} aria-hidden="true" />새 대화</button></div><div className={styles.content} ref={scroll}>{!turns.length&&actions.map(a=><button key={a.title} className={styles.action} type="button" onClick={a.run} disabled={busy}><span className={styles.symbol}><a.icon size={23} strokeWidth={1.75} aria-hidden="true" /></span><span><strong>{a.title}</strong><small>{a.desc}</small></span><span aria-hidden="true"><ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" /></span></button>)}{turns.map(t=><div key={t.id} className={styles.turn}><div className={styles.bubble}>{t.question}</div>{t.answer?<div className={styles.reply}><ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml>{t.answer.answer}</ReactMarkdown>{!!t.answer.sources.length&&<details><summary>참고 문서 ({t.answer.sources.length})</summary>{t.answer.sources.map((s,i)=><p key={i}>{s.tech} {s.version} · {s.source}</p>)}</details>}{t.answer.draft&&<div className={styles.draft}><small>AI 생성 초안</small><strong>{t.answer.draft.title}</strong><button type="button" onClick={()=>{const d=t.answer!.draft!;sessionStorage.setItem("aiDraft",JSON.stringify(d));changeOpen(false);router.push(d.postId===null?"/posts/new":`/posts/${d.postId}/edit`);}}>초안 열기</button></div>}</div>:<p role="status">{t.error||"답변을 생성하고 있어요…"}</p>}</div>)}</div><form className={styles.composer} onSubmit={e=>{e.preventDefault();void send(question);}}><textarea ref={input} rows={2} maxLength={1000} value={question} onChange={e=>setQuestion(e.target.value)} placeholder="직접 질문하기..." aria-label="AI 질문" onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing&&e.keyCode!==229){e.preventDefault();void send(question);}}}/><button type="submit" disabled={busy||!question.trim()} aria-label="전송"><ArrowUp size={20} strokeWidth={1.75} aria-hidden="true" /></button></form>{notice&&<p className={styles.notice} role="alert">{notice}</p>}</section>}{!large&&<button className={`${styles.launcher} ${!open&&unread?styles.unread:""}`} style={anchor?{left:anchor.x,top:anchor.y,right:"auto",bottom:"auto",cursor:dragging?"grabbing":"grab"}:undefined} type="button" onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerEnd} onPointerCancel={pointerEnd} onLostPointerCapture={pointerEnd} onClick={e=>{if(e.detail!==0&&suppressClick.current){suppressClick.current=false;return;}toggle();}} aria-label={open?"챗봇 닫기":unread?"AI 챗봇 열기, 새 답변 도착":busy?"AI 챗봇 열기, 답변 대기 중":"AI 챗봇 열기"} aria-expanded={open}>{!open&&busy?<span className={styles.waitingDots} aria-hidden="true"><i/><i/><i/></span>:<MessageSquare size={27} strokeWidth={1.75} aria-hidden="true" />}{!open&&unread&&<span className={styles.unreadBadge} aria-hidden="true">!</span>}</button>}</div></>;
+  const actions=[...(postId!==null?[{icon:FileText,title:"게시글 요약",desc:"현재 게시글의 핵심 내용 요약",run:()=>void send(`${postId}번 게시글을 요약해 줘.`)}]:[]),...(canEdit?[{icon:FilePenLine,title:"게시글 수정",desc:"현재 게시글의 내용 개선",run:()=>prepare(`${postId}번 게시글을 더 쉽게 수정해 줘.`)}]:[]),{icon:BookOpen,title:"공식 문서 설명",desc:"Spring 공식 문서 기반 질문",run:()=>prepare("Spring 공식 문서를 기반으로 설명해 줘: ")},{icon:Plus,title:"게시글 작성",desc:"AI 기술 블로그 초안 생성",run:()=>{changeOpen(false);router.push("/posts/new");}}];
+  if(hidden)return null;
+  return <><div ref={floatingRef} className={large?styles.expanded:styles.floating} onClick={large?e=>{if(e.target===e.currentTarget)close();}:undefined}>{open&&<section ref={panelRef} className={styles.panel} style={large?undefined:panelPosition} role={large?"dialog":undefined} aria-modal={large?true:undefined} aria-label="AI 어시스턴트"><header className={styles.heading}><div><h2>AI 어시스턴트</h2><small>무엇을 도와드릴까요?</small></div><div className={styles.headingActions}><button type="button" onClick={()=>setExpanded(v=>!v)} aria-label={large?"챗봇 축소":"챗봇 확대"} title={large?"축소":"확대"}>{large?<Minimize2 size={20}/>:<Maximize2 size={20}/>}</button><button type="button" onClick={close} aria-label="닫기"><X size={22} strokeWidth={1.75} aria-hidden="true" /></button></div></header><div className={styles.toolbar}><button type="button" onClick={reset}><Plus size={15} strokeWidth={1.75} aria-hidden="true" />새 대화</button></div><div className={styles.content} ref={scroll}>{actions.filter(a=>!turns.length||a.title==="게시글 요약"||a.title==="게시글 수정").map(a=><button key={a.title} className={styles.action} type="button" onClick={a.run} disabled={busy}><span className={styles.symbol}><a.icon size={23} strokeWidth={1.75} aria-hidden="true" /></span><span><strong>{a.title}</strong><small>{a.desc}</small></span><span aria-hidden="true"><ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" /></span></button>)}{turns.map(t=><div key={t.id} className={styles.turn}><div className={styles.bubble}>{t.question}</div>{t.answer?<div className={styles.reply}><ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml>{t.answer.answer}</ReactMarkdown>{!!t.answer.sources.length&&<details><summary>참고 문서 ({t.answer.sources.length})</summary>{t.answer.sources.map((s,i)=><p key={i}>{s.tech} {s.version} · {s.source}</p>)}</details>}{t.answer.draft&&<div className={styles.draft}><small>AI 생성 초안</small><strong>{t.answer.draft.title}</strong><button type="button" onClick={()=>{const d=t.answer!.draft!;sessionStorage.setItem("aiDraft",JSON.stringify(d));changeOpen(false);router.push(d.postId===null?"/posts/new":`/posts/${d.postId}/edit`);}}>초안 열기</button></div>}</div>:<p role="status">{t.error||"답변을 생성하고 있어요…"}</p>}</div>)}</div><form className={styles.composer} onSubmit={e=>{e.preventDefault();void send(question);}}><textarea ref={input} rows={2} maxLength={1000} value={question} onChange={e=>setQuestion(e.target.value)} placeholder="직접 질문하기..." aria-label="AI 질문" onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing&&e.keyCode!==229){e.preventDefault();void send(question);}}}/><button type="submit" disabled={busy||!question.trim()} aria-label="전송"><ArrowUp size={20} strokeWidth={1.75} aria-hidden="true" /></button></form>{notice&&<p className={styles.notice} role="alert">{notice}</p>}</section>}{!large&&<button className={`${styles.launcher} ${!open&&unread?styles.unread:""}`} style={anchor?{left:anchor.x,top:anchor.y,right:"auto",bottom:"auto",cursor:dragging?"grabbing":"grab"}:undefined} type="button" onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerEnd} onPointerCancel={pointerEnd} onLostPointerCapture={pointerEnd} onClick={e=>{if(e.detail!==0&&suppressClick.current){suppressClick.current=false;return;}toggle();}} aria-label={open?"챗봇 닫기":unread?"AI 챗봇 열기, 새 답변 도착":busy?"AI 챗봇 열기, 답변 대기 중":"AI 챗봇 열기"} aria-expanded={open}>{!open&&busy?<span className={styles.waitingDots} aria-hidden="true"><i/><i/><i/></span>:<MessageSquare size={27} strokeWidth={1.75} aria-hidden="true" />}{!open&&unread&&<span className={styles.unreadBadge} aria-hidden="true">!</span>}</button>}</div></>;
 }
