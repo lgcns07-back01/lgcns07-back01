@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
@@ -32,7 +33,14 @@ public class PostService {
 	private final CategoryRepository categoryRepository;
 	private final UserRepository userRepository;
 
-	@Transactional
+	/**
+	 * 작성자와 카테고리를 확인한 뒤 게시글을 등록한다.
+	 *
+	 * <p>작성자 조회 후 카테고리 삭제가 커밋되면 MariaDB의 {@code REPEATABLE READ}에서는
+	 * 카테고리 잠금 조회 시 오류 1020이 발생할 수 있다. {@code READ_COMMITTED}를 사용해
+	 * 먼저 커밋된 삭제를 확인하고 {@link PostErrorCode#CATEGORY_NOT_FOUND}로 처리한다.
+	 */
+	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public Id create(Long userId, PostRequest request) {
 		Post post = new Post(findUser(userId), findCategory(request.categoryId()), request.title(), request.content());
 		return new Id(postRepository.save(post).getId());
@@ -66,7 +74,14 @@ public class PostService {
 		return Detail.from(post, comments);
 	}
 
-	@Transactional
+	/**
+	 * 작성자 본인의 게시글을 수정한다.
+	 *
+	 * <p>작성자 권한을 확인하는 동안 변경 대상 카테고리가 삭제될 수 있다.
+	 * {@link #create(Long, PostRequest)}와 동일하게 {@code READ_COMMITTED}를 사용해
+	 * 삭제가 먼저 커밋된 경우 기존 게시글을 변경하지 않고 수정을 거부한다.
+	 */
+	@Transactional(isolation = Isolation.READ_COMMITTED)
 	public Id update(Long postId, Long userId, PostRequest request) {
 		Post post = findOwnedPost(postId, userId);
 		post.update(findCategory(request.categoryId()), request.title(), request.content());
@@ -93,8 +108,16 @@ public class PostService {
 			.orElseThrow(() -> new BusinessException(PostErrorCode.NOT_FOUND));
 	}
 
+	/**
+	 * 게시글에 연결할 카테고리를 공유 잠금으로 조회한다.
+	 *
+	 * <p>일반 조회 후 게시글을 저장하기 전에 카테고리가 삭제되면 외래 키 제약을 위반한다.
+	 * {@link CategoryRepository#findForPostById(Long)}의 공유 잠금은 같은 카테고리를 참조하는
+	 * 다른 게시글의 저장을 허용하면서, 카테고리 삭제에 필요한 쓰기 잠금은 이 트랜잭션이
+	 * 끝날 때까지 대기시킨다.
+	 */
 	private Category findCategory(Long categoryId) {
-		return categoryRepository.findById(categoryId)
+		return categoryRepository.findForPostById(categoryId)
 			.orElseThrow(() -> new BusinessException(PostErrorCode.CATEGORY_NOT_FOUND));
 	}
 
