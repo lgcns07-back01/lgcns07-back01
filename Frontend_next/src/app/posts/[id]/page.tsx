@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import CommentForm from "@/components/post/CommentForm";
 import CommentList from "@/components/post/CommentList";
 import MarkdownViewer from "@/components/post/MarkdownViewer";
+import PostOwnerActions from "@/components/post/PostOwnerActions";
 import { formatDate } from "@/lib/format";
-import type { PostDetail } from "@/types/post";
+import type { PostComment, PostDetail } from "@/types/post";
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
@@ -67,6 +69,19 @@ export default function PostDetailPage() {
     return () => controller.abort();
   }, [params.id]);
 
+  // 댓글이 등록되면 다시 조회하지 않고 목록 끝에 붙여요
+  function handleCommentCreated(comment: PostComment) {
+    setPost((prev) =>
+      prev
+        ? {
+            ...prev,
+            comments: [...(prev.comments ?? []), comment],
+            commentCount: prev.commentCount + 1,
+          }
+        : prev
+    );
+  }
+
   if (loading || error || !post) {
     return (
       <main className="mx-auto w-full max-w-3xl px-6 py-10 text-center">
@@ -95,9 +110,13 @@ export default function PostDetailPage() {
       </Link>
 
       <article className="mt-6 rounded-xl border border-gray-200 bg-white p-8 shadow-sm">
-        <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
-          {post.category.name}
-        </span>
+        {/* 윗줄: 카테고리 + (내 글이면) 수정·삭제 버튼 */}
+        <div className="flex items-start justify-between gap-4">
+          <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+            {post.category.name}
+          </span>
+          <PostOwnerActions postId={post.id} authorId={post.author.id} />
+        </div>
 
         <h1 className="mt-3 text-3xl font-bold text-gray-900">
           {post.title}
@@ -117,6 +136,7 @@ export default function PostDetailPage() {
       </article>
 
       <CommentList comments={post.comments ?? []} />
+      <CommentForm postId={post.id} onCreated={handleCommentCreated} />
     </main>
   );
 }
