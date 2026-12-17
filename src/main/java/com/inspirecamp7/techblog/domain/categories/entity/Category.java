@@ -20,24 +20,22 @@ import lombok.NoArgsConstructor;
 		name = "unique_category_name",
 		columnNames = "name"
 	)
-}
-)
+})
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Category extends BaseEntity {
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	Long id;
+	private Long id;
 
-	@Column(nullable = false, unique = true)
-	String name;
+	@Column(nullable = false)
+	private String name;
 
 	@Builder
 	public Category(String name) {
 		this.name = name;
 	}
-
 
 	public void update(String name) {
 		this.name = name;

@@ -29,15 +29,9 @@ public class CategoryController {
 	private final CategoryService categoryService;
 
 	@PostMapping
-	public ResponseEntity<ApiResponse<CategoryResponse>> createCategory(
-		@RequestBody
-		@Valid
-		CategoryRequest request) {
-
-		CategoryResponse response = categoryService.createCategory(request);
-
+	public ResponseEntity<ApiResponse<CategoryResponse>> createCategory(@Valid @RequestBody CategoryRequest request) {
 		return ResponseEntity.status(HttpStatus.CREATED)
-			.body(ApiResponse.of(response));
+			.body(ApiResponse.of(categoryService.createCategory(request)));
 	}
 
 	@GetMapping
@@ -50,6 +44,12 @@ public class CategoryController {
 		return ApiResponse.of(categoryService.getCategory(categoryId));
 	}
 
+	@PutMapping("/{categoryId}")
+	public ApiResponse<CategoryResponse> updateCategory(@PathVariable Long categoryId,
+		@Valid @RequestBody CategoryRequest request) {
+		return ApiResponse.of(categoryService.updateCategory(request, categoryId));
+	}
+
 	@DeleteMapping("/{categoryId}")
 	public ResponseEntity<ApiResponse<Void>> deleteCategory(
 		@PathVariable Long categoryId
@@ -60,19 +60,4 @@ public class CategoryController {
 		return ResponseEntity.noContent()
 			.build();
 	}
-
-
-	@PutMapping("/{categoryId}")
-	public ResponseEntity<ApiResponse<CategoryResponse>> updateCategory(
-		@RequestBody @Valid
-		CategoryRequest request,
-
-		@PathVariable Long categoryId){
-
-		CategoryResponse response = categoryService.updateCategory(request, categoryId);
-
-		return ResponseEntity.ok()
-			.body(ApiResponse.of(response));
-	}
-
 }
