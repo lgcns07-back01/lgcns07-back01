@@ -1,94 +1,98 @@
 package com.inspirecamp7.techblog.ai.tool;
 
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
+
 import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
+import com.inspirecamp7.techblog.domain.post.dto.PostResponse.Detail;
+import com.inspirecamp7.techblog.domain.post.dto.PostResponse.PageData;
+import com.inspirecamp7.techblog.domain.post.exception.PostErrorCode;
+import com.inspirecamp7.techblog.domain.post.service.PostService;
+import com.inspirecamp7.techblog.global.exception.BusinessException;
+import com.inspirecamp7.techblog.global.security.details.CustomUserDetails;
+import com.inspirecamp7.techblog.global.security.exception.AuthErrorCode;
+
+/**
+ * 챗봇이 우리 서비스의 게시글을 조회할 때 쓰는 도구 모음.
+ * 조회만 한다. 등록과 수정은 사용자가 화면에서 초안을 확인한 뒤 저장 버튼으로 한다.
+ */
 @Component
 public class PostAiTools {
 
-    public record DummyPost(Long id, Long authorId, String title, String content) {}
+    private static final int MY_POSTS_SIZE = 10;   // 목록은 최근 글 몇 개까지만 AI 에게 준다
 
-    // 실제 JWT/서비스 연동 전 임시 테스트용 데이터 (나중에 PostService + SecurityContext로 교체)
-    private static final Long MOCK_CURRENT_USER_ID = 1L;
-    private static final Map<Long, DummyPost> DUMMY_POSTS = new ConcurrentHashMap<>();
+    private final PostService postService;
 
-    static {
-        DUMMY_POSTS.put(1L, new DummyPost(1L, 1L, "Spring Boot 시작하기", "Spring Boot 자동 설정과 스타터 개요를 정리했습니다."));
-        DUMMY_POSTS.put(2L, new DummyPost(2L, 1L, "JWT 필터 적용기", "OncePerRequestFilter로 JWT 토큰을 검증하는 흐름입니다."));
-        DUMMY_POSTS.put(3L, new DummyPost(3L, 1L, "JPA 연관관계 메모", "1:N 연관관계와 지연 로딩 조회 시 주의점을 기록했습니다."));
-        DUMMY_POSTS.put(5L, new DummyPost(5L, 2L, "타인 작성 글 예시", "다른 사용자(userId=2)가 작성한 게시글입니다."));
+    public PostAiTools(PostService postService) {
+        this.postService = postService;
     }
 
-    @Tool(description = "현재 로그인한 사용자가 작성한 게시글 목록을 조회합니다.")
+    @Tool(description = "현재 로그인한 사용자 본인이 작성한 최근 게시글의 번호와 제목 목록을 조회합니다. 본문은 포함되지 않습니다.")
     public String getMyPosts() {
-        List<DummyPost> mine = DUMMY_POSTS.values().stream()
-                .filter(p -> p.authorId().equals(MOCK_CURRENT_USER_ID))
-                .toList();
-
-        if (mine.isEmpty()) {
+        PageData posts = postService.getPosts(0, MY_POSTS_SIZE, "createdAt,desc", null, null, currentUserId());
+        if (posts.content().isEmpty()) {
             return "작성한 게시글이 없습니다.";
         }
-
-        StringBuilder sb = new StringBuilder("내 게시글 목록:\n");
-        for (DummyPost post : mine) {
-            sb.append("- [").append(post.id()).append("번] ")
-              .append(post.title()).append(" : ").append(post.content()).append("\n");
-        }
-        return sb.toString();
+        return posts.content().stream()
+                .map(post -> "- [%d번] %s".formatted(post.id(), post.title()))
+                .collect(Collectors.joining("\n",
+                        "내 게시글 전체 %d개 중 최근 %d개:\n".formatted(posts.totalElements(), posts.content().size()), ""));
     }
 
-    @Tool(description = "게시글 번호(postId)로 특정 게시글의 제목, 본문, 작성자 ID를 조회합니다.")
-    public String getPostDetail(Long postId) {
-        DummyPost post = DUMMY_POSTS.get(postId);
+    @Tool(description = "게시글 번호로 게시글 하나의 제목, 작성자 닉네임, 본문을 조회합니다. 게시글 내용을 묻거나 요약할 때 사용합니다.")
+    public String getPostDetail(@ToolParam(description = "조회할 게시글 번호") Long postId) {
+        Detail post = findPost(postId);
         if (post == null) {
-            return postId + "번 게시글을 찾을 수 없습니다.";
+            return notFound(postId);
         }
-        return String.format("[게시글 %d번] 제목: %s | 작성자ID: %d | 본문: %s",
-                post.id(), post.title(), post.authorId(), post.content());
+        return "[게시글 %d번]\n제목: %s\n작성자: %s\n본문:\n%s"
+                .formatted(post.id(), post.title(), post.author().nickname(), post.content());
     }
 
-    @Tool(description = "기존 게시글을 수정하기 전에 현재 로그인한 사용자가 해당 글의 작성자인지 확인합니다.")
-    public String validatePostOwnerForEdit(Long postId) {
-        DummyPost post = DUMMY_POSTS.get(postId);
+    @Tool(description = "기존 게시글의 수정 초안을 만들기 전에 사용합니다. 로그인한 사용자가 작성자인지 확인하고, 본인 글이면 기존 제목과 본문을 반환합니다.")
+    public String getMyPostForEdit(@ToolParam(description = "수정할 게시글 번호") Long postId) {
+        Long userId = currentUserId();
+        Detail post = findPost(postId);
         if (post == null) {
-            return postId + "번 게시글을 찾을 수 없습니다.";
+            return notFound(postId);
         }
-        if (!post.authorId().equals(MOCK_CURRENT_USER_ID)) {
+        // 남의 글이면 본문을 AI 에게 넘기지 않는다
+        if (!post.author().id().equals(userId)) {
             return "본인이 작성한 게시글만 수정할 수 있습니다.";
         }
-        return String.format("수정 가능 확인됨 - [게시글 %d번] 제목: %s | 본문: %s",
-                post.id(), post.title(), post.content());
+        return "[수정 가능] postId: %d\n기존 제목: %s\n기존 본문:\n%s"
+                .formatted(post.id(), post.title(), post.content());
     }
 
-    @Tool(description = "게시글 번호(postId)로 글을 조회해 요약하거나 수정안을 만들기 위한 원문을 반환합니다.")
-    public String getPostForSummaryOrEdit(Long postId) {
-        DummyPost post = DUMMY_POSTS.get(postId);
-        if (post == null) {
-            return postId + "번 게시글을 찾을 수 없습니다.";
+    // 글이 없으면 null. 오류로 끝내지 않고 AI 가 "없는 글"이라고 안내할 수 있게 한다
+    private Detail findPost(Long postId) {
+        if (postId == null) {
+            return null;
         }
-        return String.format(
-                "[게시글 %d번] 작성자ID: %d | 제목: %s | 본문: %s",
-                post.id(), post.authorId(), post.title(), post.content()
-        );
+        try {
+            return postService.getPost(postId);
+        } catch (BusinessException e) {
+            if (e.getErrorCode() == PostErrorCode.NOT_FOUND) {
+                return null;
+            }
+            throw e;
+        }
     }
 
-    @Tool(description = "기존 게시글을 수정하기 전에 작성자 권한을 검증하고, 본인 글이면 수정 기준이 되는 기존 제목과 본문을 반환합니다.")
-    public String prepareEditDraft(Long postId) {
-        DummyPost post = DUMMY_POSTS.get(postId);
-        if (post == null) {
-            return postId + "번 게시글을 찾을 수 없습니다.";
-        }
-        if (!post.authorId().equals(MOCK_CURRENT_USER_ID)) {
-            return "본인이 작성한 게시글만 수정할 수 있습니다.";
-        }
-        return String.format(
-                "수정 가능(postId=%d) | 기존 제목: %s | 기존 본문: %s",
-                post.id(), post.title(), post.content()
-        );
+    private String notFound(Long postId) {
+        return postId == null ? "게시글 번호가 필요합니다." : postId + "번 게시글을 찾을 수 없습니다.";
     }
 
-
+    // 사용자 번호는 AI 에게 인자로 받지 않는다. 서버가 JWT 로 확인한 로그인 사용자만 믿는다
+    private Long currentUserId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof CustomUserDetails user) {
+            return user.getId();
+        }
+        throw new BusinessException(AuthErrorCode.UNAUTHORIZED);
+    }
 }
