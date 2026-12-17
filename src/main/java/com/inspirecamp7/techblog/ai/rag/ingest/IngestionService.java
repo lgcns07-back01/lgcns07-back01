@@ -21,7 +21,7 @@ import java.util.Map;
 
 /**
  * 공식 문서를 벡터 DB에 적재한다.
- * 순서 : 읽기(TextReader) -> 덜어내기(AdocCleaner) -> 이름표 붙이기 -> 자르기(TokenTextSplitter) -> 임베딩 + 저장(VectorStore)
+ * 순서 : 읽기(TextReader) -> 끼워 넣기(AdocIncluder) -> 덜어내기(AdocCleaner) -> 이름표 붙이기 -> 자르기(TokenTextSplitter) -> 임베딩 + 저장(VectorStore)
  */
 @Service
 public class IngestionService {
@@ -109,17 +109,20 @@ public class IngestionService {
             throw new IllegalArgumentException("적재 대상이 아닌 문서: " + source);
         }
 
+        // 경로의 첫 폴더가 기술 이름이다. 예) spring-boot/features/profiles.adoc -> spring-boot
+        String tech = source.substring(0, source.indexOf('/'));
+
         // 1) 읽기 : 파일 1개 = Document 1개
         TextReader reader = new TextReader(new FileSystemResource(docsPath.resolve(source)));
 
-        // 2) 덜어내기 : 코틀린, XML, 로그를 뺀 글로 바꾼다
+        // 2) 끼워 넣고 덜어내기 : 다른 파일에 있는 설명을 채운 뒤 코틀린, XML, 로그를 뺀다
         List<Document> docs = reader.get().stream()
-                .map(d -> d.mutate().text(AdocCleaner.clean(d.getText())).build())
+                .map(d -> d.mutate()
+                        .text(AdocCleaner.clean(AdocIncluder.fill(d.getText(), tech, docsPath)))
+                        .build())
                 .toList();
 
         // 3) 이름표 붙이기 : TextReader 가 source 를 파일 이름으로 채우므로 읽은 뒤에 넣는다
-        // 경로의 첫 폴더가 기술 이름이다. 예) spring-boot/features/profiles.adoc -> spring-boot
-        String tech = source.substring(0, source.indexOf('/'));
         docs.forEach(d -> d.getMetadata().putAll(Map.of(
                 COLLECTION_KEY, COLLECTION,
                 TECH_KEY, tech,
