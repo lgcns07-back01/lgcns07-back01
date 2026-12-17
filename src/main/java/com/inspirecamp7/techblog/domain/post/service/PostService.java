@@ -10,8 +10,6 @@ import org.springframework.util.StringUtils;
 
 import com.inspirecamp7.techblog.domain.categories.entity.Category;
 import com.inspirecamp7.techblog.domain.categories.repository.CategoryRepository;
-import com.inspirecamp7.techblog.domain.comment.entity.Comment;
-import com.inspirecamp7.techblog.domain.comment.repository.CommentRepository;
 import com.inspirecamp7.techblog.domain.post.dto.PostRequest;
 import com.inspirecamp7.techblog.domain.post.dto.PostResponse.*;
 import com.inspirecamp7.techblog.domain.post.entity.Post;
@@ -33,7 +31,6 @@ public class PostService {
 	private final PostRepository postRepository;
 	private final CategoryRepository categoryRepository;
 	private final UserRepository userRepository;
-	private final CommentRepository commentRepository;
 
 	@Transactional
 	public Id create(Long userId, PostRequest request) {
@@ -81,12 +78,6 @@ public class PostService {
 		findOwnedPost(postId, userId);
 		postRepository.deleteComments(postId);
 		postRepository.deleteById(postId);
-	}
-
-	@Transactional
-	public CommentInfo addComment(Long postId, Long userId, String content) {
-		Comment comment = new Comment(findPost(postId), findUser(userId), content);
-		return CommentInfo.from(commentRepository.save(comment));
 	}
 
 	private Post findOwnedPost(Long postId, Long userId) {

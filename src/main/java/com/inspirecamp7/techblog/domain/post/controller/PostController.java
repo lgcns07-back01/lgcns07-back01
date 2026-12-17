@@ -5,7 +5,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import com.inspirecamp7.techblog.domain.post.dto.CommentCreateRequest;
 import com.inspirecamp7.techblog.domain.post.dto.PostRequest;
 import com.inspirecamp7.techblog.domain.post.dto.PostResponse.*;
 import com.inspirecamp7.techblog.domain.post.service.PostService;
@@ -55,9 +54,4 @@ public class PostController {
 		return ResponseEntity.noContent().build();
 	}
 
-	@PostMapping("/{postId}/comments")
-	public ApiResponse<CommentInfo> addComment(@PathVariable Long postId, @AuthenticationPrincipal CustomUserDetails user,
-		@Valid @RequestBody CommentCreateRequest request) {
-		return ApiResponse.of(postService.addComment(postId, user.getId(), request.content()));
-	}
 }
