@@ -41,12 +41,12 @@ class DraftPreviewHelper {
 		return previews.findForUpdateByUserIdAndRequestId(userId, request.requestId());
 	}
 
-	LocalDateTime consume(Optional<DraftEditPreview> locked, DraftRequest.Create request) {
+	DraftEditPreview consume(Optional<DraftEditPreview> locked, DraftRequest.Create request) {
 		DraftEditPreview preview = locked
 			.filter(row -> row.matches(request.originalPostId(), request.basePostUpdatedAt(), LocalDateTime.now(clock)))
 			.orElseThrow(() -> new BusinessException(DraftErrorCode.DRAFT_EDIT_UNAVAILABLE));
 
 		previews.delete(preview);
-		return preview.getBasePostUpdatedAt();
+		return preview;
 	}
 }

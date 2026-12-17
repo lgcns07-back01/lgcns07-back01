@@ -3,6 +3,7 @@ package com.inspirecamp7.techblog.domain.draft.entity;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -38,13 +39,19 @@ public class DraftEditPreview {
 	@Column(nullable = false, updatable = false, columnDefinition = "DATETIME(6)")
 	private LocalDateTime basePostUpdatedAt;
 
+	@ColumnDefault("0")
+	@Column(nullable = false, updatable = false)
+	private Long basePostVersion;
+
 	@Column(name = "expires_at", nullable = false, updatable = false, columnDefinition = "DATETIME(6)")
 	private LocalDateTime expiresAt;
 
-	public DraftEditPreview(Long userId, Long originalPostId, LocalDateTime basePostUpdatedAt, LocalDateTime expiresAt) {
+	public DraftEditPreview(Long userId, Long originalPostId, LocalDateTime basePostUpdatedAt,
+		Long basePostVersion, LocalDateTime expiresAt) {
 		this.userId = userId;
 		this.originalPostId = originalPostId;
 		this.basePostUpdatedAt = basePostUpdatedAt;
+		this.basePostVersion = basePostVersion;
 		this.expiresAt = expiresAt;
 	}
 

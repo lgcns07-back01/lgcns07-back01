@@ -30,6 +30,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.validation.autoconfigure.ValidationAutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.transaction.annotation.Propagation;
@@ -48,12 +49,14 @@ import com.inspirecamp7.techblog.domain.draft.repository.DraftEditPreviewReposit
 import com.inspirecamp7.techblog.domain.draft.repository.DraftRepository;
 import com.inspirecamp7.techblog.domain.post.dto.PostRequest;
 import com.inspirecamp7.techblog.domain.post.entity.Post;
+import com.inspirecamp7.techblog.domain.post.exception.PostErrorCode;
 import com.inspirecamp7.techblog.domain.post.repository.PostRepository;
 import com.inspirecamp7.techblog.domain.post.service.PostService;
 import com.inspirecamp7.techblog.domain.user.entitiy.User;
 import com.inspirecamp7.techblog.domain.user.repository.UserRepository;
 import com.inspirecamp7.techblog.global.config.JpaConfig;
 import com.inspirecamp7.techblog.global.exception.BusinessException;
+import com.inspirecamp7.techblog.global.exception.ErrorCode;
 
 import jakarta.persistence.EntityManager;
 import jakarta.validation.ConstraintViolationException;
@@ -117,6 +120,99 @@ class DraftIntegrationTest {
 	void validatesInternalCalls() {
 		var request = new DraftRequest.Create(UUID.randomUUID(), 15L, null, null, "제목", null);
 		assertThatThrownBy(() -> save(request)).isInstanceOf(ConstraintViolationException.class);
+		assertThat(ownDrafts()).isEmpty();
+	}
+
+	@ParameterizedTest(name = "[{index}] 수정안={0}")
+	@ValueSource(booleans = {false, true})
+	@DisplayName("최초 저장을 그대로 재시도하면 같은 초안 ID와 버전을 반환하고 내용은 바뀌지 않는다")
+	void retriesUnchangedDraft(boolean edit) {
+		var request = firstRequest(edit);
+		var first = save(request);
+		var before = detail(first);
+
+		var retry = save(request);
+
+		assertThat(retry.draftId()).isEqualTo(first.draftId());
+		assertThat(retry.kind()).isEqualTo(first.kind());
+		assertThat(retry.version()).isEqualTo(first.version());
+		assertThat(detail(retry)).isEqualTo(before);
+		assertThat(ownDrafts()).hasSize(1);
+	}
+
+	@ParameterizedTest(name = "[{index}] 수정안={0}")
+	@ValueSource(booleans = {false, true})
+	@DisplayName("다른 세션이 변경한 버전은 최초 저장 재시도 응답으로 발행할 수 없다")
+	void retryCannotPublishAnotherSessionsEdit(boolean edit) {
+		var request = firstRequest(edit);
+		var first = save(request);
+		// 테스트 트랜잭션이 없으므로 update는 별도 영속성 컨텍스트에서 커밋된다.
+		var updated = service.update(first.draftId(), author.getId(), updateRequest(first));
+		var changed = detail(updated);
+		assertThat(changed.version()).isGreaterThan(first.version());
+		assertThat(changed.content()).isEqualTo("다시 저장");
+
+		assertFailure(() -> save(request), DraftErrorCode.DRAFT_VERSION_CONFLICT);
+		assertThat(DraftErrorCode.DRAFT_VERSION_CONFLICT.getStatus()).isEqualTo(HttpStatus.CONFLICT);
+		assertFailure(() -> publish(first), DraftErrorCode.DRAFT_VERSION_CONFLICT);
+		assertThat(ownDrafts()).extracting(DraftResponse.Summary::version).containsExactly(updated.version());
+		assertThat(detail(updated)).isEqualTo(changed);
+		assertThat(jdbc.queryForList("select content from posts where user_id = ?", String.class, author.getId()))
+			.as("재시도 전 공개 본문").isEqualTo(edit ? List.of("원문") : List.of());
+	}
+
+	@ParameterizedTest(name = "[{index}] 발행 여부={0}")
+	@ValueSource(booleans = {false, true})
+	@DisplayName("삭제·발행한 NEW의 최초 저장 요청을 다시 보내면 별도 초안이 생긴다")
+	void replayingRemovedNewCreatesAnotherDraft(boolean published) {
+		var request = newRequest(categoryId);
+		var first = save(request);
+		if (published) {
+			publish(first);
+		} else {
+			delete(first);
+		}
+
+		var replay = save(request);
+
+		assertThat(replay.draftId()).isNotEqualTo(first.draftId());
+		assertThat(replay.kind()).isEqualTo(DraftKind.NEW);
+		assertThat(replay.version()).isZero();
+		assertThat(ownDrafts()).extracting(DraftResponse.Summary::draftId).containsExactly(replay.draftId());
+		assertThat(postCount()).isEqualTo(published ? 1 : 0);
+	}
+
+	@ParameterizedTest(name = "[{index}] 발행 여부={0}")
+	@ValueSource(booleans = {false, true})
+	@DisplayName("삭제·발행한 EDIT의 최초 저장 요청은 이미 소비한 미리보기로 재생성할 수 없다")
+	void replayingRemovedEditRejectsConsumedPreview(boolean published) {
+		var original = createPost();
+		var request = editRequest(openEdit(original));
+		var first = save(request);
+		if (published) {
+			publish(first);
+		} else {
+			delete(first);
+		}
+
+		assertFailure(() -> save(request), DraftErrorCode.DRAFT_EDIT_UNAVAILABLE);
+		assertThat(ownDrafts()).isEmpty();
+		assertThat(records.existsById(request.requestId())).isFalse();
+		assertThat(reload(original).getContent()).isEqualTo(published ? request.content() : original.getContent());
+	}
+
+	@Test
+	@DisplayName("원문을 삭제해도 버전 0인 수정안은 재조회할 수 있고 초안까지 삭제하면 원문 없음으로 거부한다")
+	void retryAfterOriginalDeletionDependsOnRemainingDraft() {
+		var request = firstRequest(true);
+		var saved = save(request);
+		postService.delete(request.originalPostId(), author.getId());
+
+		assertThat(save(request).draftId()).isEqualTo(saved.draftId());
+		assertThat(detail(saved).originalPostId()).isNull();
+		delete(saved);
+
+		assertFailure(() -> save(request), PostErrorCode.NOT_FOUND);
 		assertThat(ownDrafts()).isEmpty();
 	}
 
@@ -192,12 +288,52 @@ class DraftIntegrationTest {
 	}
 
 	@Test
+	@DisplayName("원문 수정 시각이 같아도 미리보기 이후 원문 버전이 바뀌면 발행할 수 없다")
+	void preservesPreviewVersionWhenTimestampMatches() {
+		Post original = createPost();
+		var preview = openEdit(original);
+		postService.update(original.getId(), author.getId(),
+			new PostRequest(categoryId, "다른 탭", "최신 본문", original.getVersion()));
+		jdbc.update("update posts set updated_at = ? where id = ?", preview.basePostUpdatedAt(), original.getId());
+		assertThat(reload(original).getVersion()).isEqualTo(original.getVersion() + 1);
+		assertThat(reload(original).getUpdatedAt()).isEqualTo(preview.basePostUpdatedAt());
+
+		var saved = save(editRequest(preview));
+		assertFailure(() -> publish(saved), DraftErrorCode.DRAFT_ORIGINAL_POST_CHANGED);
+		assertThat(detail(saved).content()).isEqualTo("수정 본문");
+		assertThat(reload(original).getContent()).isEqualTo("최신 본문");
+	}
+
+	@Test
+	@DisplayName("MariaDB에 실제 생성된 두 초안 외래 키의 삭제 규칙은 SET NULL이다")
+	void verifiesDraftForeignKeys() {
+		assertThat(jdbc.queryForObject("select version()", String.class)).containsIgnoringCase("MariaDB");
+		var rules = jdbc.queryForList("""
+			select concat(k.column_name, ' -> ', k.referenced_table_name, '.', k.referenced_column_name, ' ', r.delete_rule)
+			from information_schema.key_column_usage k
+			join information_schema.referential_constraints r
+			  on r.constraint_schema = k.constraint_schema and r.table_name = k.table_name
+			  and r.constraint_name = k.constraint_name
+			where k.table_schema = database() and k.table_name = 'drafts'
+			  and k.column_name in ('category_id', 'original_post_id')
+			""", String.class);
+		assertThat(rules).containsExactlyInAnyOrder(
+			"category_id -> categories.id SET NULL", "original_post_id -> posts.id SET NULL");
+	}
+
+	@Test
 	@DisplayName("원문과 카테고리를 삭제해도 수정안은 남고 새 글로 자동 발행되지 않는다")
 	void preservesDraftWhenReferencesDisappear() {
 		Post original = createPost();
 		var saved = save(editRequest(openEdit(original)));
+		var before = detail(saved);
+		assertThat(before.originalPostId()).isEqualTo(original.getId());
+		assertThat(before.categoryId()).isEqualTo(categoryId);
 
 		postService.delete(original.getId(), author.getId());
+		var afterPostDelete = detail(saved);
+		assertThat(afterPostDelete.originalPostId()).isNull();
+		assertThat(afterPostDelete.categoryId()).isEqualTo(categoryId);
 		categories.deleteById(categoryId);
 
 		var draft = detail(saved);
@@ -256,10 +392,18 @@ class DraftIntegrationTest {
 		assertSingleDraftAfterConcurrentSave(request);
 	}
 
-	@Test
-	@DisplayName("동시에 발행해도 공개 글 한 건만 생성되고 후속 요청은 초안을 찾을 수 없다")
-	void publishesOnce() throws Exception {
-		var saved = save(newRequest(categoryId));
+	@ParameterizedTest(name = "[{index}] 수정안={0}")
+	@ValueSource(booleans = {false, true})
+	@DisplayName("같은 초안을 동시에 발행하면 한 번만 반영되고 후속 요청은 초안을 찾을 수 없다")
+	void publishesOnce(boolean edit) throws Exception {
+		var request = firstRequest(edit);
+		var saved = save(request);
+		var bothRead = new CyclicBarrier(2);
+		doAnswer(call -> {
+			var target = call.callRealMethod();
+			bothRead.await(10, SECONDS);
+			return target;
+		}).when(helper).findPublishTarget(saved.draftId(), author.getId(), saved.version());
 
 		var results = concurrently(() -> {
 			try {
@@ -270,7 +414,14 @@ class DraftIntegrationTest {
 			}
 		});
 
-		assertThat(results).containsExactlyInAnyOrder(-1L, ownPostId());
+		Long postId = ownPostId();
+		assertThat(results).containsExactlyInAnyOrder(-1L, postId);
+		if (edit) {
+			assertThat(postId).isEqualTo(request.originalPostId());
+		}
+		var post = posts.findById(postId).orElseThrow();
+		assertThat(post.getContent()).isEqualTo(request.content());
+		assertThat(post.getVersion()).isEqualTo(edit ? 1L : 0L);
 		assertThat(ownDrafts()).isEmpty();
 	}
 
@@ -343,6 +494,10 @@ class DraftIntegrationTest {
 		return new DraftRequest.Create(UUID.randomUUID(), null, null, category, "제목", "본문");
 	}
 
+	private DraftRequest.Create firstRequest(boolean edit) {
+		return edit ? editRequest(openEdit(createPost())) : newRequest(categoryId);
+	}
+
 	private DraftRequest.Update updateRequest(DraftResponse.Saved saved) {
 		return new DraftRequest.Update(categoryId, "변경", "다시 저장", saved.version());
 	}
@@ -371,7 +526,7 @@ class DraftIntegrationTest {
 		assertFailure(action, DraftErrorCode.DRAFT_NOT_FOUND);
 	}
 
-	private void assertFailure(ThrowingCallable action, DraftErrorCode code) {
+	private void assertFailure(ThrowingCallable action, ErrorCode code) {
 		assertThatThrownBy(action).isInstanceOf(BusinessException.class)
 			.extracting("errorCode").isEqualTo(code);
 	}

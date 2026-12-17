@@ -41,11 +41,11 @@ public class PostResponse {
 	}
 
 	public record Detail(Long id, String title, String content, Author author, CategoryInfo category,
-		long commentCount, List<CommentInfo> comments, LocalDateTime createdAt, LocalDateTime updatedAt) {
+		long commentCount, List<CommentInfo> comments, LocalDateTime createdAt, LocalDateTime updatedAt, Long version) {
 		public static Detail from(Post post, List<CommentInfo> comments) {
 			CategoryInfo category = new CategoryInfo(post.getCategory().getId(), post.getCategory().getName());
 			return new Detail(post.getId(), post.getTitle(), post.getContent(), Author.from(post.getUser()),
-				category, comments.size(), comments, post.getCreatedAt(), post.getUpdatedAt());
+				category, comments.size(), comments, post.getCreatedAt(), post.getUpdatedAt(), post.getVersion());
 		}
 	}
 }

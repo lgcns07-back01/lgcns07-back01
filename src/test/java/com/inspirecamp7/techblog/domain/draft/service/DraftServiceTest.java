@@ -32,13 +32,14 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import com.inspirecamp7.techblog.domain.categories.entity.Category;
-import com.inspirecamp7.techblog.domain.categories.repository.CategoryRepository;
+import com.inspirecamp7.techblog.domain.categories.repository.PostCategoryRepository;
 import com.inspirecamp7.techblog.domain.draft.dto.DraftRequest;
 import com.inspirecamp7.techblog.domain.draft.entity.Draft;
 import com.inspirecamp7.techblog.domain.draft.exception.DraftErrorCode;
 import com.inspirecamp7.techblog.domain.draft.repository.DraftRepository;
 import com.inspirecamp7.techblog.domain.post.entity.Post;
 import com.inspirecamp7.techblog.domain.post.exception.PostErrorCode;
+import com.inspirecamp7.techblog.domain.post.repository.PostRepository;
 import com.inspirecamp7.techblog.domain.user.entitiy.User;
 import com.inspirecamp7.techblog.global.exception.BusinessException;
 import com.inspirecamp7.techblog.global.exception.CommonErrorCode;
@@ -52,14 +53,16 @@ class DraftServiceTest {
 	private static final Long DRAFT_ID = 42L;
 
 	@Mock DraftRepository drafts;
-	@Mock CategoryRepository categories;
+	@Mock DraftRepository.PublishTarget target;
+	@Mock PostCategoryRepository categories;
+	@Mock PostRepository posts;
 	@Mock DraftCreationHelper creation;
 	@Mock DraftPublishHelper publisher;
 	private DraftService service;
 
 	@BeforeEach
 	void setUp() {
-		service = new DraftService(drafts, creation, new DraftHelper(categories, drafts), publisher);
+		service = new DraftService(drafts, creation, new DraftHelper(categories, drafts, posts), publisher);
 	}
 
 	@Test
@@ -113,7 +116,7 @@ class DraftServiceTest {
 		Post original = draft.getOriginalPost();
 		LocalDateTime baseTime = draft.getBasePostUpdatedAt();
 		Category category = new Category("Java");
-		when(categories.findForPostById(3L)).thenReturn(Optional.of(category));
+		when(categories.findById(3L)).thenReturn(Optional.of(category));
 
 		var saved = service.update(DRAFT_ID, USER_ID, updateRequest(0L));
 
@@ -121,6 +124,7 @@ class DraftServiceTest {
 		assertThat(draft.isEdit()).isTrue();
 		assertThat(draft.getOriginalPost()).isSameAs(original);
 		assertThat(draft.getBasePostUpdatedAt()).isEqualTo(baseTime);
+		assertThat(draft.getBasePostVersion()).isEqualTo(3L);
 		assertThat(draft.getCategory()).isSameAs(category);
 		assertThat(draft.getTitle()).isEqualTo("변경");
 		assertThat(draft.getContent()).isEmpty();
@@ -168,15 +172,33 @@ class DraftServiceTest {
 	@Test
 	@DisplayName("발행할 본인 초안을 잠근 뒤 게시글 저장이 성공하면 해당 초안만 삭제한다")
 	void publishesLockedDraft() {
-		Draft draft = givenLockedDraft();
+		givenPublishTarget(3L, 15L);
+		Draft draft = givenLockedDraft(0L);
+		when(categories.findById(3L)).thenReturn(Optional.of(new Category("Java")));
+		when(posts.findForUpdateById(15L)).thenReturn(Optional.of(mock(Post.class)));
 		when(publisher.publish(draft, USER_ID)).thenReturn(91L);
 
 		assertThat(publish(0L)).isEqualTo(91L);
 
-		var order = inOrder(drafts, publisher);
+		var order = inOrder(drafts, categories, posts, publisher);
+		order.verify(drafts).findPublishTarget(DRAFT_ID, USER_ID);
+		order.verify(categories).findById(3L);
+		order.verify(posts).findForUpdateById(15L);
 		order.verify(drafts).findForUpdateByIdAndUserId(DRAFT_ID, USER_ID);
 		order.verify(publisher).publish(draft, USER_ID);
 		order.verify(drafts).delete(draft);
+	}
+
+	@Test
+	@DisplayName("원문을 잠글 때 글이 사라졌으면 수정을 거부한다")
+	void rejectsMissingOriginal() {
+		givenPublishTarget(null, 15L);
+
+		assertFailure(() -> publish(0L), DraftErrorCode.DRAFT_ORIGINAL_POST_DELETED);
+		verify(posts).findForUpdateById(15L);
+		verify(drafts, never()).findForUpdateByIdAndUserId(any(), any());
+		verify(drafts, never()).delete(any());
+		verifyNoInteractions(publisher);
 	}
 
 	@Test
@@ -189,15 +211,24 @@ class DraftServiceTest {
 	@Test
 	@DisplayName("발행 잠금 획득 후 버전이 다르면 게시글을 저장하거나 초안을 삭제하지 않는다")
 	void rejectsStalePublish() {
-		givenLockedDraft();
-		assertFailure(() -> publish(1L), DraftErrorCode.DRAFT_VERSION_CONFLICT);
-		verifyNoInteractions(publisher);
+		givenPublishTarget(null, null);
+		givenLockedDraft(1L);
+		assertFailure(() -> publish(0L), DraftErrorCode.DRAFT_VERSION_CONFLICT);
+		verify(drafts).findForUpdateByIdAndUserId(DRAFT_ID, USER_ID);
+		verifyNoInteractions(categories, posts, publisher);
 		verify(drafts, never()).delete(any());
 	}
 
-	private Draft givenLockedDraft() {
+	private void givenPublishTarget(Long categoryId, Long postId) {
+		when(target.getCategoryId()).thenReturn(categoryId);
+		when(target.getOriginalPostId()).thenReturn(postId);
+		when(target.getVersion()).thenReturn(0L);
+		when(drafts.findPublishTarget(DRAFT_ID, USER_ID)).thenReturn(Optional.of(target));
+	}
+
+	private Draft givenLockedDraft(Long version) {
 		Draft draft = mock(Draft.class);
-		when(draft.getVersion()).thenReturn(0L);
+		when(draft.getVersion()).thenReturn(version);
 		when(drafts.findForUpdateByIdAndUserId(DRAFT_ID, USER_ID)).thenReturn(Optional.of(draft));
 		return draft;
 	}
@@ -208,7 +239,7 @@ class DraftServiceTest {
 
 	private Draft givenEditDraft() {
 		Draft draft = Draft.createEdit(mock(User.class), mock(Post.class), LocalDateTime.of(2026, 12, 17, 9, 40),
-			null, "원제", "본문", UUID.randomUUID());
+			3L, null, "원제", "본문", UUID.randomUUID());
 		ReflectionTestUtils.setField(draft, "id", DRAFT_ID);
 		ReflectionTestUtils.setField(draft, "version", 0L);
 		givenDraft(draft);

@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.UUID;
 
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
@@ -65,6 +66,10 @@ public class Draft extends BaseEntity {
 	)
 	private LocalDateTime basePostUpdatedAt;
 
+	@ColumnDefault("0")
+	@Column(updatable = false)
+	private Long basePostVersion;
+
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "category_id")
 	@OnDelete(action = OnDeleteAction.SET_NULL)
@@ -92,8 +97,6 @@ public class Draft extends BaseEntity {
 	private Draft(
 		User user,
 		DraftKind kind,
-		Post originalPost,
-		LocalDateTime basePostUpdatedAt,
 		Category category,
 		String title,
 		String content,
@@ -101,8 +104,6 @@ public class Draft extends BaseEntity {
 	) {
 		this.user = Objects.requireNonNull(user);
 		this.kind = Objects.requireNonNull(kind);
-		this.originalPost = originalPost;
-		this.basePostUpdatedAt = basePostUpdatedAt;
 		this.requestId = Objects.requireNonNull(requestId);
 
 		update(category, title, content);
@@ -115,37 +116,24 @@ public class Draft extends BaseEntity {
 		String content,
 		UUID requestId
 	) {
-		return new Draft(
-			user,
-			DraftKind.NEW,
-			null,
-			null,
-			category,
-			title,
-			content,
-			requestId
-		);
+		return new Draft(user, DraftKind.NEW, category, title, content, requestId);
 	}
 
 	public static Draft createEdit(
 		User user,
 		Post originalPost,
 		LocalDateTime basePostUpdatedAt,
+		Long basePostVersion,
 		Category category,
 		String title,
 		String content,
 		UUID requestId
 	) {
-		return new Draft(
-			user,
-			DraftKind.EDIT,
-			Objects.requireNonNull(originalPost),
-			Objects.requireNonNull(basePostUpdatedAt),
-			category,
-			title,
-			content,
-			requestId
-		);
+		Draft draft = new Draft(user, DraftKind.EDIT, category, title, content, requestId);
+		draft.originalPost = Objects.requireNonNull(originalPost);
+		draft.basePostUpdatedAt = Objects.requireNonNull(basePostUpdatedAt);
+		draft.basePostVersion = Objects.requireNonNull(basePostVersion);
+		return draft;
 	}
 
 	public void update(

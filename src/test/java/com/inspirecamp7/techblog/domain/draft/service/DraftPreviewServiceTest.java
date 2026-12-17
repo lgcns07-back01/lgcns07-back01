@@ -55,6 +55,7 @@ class DraftPreviewServiceTest {
 		Post post = givenPost();
 		when(post.isAuthor(USER_ID)).thenReturn(true);
 		when(post.getUpdatedAt()).thenReturn(baseTime);
+		when(post.getVersion()).thenReturn(3L);
 		when(post.getTitle()).thenReturn("제목");
 		when(post.getContent()).thenReturn("원문");
 		when(previews.save(any(DraftEditPreview.class))).thenAnswer(call -> call.getArgument(0));
@@ -69,6 +70,7 @@ class DraftPreviewServiceTest {
 		var preview = captor.getValue();
 		assertThat(preview.getUserId()).isEqualTo(USER_ID);
 		assertThat(preview.getOriginalPostId()).isEqualTo(POST_ID);
+		assertThat(preview.getBasePostVersion()).isEqualTo(3L);
 		assertThat(preview.getExpiresAt()).isEqualTo(LocalDateTime.now(CLOCK).plusMinutes(30));
 		verify(posts).findForDraftById(POST_ID);
 	}

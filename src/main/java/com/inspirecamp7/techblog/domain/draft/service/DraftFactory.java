@@ -1,6 +1,5 @@
 package com.inspirecamp7.techblog.domain.draft.service;
 
-import java.time.LocalDateTime;
 import java.util.Optional;
 
 import org.springframework.stereotype.Component;
@@ -34,7 +33,8 @@ class DraftFactory {
 		}
 
 		Post original = previews.findOwnedPost(userId, request.originalPostId());
-		LocalDateTime baseTime = previews.consume(locked, request);
-		return Draft.createEdit(user, original, baseTime, category, request.title(), request.content(), request.requestId());
+		DraftEditPreview preview = previews.consume(locked, request);
+		return Draft.createEdit(user, original, preview.getBasePostUpdatedAt(), preview.getBasePostVersion(),
+			category, request.title(), request.content(), request.requestId());
 	}
 }

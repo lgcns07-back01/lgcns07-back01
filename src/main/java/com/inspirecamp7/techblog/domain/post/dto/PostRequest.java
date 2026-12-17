@@ -3,6 +3,7 @@ package com.inspirecamp7.techblog.domain.post.dto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
 public record PostRequest(
@@ -15,6 +16,12 @@ public record PostRequest(
 	String title,
 
 	@NotBlank(message = "본문을 입력해 주세요.")
-	String content
+	String content,
+
+	@PositiveOrZero
+	Long version
 ) {
+	public PostRequest(Long categoryId, String title, String content) {
+		this(categoryId, title, content, null);
+	}
 }

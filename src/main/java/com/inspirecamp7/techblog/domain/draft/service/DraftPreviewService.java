@@ -30,7 +30,8 @@ public class DraftPreviewService {
 	public DraftResponse.EditPreview openEdit(Long userId, Long postId) {
 		Post post = helper.findOwnedPost(userId, postId);
 		LocalDateTime expiresAt = LocalDateTime.now(clock).plus(LIFETIME);
-		DraftEditPreview preview = previews.save(new DraftEditPreview(userId, postId, post.getUpdatedAt(), expiresAt));
+		DraftEditPreview preview = previews.save(new DraftEditPreview(userId, postId, post.getUpdatedAt(),
+			post.getVersion(), expiresAt));
 		return new DraftResponse.EditPreview(preview.getRequestId(), postId, preview.getBasePostUpdatedAt(),
 			post.getTitle(), post.getContent());
 	}

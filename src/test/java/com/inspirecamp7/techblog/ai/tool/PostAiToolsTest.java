@@ -104,6 +104,6 @@ class PostAiToolsTest {
 
     private Detail post(Long id, Long authorId) {
         return new Detail(id, "제목" + id, "본문" + id, new Author(authorId, "user" + authorId),
-                null, 0, List.of(), null, null);
+                null, 0, List.of(), null, null, 0L);
     }
 }
