@@ -55,6 +55,7 @@ import com.inspirecamp7.techblog.domain.auth.controller.AuthController;
 import com.inspirecamp7.techblog.domain.auth.service.AuthService;
 import com.inspirecamp7.techblog.domain.user.controller.UserController;
 import com.inspirecamp7.techblog.domain.user.entitiy.User;
+import com.inspirecamp7.techblog.domain.user.entitiy.UserRole;
 import com.inspirecamp7.techblog.domain.user.exception.UserErrorCode;
 import com.inspirecamp7.techblog.domain.user.repository.UserRepository;
 import com.inspirecamp7.techblog.domain.user.service.UserService;
@@ -182,17 +183,34 @@ class SecurityIntegrationTest {
 		String response = mvc.perform(request)
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$").value(aMapWithSize(1)))
-			.andExpect(jsonPath("$.data").value(aMapWithSize(4)))
+			.andExpect(jsonPath("$.data").value(aMapWithSize(5)))
 			.andExpect(jsonPath("$.data.accessToken").isNotEmpty())
 			.andExpect(jsonPath("$.data.accessTokenType").value("Bearer"))
 			.andExpect(jsonPath("$.data.accessTokenExpirationTime").value(1800000))
 			.andExpect(jsonPath("$.data.email").value(EMAIL))
+            .andExpect(jsonPath("$.data.isAdmin").value(false))
 			.andReturn().getResponse().getContentAsString();
 		String token = JsonPath.read(response, "$.data.accessToken");
 		mvc.perform(get("/api/test/protected").header(AUTHORIZATION, "Bearer " + token))
 			.andExpect(status().isOk())
 			.andExpect(content().string(EMAIL));
 	}
+
+    @Test
+    void loginReturnsIsAdminTrueForAdmin() throws Exception {
+        User admin = User.builder().email(EMAIL).nickname("tester")
+                .password(passwordEncoder.encode("test-password")).build();
+        ReflectionTestUtils.setField(admin, "role", UserRole.ADMIN);
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(admin));
+
+        mvc.perform(post(LOGIN_PATH).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+					{"email":"tester@example.org","password":"test-password"}
+					"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.isAdmin").value(true));
+        verify(userRepository).findByEmail(EMAIL);
+    }
 
 	@ParameterizedTest
 	@ValueSource(booleans = {false, true})
@@ -259,18 +277,21 @@ class SecurityIntegrationTest {
 		assertError(mvc.perform(post("/api/auth/other")), AuthErrorCode.UNAUTHORIZED);
 	}
 
-	@Test
-	void meReturnsAuthenticatedUserProfile() throws Exception {
+	@ParameterizedTest
+	@CsvSource({"USER, false", "ADMIN, true"})
+	void meReturnsAuthenticatedUserProfile(UserRole role, boolean expectedAdmin) throws Exception {
 		User user = mockUser();
+		ReflectionTestUtils.setField(user, "role", role);
 		when(userRepository.findById(42L)).thenReturn(Optional.of(user));
 
 		mvc.perform(get(ME_PATH).header(AUTHORIZATION, bearer()))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$").value(aMapWithSize(1)))
-			.andExpect(jsonPath("$.data").value(aMapWithSize(3)))
+			.andExpect(jsonPath("$.data").value(aMapWithSize(4)))
 			.andExpect(jsonPath("$.data.id").value(42))
 			.andExpect(jsonPath("$.data.email").value(EMAIL))
-			.andExpect(jsonPath("$.data.nickname").value("tester"));
+			.andExpect(jsonPath("$.data.nickname").value("tester"))
+			.andExpect(jsonPath("$.data.isAdmin").value(expectedAdmin));
 	}
 
 	@Test

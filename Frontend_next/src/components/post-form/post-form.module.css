@@ -42,3 +42,5 @@
   .editor :global(.milkdown .ProseMirror) { padding: 22px 20px; }
   .selectWrap { max-width: none; }
 }
+.cancel:disabled { opacity: .45; cursor: not-allowed; }
+.actions { flex-wrap: wrap; }

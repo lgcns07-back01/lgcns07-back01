@@ -20,11 +20,11 @@ export function LatestPosts() {
   (async()=>{try {
    if(!base) throw new Error('Missing API URL');
    const token=user ? sessionStorage.getItem('accessToken') : null;
-   const res=await fetch(`${base.replace(/\/$/,'')}/api/posts?page=0&size=6&sort=createdAt,desc`,{signal:controller.signal,headers:token?{Authorization:`Bearer ${token}`}:{}});
+   const res=await fetch(`${base.replace(/\/$/,'')}/api/posts?page=0&size=12&sort=createdAt,desc`,{signal:controller.signal,headers:token?{Authorization:`Bearer ${token}`}:{}});
    if(!res.ok) throw new Error('Request failed');
    const result=await res.json();
    if(!Array.isArray(result?.data?.content)) throw new Error('Invalid response');
-   if(!controller.signal.aborted){setPosts(result.data.content.slice(0,6));setStatus('ready');}
+   if(!controller.signal.aborted){setPosts(result.data.content.slice(0,12));setStatus('ready');}
   }catch{if(!controller.signal.aborted)setStatus('error');}})();
   return ()=>controller.abort();
  },[retry,user,loadingUser]);

@@ -38,8 +38,9 @@ function PostList() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  // 검색 조건은 주소에서 읽어요: /posts?keyword=jpa&categoryId=2&page=2
-  // 그래서 헤더 검색으로 들어와도, 상세에서 뒤로 와도 조건이 그대로예요.
+  // 조건은 주소에서 읽어요: /posts?categoryId=2&page=2
+  // 그래서 상세에서 뒤로 와도, 새로고침해도 조건이 그대로예요.
+  // (검색은 헤더 검색이 맡아요. 주소에 keyword가 있으면 그 조건으로도 조회해요)
   // 주소의 page는 사람이 보는 번호(1부터), 백엔드 page는 0부터예요.
   const page = (readPositiveInt(searchParams.get("page")) ?? 1) - 1;
   const categoryId = readPositiveInt(searchParams.get("categoryId")); // null = 전체
@@ -106,13 +107,9 @@ function PostList() {
     router.push(queryString ? `${pathname}?${queryString}` : pathname);
   }
 
-  // 카테고리·검색어가 바뀌면 1페이지부터 다시 보여줘요
+  // 카테고리가 바뀌면 1페이지부터 다시 보여줘요
   function handleCategoryChange(nextCategoryId: number | null) {
     moveTo({ page: 0, categoryId: nextCategoryId, keyword });
-  }
-
-  function handleSearch(nextKeyword: string) {
-    moveTo({ page: 0, categoryId, keyword: nextKeyword });
   }
 
   function handlePageChange(nextPage: number) {
@@ -127,12 +124,10 @@ function PostList() {
 
       <PostFilter
         categoryId={categoryId}
-        keyword={keyword}
         onCategoryChange={handleCategoryChange}
-        onSearch={handleSearch}
       />
 
-      {/* 검색·카테고리 조건이 있으면: 결과 개수 + 조건 지우기 */}
+      {/* 카테고리(또는 주소의 검색어) 조건이 있으면: 결과 개수 + 조건 지우기 */}
       {filtering && !loading && !error && postPage && (
         <div className="mt-6 flex items-center gap-3 text-sm text-gray-600">
           <p>

@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.UUID;
 
+import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -102,6 +103,27 @@ class PostIntegrationTest {
 		assertThat(comments.existsById(commentId.longValue())).isFalse();
 		assertThat(categories.existsById(category.getId())).isTrue();
 		mvc.perform(get("/api/posts/{id}", id)).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void detailLoadsAuthorAndCategoryWithoutExtraQueries() throws Exception {
+		long id = create("상세 조회");
+		em.flush();
+		em.clear();
+		var stats = em.getEntityManagerFactory().unwrap(SessionFactory.class).getStatistics();
+		boolean enabled = stats.isStatisticsEnabled();
+		stats.setStatisticsEnabled(true);
+		try {
+			long before = stats.getPrepareStatementCount();
+			mvc.perform(get("/api/posts/{id}", id))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data.author.nickname").value(author.getNickname()))
+				.andExpect(jsonPath("$.data.category.name").value(category.getName()))
+				.andExpect(jsonPath("$.data.comments").isEmpty());
+			assertThat(stats.getPrepareStatementCount() - before).isEqualTo(2L);
+		} finally {
+			stats.setStatisticsEnabled(enabled);
+		}
 	}
 
 	@Test
