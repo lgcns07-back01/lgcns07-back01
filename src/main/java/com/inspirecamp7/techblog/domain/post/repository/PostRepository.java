@@ -55,6 +55,14 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 	Page<SummaryRow> search(@Param("categoryId") Long categoryId, @Param("userId") Long userId,
 		@Param("keyword") String keyword, Pageable pageable);
 
+	@Query("""
+		select p from Post p
+		join fetch p.user
+		join fetch p.category
+		where p.id = :postId
+		""")
+	Optional<Post> findDetailById(@Param("postId") Long postId);
+
 	@Query("select c from Comment c join fetch c.user where c.post.id = :postId order by c.createdAt, c.id")
 	List<Comment> findComments(@Param("postId") Long postId);
 
