@@ -32,7 +32,9 @@
 
 신규 스키마에서는 Hibernate가 `draft_edit_previews`와 만료 시각 인덱스를 만들고, `drafts.original_post_id`와 `drafts.category_id`의 외래 키에 `ON DELETE SET NULL`을 적용한다. 기존 스키마의 삭제 규칙은 `ddl-auto=update`만으로 바뀌지 않을 수 있다. [확인용 SQL](sql/draft-foreign-keys.sql)은 현재 규칙과 변경이 필요한 경우의 SQL을 출력한다. 적용 전후 두 행과 `SHOW CREATE TABLE drafts`의 유일 제약을 확인한다.
 
-이번 작업은 운영·테스트 코드 컴파일까지 확인했다. 테스트 실행, 기존 DB 변경 및 실제 MariaDB 동시성 검증은 남아 있다.
+2026-12-17 Maven Surefire 보고서에서 **Draft 단위 테스트 47건이 모두 통과**한 것을 확인했다. 실패·오류·건너뜀은 각각 0건이다. 매개변수별 실행을 포함해 생성과 중복 복구 17건, 미리보기 4건, 초안 관리 17건, 발행 조건 9건이다.
+
+`DraftIntegrationTest` 실행 결과는 아직 확인되지 않았다. MariaDB에서 동시 저장·발행, 롤백과 외래 키 삭제 동작을 검증하고 기존 DB의 외래 키 변경 필요 여부를 확인해야 한다.
 
 단위 테스트는 프로젝트 루트의 PowerShell에서 실행한다.
 
