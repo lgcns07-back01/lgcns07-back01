@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { askSpringQuestion, type ChatAnswer } from "@/lib/chat";
+import { useAuth } from "./auth-context";
 import styles from "./floating-chat.module.css";
 
 type Turn = { id: string; question: string; answer?: ChatAnswer; error?: string };
@@ -15,7 +16,8 @@ export function publishPostOwnership(postId: number, isOwner: boolean) {
 }
 export function FloatingChat() {
   const pathname = usePathname();
-  if (pathname === "/chat") return null;
+  const { user } = useAuth();
+  if (!user || pathname === "/chat") return null;
   return <Assistant key={pathname} pathname={pathname}/>;
 }
 function Assistant({pathname}:{pathname:string}) {

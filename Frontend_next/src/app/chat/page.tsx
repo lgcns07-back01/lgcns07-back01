@@ -5,11 +5,22 @@ import { useRouter } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { askSpringQuestion, type ChatAnswer, type ChatDraft } from "@/lib/chat";
+import { useAuth } from "@/components/auth-context";
 import styles from "./chat.module.css";
 
 type Turn = { id: string; question: string; answer?: ChatAnswer; error?: string };
 
 export default function ChatPage() {
+  const { user, loadingUser } = useAuth();
+  const router = useRouter();
+  useEffect(() => {
+    if (!loadingUser && !user) router.replace("/");
+  }, [loadingUser, user, router]);
+  if (!user) return null;
+  return <ChatContent key={user.id} />;
+}
+
+function ChatContent() {
   const router = useRouter();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [question, setQuestion] = useState("");

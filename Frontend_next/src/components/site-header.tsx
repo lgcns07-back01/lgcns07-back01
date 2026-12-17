@@ -7,7 +7,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { JetBrains_Mono, Noto_Sans_KR } from "next/font/google";
 import styles from "./site-header.module.css";
 import { LoginModal } from "./login-modal";
-import { getCurrentUser, type CurrentUser, type LoginResult } from "@/lib/signup";
+import { useAuth } from "./auth-context";
 
 const headerFont = Noto_Sans_KR({ subsets: ["latin"], weight: ["400", "500", "700"], display: "swap" });
 const logoFont = JetBrains_Mono({ subsets: ["latin"], weight: "400", display: "swap" });
@@ -15,21 +15,10 @@ const logoFont = JetBrains_Mono({ subsets: ["latin"], weight: "400", display: "s
 export function SiteHeader() {
   const router = useRouter();
   const pathname = usePathname();
-  const [user, setUser] = useState<CurrentUser | null>(null);
-  const [loadingUser, setLoadingUser] = useState(false);
+  const { user, loadingUser, onLogin, logout: clearAuth } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const [loginOpen, setLoginOpen] = useState(false);
-
-  useEffect(() => {
-    if (!sessionStorage.getItem("accessToken")) return;
-    const controller = new AbortController();
-    setLoadingUser(true);
-    getCurrentUser(controller.signal).then(setUser).catch(() => {
-      if (!controller.signal.aborted) setUser(null);
-    }).finally(() => { if (!controller.signal.aborted) setLoadingUser(false); });
-    return () => controller.abort();
-  }, []);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -47,18 +36,8 @@ export function SiteHeader() {
     };
   }, [menuOpen]);
 
-  function onLogin(result: LoginResult) {
-    setLoadingUser(true);
-    getCurrentUser().then((currentUser) => {
-      if (sessionStorage.getItem("accessToken") === result.accessToken) setUser(currentUser);
-    }).catch(() => {
-      if (!sessionStorage.getItem("accessToken")) setUser(null);
-    }).finally(() => setLoadingUser(false));
-  }
-
   function logout() {
-    sessionStorage.removeItem("accessToken");
-    setUser(null);
+    clearAuth();
     setMenuOpen(false);
     if (pathname === "/mypage/posts") router.replace("/posts");
   }
