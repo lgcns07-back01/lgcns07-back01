@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 
+import com.inspirecamp7.techblog.domain.user.entitiy.UserRole;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.CredentialsContainer;
 import org.springframework.security.core.GrantedAuthority;
@@ -21,6 +22,9 @@ public class CustomUserDetails implements UserDetails, CredentialsContainer {
 
 	private final String email;
 
+    @Getter
+    private final UserRole role;
+
 	private @Nullable String password;
 
 	private final List<GrantedAuthority> authorities;
@@ -28,6 +32,7 @@ public class CustomUserDetails implements UserDetails, CredentialsContainer {
 	public CustomUserDetails(User user) {
 		this.id = user.getId();
 		this.email = user.getEmail();
+        this.role = user.getRole();
 		this.password = user.getPassword();
 		this.authorities = List.of(
 			new SimpleGrantedAuthority("ROLE_" + user.getRole().name())

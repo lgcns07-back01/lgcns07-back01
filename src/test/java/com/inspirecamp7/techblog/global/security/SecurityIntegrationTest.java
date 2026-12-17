@@ -183,17 +183,34 @@ class SecurityIntegrationTest {
 		String response = mvc.perform(request)
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$").value(aMapWithSize(1)))
-			.andExpect(jsonPath("$.data").value(aMapWithSize(4)))
+			.andExpect(jsonPath("$.data").value(aMapWithSize(5)))
 			.andExpect(jsonPath("$.data.accessToken").isNotEmpty())
 			.andExpect(jsonPath("$.data.accessTokenType").value("Bearer"))
 			.andExpect(jsonPath("$.data.accessTokenExpirationTime").value(1800000))
 			.andExpect(jsonPath("$.data.email").value(EMAIL))
+            .andExpect(jsonPath("$.data.isAdmin").value(false))
 			.andReturn().getResponse().getContentAsString();
 		String token = JsonPath.read(response, "$.data.accessToken");
 		mvc.perform(get("/api/test/protected").header(AUTHORIZATION, "Bearer " + token))
 			.andExpect(status().isOk())
 			.andExpect(content().string(EMAIL));
 	}
+
+    @Test
+    void loginReturnsIsAdminTrueForAdmin() throws Exception {
+        User admin = User.builder().email(EMAIL).nickname("tester")
+                .password(passwordEncoder.encode("test-password")).build();
+        ReflectionTestUtils.setField(admin, "role", UserRole.ADMIN);
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(admin));
+
+        mvc.perform(post(LOGIN_PATH).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+					{"email":"tester@example.org","password":"test-password"}
+					"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.isAdmin").value(true));
+        verify(userRepository).findByEmail(EMAIL);
+    }
 
 	@ParameterizedTest
 	@ValueSource(booleans = {false, true})
