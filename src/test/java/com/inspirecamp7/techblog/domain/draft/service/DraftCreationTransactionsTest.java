@@ -31,7 +31,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import com.inspirecamp7.techblog.domain.categories.entity.Category;
-import com.inspirecamp7.techblog.domain.categories.repository.CategoryRepository;
+import com.inspirecamp7.techblog.domain.categories.repository.PostCategoryRepository;
 import com.inspirecamp7.techblog.domain.draft.dto.DraftRequest;
 import com.inspirecamp7.techblog.domain.draft.dto.DraftResponse;
 import com.inspirecamp7.techblog.domain.draft.entity.Draft;
@@ -63,7 +63,7 @@ class DraftCreationTransactionsTest {
 	@Mock DraftRepository drafts;
 	@Mock PostRepository posts;
 	@Mock UserRepository users;
-	@Mock CategoryRepository categories;
+	@Mock PostCategoryRepository categories;
 	@Mock User user;
 	@Mock DraftEditPreviewRepository previews;
 	private DraftCreationHelper creation;
@@ -71,7 +71,7 @@ class DraftCreationTransactionsTest {
 	@BeforeEach
 	void setUp() {
 		var previewHelper = new DraftPreviewHelper(posts, previews, CLOCK);
-		var factory = new DraftFactory(users, new DraftHelper(categories, drafts), previewHelper);
+		var factory = new DraftFactory(users, new DraftHelper(categories, drafts, posts), previewHelper);
 		var transactions = new DraftCreationTransactions(drafts, factory, previewHelper);
 		creation = new DraftCreationHelper(transactions);
 	}
@@ -94,6 +94,7 @@ class DraftCreationTransactionsTest {
 		assertThat(draft.getCategory()).isNull();
 		assertThat(draft.getOriginalPost()).isNull();
 		assertThat(draft.getBasePostUpdatedAt()).isNull();
+		assertThat(draft.getBasePostVersion()).isNull();
 		verifyNoInteractions(categories, posts, previews);
 	}
 
@@ -102,7 +103,7 @@ class DraftCreationTransactionsTest {
 	void usesSelectedCategory() {
 		Category category = new Category("Java");
 		givenUser();
-		when(categories.findForPostById(3L)).thenReturn(Optional.of(category));
+		when(categories.findById(3L)).thenReturn(Optional.of(category));
 		when(drafts.saveAndFlush(any(Draft.class))).thenAnswer(call -> call.getArgument(0));
 
 		creation.create(USER_ID, newRequest(3L));
@@ -143,6 +144,7 @@ class DraftCreationTransactionsTest {
 		assertThat(result.kind()).isEqualTo(DraftKind.EDIT);
 		assertThat(draft.getOriginalPost()).isSameAs(original);
 		assertThat(draft.getBasePostUpdatedAt()).isEqualTo(BASE_TIME);
+		assertThat(draft.getBasePostVersion()).isEqualTo(3L);
 		assertThat(original.getContent()).isEqualTo("원문");
 		verify(previews).delete(preview);
 	}
@@ -212,16 +214,25 @@ class DraftCreationTransactionsTest {
 	@ParameterizedTest(name = "[{index}] 제약조건 이름이 {0}인 경우")
 	@ValueSource(strings = {"uk_drafts_user_request", "drafts.uk_drafts_user_request"})
 	void returnsWinningDraftAfterConcurrentInsert(String constraint) {
-		Draft winner = savedDraft();
-		when(drafts.findByUserIdAndRequestId(USER_ID, requestId))
-			.thenReturn(Optional.empty()).thenReturn(Optional.of(winner));
-		givenUser();
-		when(drafts.saveAndFlush(any(Draft.class))).thenThrow(duplicateKey(constraint));
+		givenConcurrentInsert(constraint, savedDraft());
 
 		assertThat(creation.create(USER_ID, newRequest(null))).isEqualTo(saved);
 
 		verify(drafts, times(2)).findByUserIdAndRequestId(USER_ID, requestId);
 		verify(drafts).saveAndFlush(any());
+	}
+
+	@Test
+	@DisplayName("유일 제약 충돌 후 재조회하기 전에 초안이 변경되면 최신 버전을 반환하지 않는다")
+	void rejectsEditedWinnerAfterConcurrentInsert() {
+		Draft winner = mock(Draft.class);
+		when(winner.getVersion()).thenReturn(1L);
+		givenConcurrentInsert(Draft.USER_REQUEST_CONSTRAINT, winner);
+
+		assertThatThrownBy(() -> creation.create(USER_ID, newRequest(null)))
+			.isInstanceOf(BusinessException.class)
+			.extracting("errorCode").isEqualTo(DraftErrorCode.DRAFT_VERSION_CONFLICT);
+		verify(drafts, times(2)).findByUserIdAndRequestId(USER_ID, requestId);
 	}
 
 	@Test
@@ -240,6 +251,13 @@ class DraftCreationTransactionsTest {
 		when(users.findById(USER_ID)).thenReturn(Optional.of(user));
 	}
 
+	private void givenConcurrentInsert(String constraint, Draft winner) {
+		givenUser();
+		when(drafts.findByUserIdAndRequestId(USER_ID, requestId))
+			.thenReturn(Optional.empty()).thenReturn(Optional.of(winner));
+		when(drafts.saveAndFlush(any(Draft.class))).thenThrow(duplicateKey(constraint));
+	}
+
 	private Post givenOwnedPost() {
 		givenUser();
 		when(user.getId()).thenReturn(USER_ID);
@@ -249,7 +267,8 @@ class DraftCreationTransactionsTest {
 	}
 
 	private DraftEditPreview givenPreview(Long postId, LocalDateTime baseTime, int expiresInSeconds) {
-		var preview = new DraftEditPreview(USER_ID, postId, baseTime, LocalDateTime.now(CLOCK).plusSeconds(expiresInSeconds));
+		var preview = new DraftEditPreview(USER_ID, postId, baseTime, 3L,
+			LocalDateTime.now(CLOCK).plusSeconds(expiresInSeconds));
 		when(previews.findForUpdateByUserIdAndRequestId(USER_ID, requestId)).thenReturn(Optional.of(preview));
 		return preview;
 	}

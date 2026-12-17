@@ -19,6 +19,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 class DraftCreationTransactions {
 
+	private static final long INITIAL_VERSION = 0L;
+
 	private final DraftRepository drafts;
 	private final DraftFactory factory;
 	private final DraftPreviewHelper previews;
@@ -33,7 +35,11 @@ class DraftCreationTransactions {
 
 	@Transactional(readOnly = true)
 	public Optional<DraftResponse.Saved> findSavedDraft(Long userId, UUID requestId) {
-		return drafts.findByUserIdAndRequestId(userId, requestId).map(DraftResponse.Saved::from);
+		return drafts.findByUserIdAndRequestId(userId, requestId).map(draft -> {
+			// 최초 저장 응답으로 다른 세션이 수정한 버전을 발행할 수 없도록 한다.
+			DraftHelper.validateVersion(draft.getVersion(), INITIAL_VERSION);
+			return DraftResponse.Saved.from(draft);
+		});
 	}
 
 	private DraftResponse.Saved save(Draft draft) {

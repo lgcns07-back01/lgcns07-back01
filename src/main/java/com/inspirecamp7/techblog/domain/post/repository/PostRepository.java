@@ -70,5 +70,9 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 	@Query("delete from Comment c where c.post.id = :postId")
 	void deleteComments(@Param("postId") Long postId);
 
+	@Modifying
+	@Query("delete from Post p where p.id = :postId and p.version = :version")
+	int deleteByIdAndVersion(@Param("postId") Long postId, @Param("version") Long version);
+
 	boolean existsByCategoryId(Long categoryId);
 }
