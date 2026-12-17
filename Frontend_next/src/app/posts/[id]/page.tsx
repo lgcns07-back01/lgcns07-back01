@@ -9,7 +9,8 @@ import MarkdownViewer from "@/components/post/MarkdownViewer";
 import PostOwnerActions from "@/components/post/PostOwnerActions";
 import { formatDate } from "@/lib/format";
 import { getPost } from "@/lib/posts";
-import { getCurrentUser } from "@/lib/signup"; // JUNES 파일: import만 해요
+import { useAuth } from "@/components/auth-context"; // JUNES 파일: import만 해요
+import { publishPostOwnership } from "@/components/floating-chat"; // JUNES 파일: import만 해요
 import type { PostComment, PostDetail } from "@/types/post";
 
 export default function PostDetailPage() {
@@ -17,7 +18,12 @@ export default function PostDetailPage() {
   const [post, setPost] = useState<PostDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [currentUserId, setCurrentUserId] = useState<number | null>(null); // null = 로그인 안 함
+
+  // 로그인 정보는 헤더와 같은 곳(useAuth)에서 받아요.
+  // 그래서 이 화면에서 로그인·로그아웃해도 새로고침 없이 버튼이 바로 바뀌어요.
+  const { user } = useAuth();
+  const currentUserId = user?.id ?? null; // null = 로그인 안 함
+  const isOwner = post !== null && currentUserId === post.author.id;
 
   // 게시글 상세 가져오기
   useEffect(() => {
@@ -46,17 +52,15 @@ export default function PostDetailPage() {
     return () => controller.abort();
   }, [params.id]);
 
-  // 로그인했으면 내 정보(/api/user/me)를 한 번만 가져와요.
-  // 게시글 버튼과 댓글 버튼이 같이 써요 → 내 글·내 댓글인지 비교
+  // AI 챗봇에게 "지금 보는 글이 내 글인지" 알려줘요.
+  // 내 글이면 챗봇에 [게시글 수정] 버튼이 생겨요.
+  // 챗봇(FloatingChat)은 이 화면보다 늦게 준비될 수 있어서, setTimeout으로 한 박자 늦게 보내요.
+  const postId = post?.id ?? null;
   useEffect(() => {
-    if (!sessionStorage.getItem("accessToken")) return;
-
-    const controller = new AbortController();
-    getCurrentUser(controller.signal)
-      .then((user) => setCurrentUserId(user.id))
-      .catch(() => setCurrentUserId(null)); // 확인 못 하면 버튼을 숨겨요
-    return () => controller.abort();
-  }, []);
+    if (postId === null) return;
+    const timer = setTimeout(() => publishPostOwnership(postId, isOwner), 0);
+    return () => clearTimeout(timer);
+  }, [postId, isOwner]);
 
   // 댓글이 바뀌면 다시 조회하지 않고 화면의 목록만 고쳐요
   function handleCommentCreated(comment: PostComment) {
@@ -129,7 +133,7 @@ export default function PostDetailPage() {
           <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
             {post.category.name}
           </span>
-          {currentUserId === post.author.id && <PostOwnerActions postId={post.id} />}
+          {isOwner && <PostOwnerActions postId={post.id} />}
         </div>
 
         <h1 className="mt-3 text-3xl font-bold text-gray-900">
