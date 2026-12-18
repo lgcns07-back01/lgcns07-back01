@@ -1,5 +1,5 @@
 "use client";
-import { ArrowRight, CodeXml, MessageCircle } from "lucide-react";
+import { ArrowRight, CodeXml, MessageCircle, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "./auth-context";
@@ -28,5 +28,5 @@ export function LatestPosts() {
   return ()=>controller.abort();
  },[retry,user,loadingUser]);
  return <section className={styles.section} aria-labelledby="latest-title"><div className={styles.heading}><h2 id="latest-title">최신 게시글</h2><Link href="/posts">전체보기 <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" /></Link></div>
- {status==='loading'?<p role="status">게시글을 불러오는 중입니다.</p>:status==='error'?<p role="alert">게시글을 불러오지 못했습니다. <button onClick={()=>setRetry(n=>n+1)}>다시 시도</button></p>:posts.length===0?<p>등록된 게시글이 없습니다.</p>:<div className={styles.grid}>{posts.map(p=><Link key={p.id} href={`/posts/${p.id}`} className={styles.card}><div className={styles.thumbnail} style={thumbnailColors(p.category.name)} aria-hidden="true"><span className={styles.category}>{p.category.name}</span><span className={styles.coverTitle}>{p.title}</span><span className={styles.code}><CodeXml size={22} strokeWidth={1.75} aria-hidden="true" /></span></div><div className={styles.body}><h3>{p.title}</h3><span>{p.author.nickname}</span><div className={styles.meta}><time dateTime={p.createdAt}>{p.createdAt.slice(0,10).replaceAll('-','.')}</time><span className={styles.commentCount} aria-label={`댓글 ${p.commentCount}개` }><MessageCircle size={16} strokeWidth={1.75} aria-hidden="true" />{p.commentCount}</span></div></div></Link>)}</div>}</section>;
+ {status==='loading'?<p role="status">게시글을 불러오는 중입니다.</p>:status==='error'?<p role="alert">게시글을 불러오지 못했습니다. <button onClick={()=>setRetry(n=>n+1)}>다시 시도</button></p>:posts.length===0?<p>등록된 게시글이 없습니다.</p>:<div className={styles.grid}>{posts.map(p=><Link key={p.id} href={`/posts/${p.id}`} className={styles.card}><div className={styles.thumbnail} style={thumbnailColors(p.category.name)} aria-hidden="true"><span className={styles.category}>{p.category.name}</span><span className={styles.coverTitle}>{p.title}</span><span className={styles.code}><CodeXml size={22} strokeWidth={1.75} aria-hidden="true" /></span></div><div className={styles.body}><h3>{p.title}</h3><span className={styles.author}><UserRound size={14} strokeWidth={1.75} aria-hidden="true" />{p.author.nickname}</span><div className={styles.meta}><time dateTime={p.createdAt}>{p.createdAt.slice(0,10).replaceAll('-','.')}</time><span className={styles.commentCount} aria-label={`댓글 ${p.commentCount}개` }><MessageCircle size={16} strokeWidth={1.75} aria-hidden="true" />{p.commentCount}</span></div></div></Link>)}</div>}</section>;
 }
