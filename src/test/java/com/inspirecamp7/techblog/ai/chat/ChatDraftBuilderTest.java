@@ -3,6 +3,7 @@ package com.inspirecamp7.techblog.ai.chat;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -28,7 +29,8 @@ class ChatDraftBuilderTest {
     private final ChatToolRecord record = new ChatToolRecord();
 
     private void openMyPost(Long postId) {
-        record.openEdit(ME, postId, () -> new EditPreview(EDIT_ID, postId, BASE, "기존 제목", "기존 본문"));
+        record.openEdit(ME, postId, () -> new EditPreview(EDIT_ID, postId, 0L, BASE, 3L, "기존 제목", "기존 본문",
+                Instant.parse("2026-12-18T01:10:00Z")));
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.inspirecamp7.techblog.ai.tool;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.UUID;
@@ -24,8 +25,8 @@ class ChatToolRecordTest {
     private final ChatToolRecord record = new ChatToolRecord();
 
     private EditPreview preview(Long postId) {
-        return new EditPreview(UUID.randomUUID(), postId, LocalDateTime.of(2026, 12, 18, 9, 40, 0, 123456000),
-                "기존 제목", "기존 본문");
+        return new EditPreview(UUID.randomUUID(), postId, 0L, LocalDateTime.of(2026, 12, 18, 9, 40, 0, 123456000), 3L,
+                "기존 제목", "기존 본문", Instant.parse("2026-12-18T01:10:00Z"));
     }
 
     @Test
