@@ -394,6 +394,46 @@
       "bytes": 4763,
       "sha256": "2f97f8369f773a5a4ca83a7d4c48fe991a159b696844f890ac4d9f24ed4a9892",
       "upstream": "https://github.com/spring-projects/spring-data-jpa/blob/4.0.9/src/main/antora/modules/ROOT/pages/repositories/projections.adoc"
+    },
+    {
+      "tech": "spring-data-commons",
+      "version": "4.0.9",
+      "path": "spring-data-commons/repositories/projections-intro.adoc",
+      "bytes": 1303,
+      "sha256": "9d851b9ce89bc158cda79ac9c4f490a9baca2821c0d73bda259e4ff49d10ef5a",
+      "upstream": "https://github.com/spring-projects/spring-data-commons/blob/4.0.9/src/main/antora/modules/ROOT/pages/repositories/projections-intro.adoc"
+    },
+    {
+      "tech": "spring-data-commons",
+      "version": "4.0.9",
+      "path": "spring-data-commons/repositories/projections-interface.adoc",
+      "bytes": 6158,
+      "sha256": "43f491f4d8f7bfdb331af7e785df1162cfb1b3e41eaf22532d36980534f96c6d",
+      "upstream": "https://github.com/spring-projects/spring-data-commons/blob/4.0.9/src/main/antora/modules/ROOT/pages/repositories/projections-interface.adoc"
+    },
+    {
+      "tech": "spring-data-commons",
+      "version": "4.0.9",
+      "path": "spring-data-commons/repositories/projections-class.adoc",
+      "bytes": 3309,
+      "sha256": "25e7a1ea7c9eab482478fe778b4088d27c4ccde9362dd255d55b839c050c4086",
+      "upstream": "https://github.com/spring-projects/spring-data-commons/blob/4.0.9/src/main/antora/modules/ROOT/pages/repositories/projections-class.adoc"
+    },
+    {
+      "tech": "spring-data-commons",
+      "version": "4.0.9",
+      "path": "spring-data-commons/repositories/scrolling.adoc",
+      "bytes": 7186,
+      "sha256": "caf7a0a1a7d8126bde1d48b419228ea706fce051529e4b5dcec52ac2a515844f",
+      "upstream": "https://github.com/spring-projects/spring-data-commons/blob/4.0.9/src/main/antora/modules/ROOT/pages/repositories/scrolling.adoc"
+    },
+    {
+      "tech": "spring-security",
+      "version": "7.0.9",
+      "path": "spring-security/partials/servlet/architecture/request-cache-continue.adoc",
+      "bytes": 1121,
+      "sha256": "c8b2f1b6f9ce283bbda1b91aa0d653dce1be7b4c669c842090e5282029be27be",
+      "upstream": "https://github.com/spring-projects/spring-security/blob/7.0.9/docs/modules/ROOT/partials/servlet/architecture/request-cache-continue.adoc"
     }
   ]
 }

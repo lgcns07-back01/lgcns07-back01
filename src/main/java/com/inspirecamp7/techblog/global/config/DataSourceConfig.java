@@ -1,4 +1,4 @@
-package com.inspirecamp7.techblog.config;
+package com.inspirecamp7.techblog.global.config;
 
 import javax.sql.DataSource;
 

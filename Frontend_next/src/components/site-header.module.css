@@ -1,0 +1,65 @@
+.header { --header-green: #059669; --header-text: #111827; --header-muted: #4b5563; --header-border: #e5e7eb; width: 100%; background: #fff; border-bottom: 1px solid var(--header-border); color: var(--header-text); }
+.inner { width: min(1200px, calc(100% - 48px)); min-height: 80px; margin: 0 auto; padding: 16px 0; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.header a { text-decoration: none; }
+.header a:focus-visible, .header button:focus-visible { outline: 2px solid var(--header-green); outline-offset: 5px; }
+.logo { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.mark { padding: 6px 8px; border-radius: 8px; background: var(--header-green); color: #fff; font-size: 14px; line-height: 1.5; }
+.logoText { display: flex; flex-direction: column; font-weight: 500; line-height: 1.5; white-space: nowrap; }
+.brand { font-size: 20px; color: var(--header-text); }
+.tagline { font-size: 12px; color: var(--header-green); }
+.nav { display: flex; align-items: center; gap: 32px; font-size: 16px; line-height: 1.5; white-space: nowrap; }
+.nav a { color: var(--header-muted); }
+.nav a[aria-current="page"] { color: var(--header-text); }
+.nav a:hover { color: var(--header-green); }
+.actions { min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-left: auto; font-size: 14px; line-height: 1.5; white-space: nowrap; }
+.primary, .outline { display: inline-flex; justify-content: center; align-items: center; padding: 10px 20px; border: 1px solid transparent; border-radius: 8px; font-size: 14px; line-height: 1.5; }
+.primary { background: var(--header-green); color: #fff; }
+.primary:hover { background: #047857; }
+.outline { background: #fff; color: var(--header-text); border-color: var(--header-border); }
+.outline:hover { background: #f9fafb; }
+.outline:disabled { opacity: .6; cursor: wait; }
+.nickname { max-width: 140px; overflow: hidden; text-overflow: ellipsis; color: var(--header-muted); }
+.userMenu { position: relative; }
+.userTrigger { display: flex; align-items: center; gap: 7px; min-height: 42px; padding: 7px 10px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--header-text); cursor: pointer; }
+.userTrigger:hover, .userTrigger[aria-expanded="true"] { background: #f3f8f5; }
+.chevron { font-size: 18px; line-height: 1; }
+.dropdown { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; min-width: 150px; padding: 6px; border: 1px solid var(--header-border); border-radius: 10px; background: #fff; box-shadow: 0 8px 24px #0000001a; }
+.dropdown button, .dropdown a { display: block; width: 100%; padding: 10px 12px; border: 0; border-radius: 6px; background: transparent; color: var(--header-text); text-align: left; cursor: pointer; }
+.dropdown button:hover, .dropdown a:hover { background: #ecfdf5; color: var(--header-green); }
+.loadingUser { color: var(--header-muted); }
+.error { margin: 0 auto; padding: 0 24px 12px; max-width: 1072px; color: #b91c1c; font-size: 14px; }
+@media (max-width: 800px) {
+  .inner { flex-wrap: wrap; gap: 16px; width: calc(100% - 40px); padding: 14px 0; }
+  .nav { order: 3; width: 100%; justify-content: center; padding-top: 12px; border-top: 1px solid var(--header-border); }
+  .brand { font-size: 18px; }
+  .primary, .outline { padding: 9px 14px; }
+}
+@media (max-width: 480px) {
+  .inner { gap: 12px; }
+  .logo { gap: 8px; }
+  .brand { font-size: 16px; }
+  .actions { gap: 8px; }
+  .primary, .outline { padding: 8px 10px; font-size: 13px; }
+  .nickname { max-width: 90px; }
+}
+
+.writeButton { display: inline-flex; align-items: center; justify-content: center; padding: 5px 16px; border: 1px solid #444; border-radius: 9999px; background: #fff; color: #111827; font-size: 14px; line-height: 20px; transition: background-color .15s ease; }
+.writeButton:hover { background: #f3f4f6; }
+@media (max-width: 480px) { .writeButton { padding: 5px 12px; font-size: 13px; } }
+
+.dropdown button,.dropdown a{display:flex;align-items:center;gap:8px}.chevron{display:flex}
+
+@media(max-width:800px){.actions{min-width:0;flex-wrap:wrap}}
+@media(max-width:640px){.actions{width:100%;margin-left:0;justify-content:flex-end}.nav{order:4}}
+
+/* Administrator menu section */
+.menuDivider { height: 1px; margin: 4px 2px; background: var(--header-border); }
+.adminMenuLabel { padding: 5px 12px 2px; color: var(--header-muted); font-size: 11px; font-weight: 500; line-height: 1.4; }
+
+/* Reserve the same auth space before and after hydration. */
+.authSlot { display:flex; align-items:center; justify-content:flex-end; gap:12px; flex:0 0 296px; min-height:43px; }
+.authPlaceholder { display:flex; align-items:center; justify-content:flex-end; gap:12px; width:100%; }
+.authPlaceholder span { display:block; height:32px; width:96px; background:#f2f4f3; border-radius:8px; }
+.authPlaceholder span:last-child { width:150px; }
+@media (max-width:800px) { .authSlot { flex:0 0 256px; gap:8px; } .authPlaceholder span:last-child { width:120px; } }
+@media (max-width:480px) { .authSlot { flex:0 1 236px; } }

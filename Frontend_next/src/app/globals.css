@@ -1,0 +1,57 @@
+﻿@import "tailwindcss";
+:root { --background: #fff; --foreground: #17212b; --spring: #388d37; }
+@theme inline { --color-background: var(--background); --color-foreground: var(--foreground); --font-sans: Arial, "Malgun Gothic", sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--background); color: var(--foreground); font-family: Arial, "Malgun Gothic", sans-serif; -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+button:focus-visible { outline: 3px solid #388d37; outline-offset: 5px; }
+.home { width: min(1200px, calc(100% - 64px)); margin: 0 auto; padding: 76px 0 64px; }
+.hero { text-align: center; }
+.hero h1 { margin: 0; font-size: clamp(30px, 3.4vw, 52px); font-weight: 750; line-height: 1.35; letter-spacing: -2px; word-break: keep-all; }
+.hero h1 span { color: var(--spring); }
+.hero-description { margin: 16px 0 0; color: #5c6674; font-size: 23px; line-height: 1.65; letter-spacing: -.6px; word-break: keep-all; }
+.question-area { max-width: 1036px; margin: 48px auto 0; position: relative; }
+.question-form { display: flex; align-items: center; gap: 22px; min-height: 76px; padding: 12px 12px 12px 28px; border: 1.5px solid #bad8c2; border-radius: 18px; background: #fff; transition: border-color .15s, box-shadow .15s; }
+.question-form:focus-within { border-color: var(--spring); box-shadow: 0 0 0 4px #388d3715; }
+.question-sparkle { color: var(--spring); flex-shrink: 0; }
+.question-form input { width: 100%; min-width: 0; border: 0; background: transparent; color: var(--foreground); font-size: 21px; line-height: 1.5; outline: none; }
+.question-form input::placeholder { color: #687281; opacity: 1; }
+.send-button { display: grid; place-items: center; flex-shrink: 0; width: 64px; height: 48px; border: 0; border-radius: 11px; color: #fff; background: #409438; transition: background .15s; }
+.send-button:hover { background: #2e792d; }
+.question-notice { margin: 8px 0 0; position: absolute; top: 100%; left: 0; right: 0; color: #57705b; font-size: 14px; line-height: 1.5; }
+.answer-card { margin-top: 52px; padding: 28px 32px; border: 1px solid #dce9df; border-radius: 18px; background: #fcfdfc; text-align: left; }
+.answer-card h2 { margin: 0 0 16px; font-size: 22px; }
+.answer-card h3 { margin: 0 0 10px; font-size: 16px; }
+.answer-text, .answer-draft p { margin: 0; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
+.answer-sources, .answer-draft { margin-top: 24px; padding-top: 20px; border-top: 1px solid #e2e9e3; }
+.answer-sources ul { margin: 0; padding-left: 20px; line-height: 1.8; }
+.answer-draft strong { display: block; margin-bottom: 8px; }
+.send-button:disabled { opacity: .6; cursor: wait; }
+.posts { margin-top: 82px; }
+.section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+.section-heading h2 { margin: 0; font-size: 28px; font-weight: 750; letter-spacing: -1px; color: #101619; }
+.view-all { display: flex; align-items: center; gap: 9px; border: 0; padding: 4px 0; background: none; color: #687281; font-size: 18px; font-weight: 550; }
+.view-all:disabled { cursor: default; }
+.view-all span { font-size: 25px; }
+.empty-posts { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 265px; padding: 40px 24px; border: 1px solid #e9ede9; border-radius: 18px; text-align: center; background: #fcfdfc; }
+.empty-icon { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 18px; border-radius: 50%; color: #71976f; background: #edf5ec; }
+.empty-posts h3 { margin: 0; font-size: 19px; font-weight: 600; color: #536052; }
+.empty-posts p { margin: 10px 0 0; font-size: 15px; line-height: 1.7; color: #788176; word-break: keep-all; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+@media (max-width: 760px) {
+  .home { width: calc(100% - 40px); padding-top: 56px; }
+  .hero h1 { font-size: 36px; letter-spacing: -1.6px; }
+  .hero-description { margin-top: 20px; font-size: 17px; }
+  .question-area { margin-top: 32px; }
+  .question-form { min-height: 66px; padding: 10px 10px 10px 16px; gap: 12px; border-radius: 14px; }
+  .question-form input { font-size: 15px; }
+  .question-sparkle { width: 23px; }
+  .send-button { width: 46px; height: 44px; }
+  .answer-card { padding: 22px 18px; }
+  .posts { margin-top: 60px; }
+  .section-heading h2 { font-size: 23px; }
+  .view-all { font-size: 15px; }
+  .empty-posts { min-height: 240px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
