@@ -20,3 +20,8 @@
 
 .send { padding: 0; line-height: 0; flex-shrink: 0; }
 .send > svg { display: block; margin: 0; flex-shrink: 0; }
+
+.actions { align-items: center; gap: 8px; }
+.expandChat { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #65736b; cursor: pointer; flex-shrink: 0; }
+.expandChat:hover { background: #edf5ef; color: var(--spring, #388d37); }
+.expandChat:focus-visible { outline: 2px solid var(--spring, #388d37); outline-offset: 2px; }
