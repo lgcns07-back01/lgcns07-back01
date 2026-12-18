@@ -246,7 +246,7 @@ class CommentControllerTest {
     class Delete {
 
         @Test
-        @DisplayName("204 No Content - 학과를 삭제한다")
+        @DisplayName("204 No Content - 댓글을 삭제한다")
         void deleteComment() throws Exception {
             // void 메서드는 기본적으로 아무 일도 하지 않으므로 given 이 필요 없다
 
