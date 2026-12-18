@@ -103,38 +103,52 @@ public class ChatDraftBuilder {
      * @param record  이번 질문의 보관함
      */
     public Outcome build(Long userId, Long postId, String title, String content, ChatToolRecord record) {
+        return build(userId, postId, title, content, record, false);
+    }
+
+    /** @param newPost 새 글을 써 달라는 질문이면 true. AI 가 글 번호를 넣었어도 새 글로 만든다 */
+    public Outcome build(Long userId, Long postId, String title, String content, ChatToolRecord record,
+                         boolean newPost) {
         // 제목이나 본문이 없으면 초안이 아니다. 일반 답변이다
         if (isBlank(title) || isBlank(content)) {
             return Outcome.NONE;
         }
         // 이번 질문에서 수정을 거절했으면(남의 글, 없는 글) 새 글 초안으로 바꿔 쓴 것도 주지 않는다
         Optional<String> refusal = record.refusal();
-        if (refusal.isPresent()) {
+        if (refusal.isPresent() && !newPost) {
             return Outcome.refuse(refusal.get());
         }
-        // 읽은 글을 그대로 옮긴 것이면 고친 게 없다
-        if (record.isUnchangedCopy(title, content)) {
-            // 고쳐 달라고 수정용으로 연 글이면 왜 초안이 없는지 알려 준다. 읽기만 했으면 조용히 뺀다("1번 글 확인해 줘")
-            boolean editing = postId != null && record.findEdit(userId, postId).isPresent();
-            return editing ? Outcome.refuse(UNCHANGED) : Outcome.NONE;
+        Optional<EditPreview> preview = newPost ? Optional.empty() : record.findEdit(userId, postId);
+        if (preview.isPresent()) {
+            // 고쳐 달라고 했는데 그 글의 원문과 똑같으면 왜 초안이 없는지 알려 준다
+            if (ChatToolRecord.isUnchanged(preview.get(), title, content)) {
+                return Outcome.refuse(UNCHANGED);
+            }
+        } else if (record.isUnchangedCopy(title, content)) {
+            // 읽은 글을 그대로 옮긴 것이면 조용히 뺀다("1번 글 확인해 줘")
+            return Outcome.NONE;
         }
         // 제목이 게시글 제목 칸보다 길면 저장할 수 없다
         if (title.length() > TITLE_MAX) {
             return Outcome.refuse(TITLE_TOO_LONG);
         }
         // 새 글: 초안마다 새 번호. 원문이 없으니 원문 시각도 없다
-        if (postId == null) {
+        if (newPost || postId == null) {
+            // 수정용으로 글을 열고도 번호를 빼먹었으면 새 글로 만들지 않고 다시 묻는다
+            if (!newPost && record.hasEdit()) {
+                return Outcome.refuse(CHECK_TARGET);
+            }
             return new Outcome(new LinkedDraft(newRequestId.get(), null, null, title, content), DRAFT_GUIDE);
         }
         // 수정: 이번 질문에서 수정용으로 연 내 글일 때만 그 번호표를 붙인다
-        Optional<EditPreview> preview = record.findEdit(userId, postId);
         if (preview.isEmpty()) {
             return Outcome.refuse(CHECK_TARGET);
         }
         EditPreview opened = preview.get();
         // AI 가 답하는 사이 번호표가 만료됐으면 저장할 수 없다
         if (opened.expiresAt() != null && !clock.instant().isBefore(opened.expiresAt())) {
-            return Outcome.refuse(EXPIRED);
+            // 저장은 막지만 AI 가 쓴 글은 잃어버리지 않게 보여 준다
+            return Outcome.refuse(EXPIRED + "\n\n---\n\n**" + title + "**\n\n" + content);
         }
         LinkedDraft draft = new LinkedDraft(opened.requestId(), opened.originalPostId(),
                 opened.basePostUpdatedAt(), title, content);
