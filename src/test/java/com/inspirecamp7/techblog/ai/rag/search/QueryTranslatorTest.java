@@ -30,6 +30,18 @@ class QueryTranslatorTest {
     }
 
     @Test
+    void 이름에_들어간_Docs나_주소의_docs는_지우지_않는다() {
+        assertThat(QueryTranslator.withoutGenericWords("Spring REST Docs integration with MockMvc"))
+                .isEqualTo("Spring REST Docs integration with MockMvc");
+        assertThat(QueryTranslator.withoutGenericWords("How to use Spring REST Docs"))
+                .isEqualTo("How to use Spring REST Docs");
+        assertThat(QueryTranslator.withoutGenericWords("springdoc-openapi /v3/api-docs endpoint configuration"))
+                .isEqualTo("springdoc-openapi /v3/api-docs endpoint configuration");
+        assertThat(QueryTranslator.withoutGenericWords("Getting Started guide for Spring Boot"))
+                .isEqualTo("Getting Started guide for Spring Boot");
+    }
+
+    @Test
     void 지우고_남는_게_없으면_원래_검색어를_쓴다() {
         assertThat(QueryTranslator.withoutGenericWords("Spring documentation"))
                 .isEqualTo("Spring documentation");

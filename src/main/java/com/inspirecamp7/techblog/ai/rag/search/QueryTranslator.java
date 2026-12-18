@@ -30,8 +30,12 @@ public class QueryTranslator {
 
     // AI 가 검색어 끝에 "Spring documentation"처럼 어느 문서에나 맞는 말을 붙이면
     // 상관없는 문서까지 점수가 기준(0.4)을 넘어서, 문서에 없는 질문에도 문서가 딸려 온다. 이런 말은 지운다
-    private static final Pattern GENERIC_WORDS = Pattern.compile(
-            "(?i)\\b(in\\s+)?(the\\s+)?(official\\s+)?(spring\\s+)?(reference\\s+)?(documentation|docs|guide)\\b");
+    // documentation 은 앞의 꾸밈말(in the official Spring)까지 지운다
+    private static final Pattern DOCUMENTATION = Pattern.compile(
+            "(?i)(?<![\\w/-])(in\\s+)?(the\\s+)?((official|spring|reference)\\s+)*documentation(?![\\w/-])");
+    // docs, guide 는 기술 이름(Spring REST Docs)이나 주소(/v3/api-docs)에도 나와서, official · Spring · reference 바로 뒤일 때만 지운다
+    private static final Pattern QUALIFIED_DOCS = Pattern.compile(
+            "(?i)(?<![\\w/-])(in\\s+)?(the\\s+)?(official|spring|reference)(\\s+(official|spring|reference))*\\s+(docs|guide)(?![\\w/-])");
 
     private final ChatClient chatClient;
 
@@ -60,7 +64,8 @@ public class QueryTranslator {
 
     // 예 : "Kafka consumer creation Spring documentation" -> "Kafka consumer creation"
     static String withoutGenericWords(String query) {
-        String cleaned = GENERIC_WORDS.matcher(query).replaceAll(" ")
+        String cleaned = DOCUMENTATION.matcher(query).replaceAll(" ");
+        cleaned = QUALIFIED_DOCS.matcher(cleaned).replaceAll(" ")
                 .replaceAll("\\s+", " ")
                 .trim();
         // 지우고 나서 남은 게 없으면 원래 검색어를 쓴다
