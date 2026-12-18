@@ -1,5 +1,6 @@
 package com.inspirecamp7.techblog.ai.chat;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.UUID;
@@ -26,15 +27,36 @@ public class ChatDraftBuilder {
     public static final String CHECK_TARGET =
             "어느 글을 고칠지 확인하지 못해 초안을 만들지 않았습니다. 글 번호와 함께 다시 고쳐 달라고 말씀해 주세요.";
 
+    // 원문을 연 지 30분이 지나 번호표가 만료됐을 때
+    public static final String EXPIRED =
+            "원문을 연 지 30분이 지나 초안을 만들지 않았습니다. 다시 고쳐 달라고 말씀해 주세요.";
+
+    // 제목이 게시글 제목 칸(255자)보다 길 때
+    public static final String TITLE_TOO_LONG =
+            "제목이 255자를 넘어 초안을 만들지 않았습니다. 제목을 줄여 다시 요청해 주세요.";
+
+    // 고쳐 달라고 했는데 원문과 달라진 것이 없을 때
+    public static final String UNCHANGED =
+            "원문과 달라진 내용이 없어 초안을 만들지 않았습니다. 바꿀 내용을 구체적으로 말씀해 주세요.";
+
+    private static final int TITLE_MAX = 255;
+
     private final Supplier<UUID> newRequestId;
+    private final Clock clock;
 
     public ChatDraftBuilder() {
-        this(UUID::randomUUID);
+        this(UUID::randomUUID, Clock.systemUTC());
     }
 
     // 테스트에서 번호를 정해 넣을 때 쓴다
     ChatDraftBuilder(Supplier<UUID> newRequestId) {
+        this(newRequestId, Clock.systemUTC());
+    }
+
+    // 테스트에서 지금 시각을 정해 넣을 때 쓴다(만료 확인)
+    ChatDraftBuilder(Supplier<UUID> newRequestId, Clock clock) {
         this.newRequestId = newRequestId;
+        this.clock = clock;
     }
 
     /** 화면에 보낼 초안. 저장할 때 화면이 그대로 돌려보낸다 */
@@ -46,13 +68,27 @@ public class ChatDraftBuilder {
             String content
     ) {}
 
-    /** 초안(없을 수도 있음)과 답 끝에 붙일 안내(없을 수도 있음) */
-    public record Outcome(LinkedDraft draft, String notice) {
+    /**
+     * 초안(없을 수도 있음)과 안내(없을 수도 있음).
+     * replace 가 true 면 AI 의 답 대신 안내만 보여 준다. 초안을 뺐는데 "초안을 만들었습니다"가 남지 않게 하려는 것이다
+     */
+    public record Outcome(LinkedDraft draft, String notice, boolean replace) {
 
-        static final Outcome NONE = new Outcome(null, null);
+        static final Outcome NONE = new Outcome(null, null, false);
+
+        public Outcome(LinkedDraft draft, String notice) {
+            this(draft, notice, false);
+        }
+
+        static Outcome refuse(String notice) {
+            return new Outcome(null, notice, true);
+        }
 
         // 안내를 답 끝에 붙인다. 이미 같은 말이 있거나 임시저장을 안내했으면 다시 붙이지 않는다
         public String appendTo(String answer) {
+            if (replace && notice != null) {
+                return notice;
+            }
             if (notice == null || answer == null || answer.contains(notice)
                     || (notice.equals(DRAFT_GUIDE) && answer.contains("임시저장"))) {
                 return answer;
@@ -71,9 +107,20 @@ public class ChatDraftBuilder {
         if (isBlank(title) || isBlank(content)) {
             return Outcome.NONE;
         }
-        // 읽은 글을 그대로 옮긴 것이면 고친 게 없다. "1번 글 확인해 줘"에 초안 열기 버튼이 뜨지 않게 한다
+        // 이번 질문에서 수정을 거절했으면(남의 글, 없는 글) 새 글 초안으로 바꿔 쓴 것도 주지 않는다
+        Optional<String> refusal = record.refusal();
+        if (refusal.isPresent()) {
+            return Outcome.refuse(refusal.get());
+        }
+        // 읽은 글을 그대로 옮긴 것이면 고친 게 없다
         if (record.isUnchangedCopy(title, content)) {
-            return Outcome.NONE;
+            // 고쳐 달라고 수정용으로 연 글이면 왜 초안이 없는지 알려 준다. 읽기만 했으면 조용히 뺀다("1번 글 확인해 줘")
+            boolean editing = postId != null && record.findEdit(userId, postId).isPresent();
+            return editing ? Outcome.refuse(UNCHANGED) : Outcome.NONE;
+        }
+        // 제목이 게시글 제목 칸보다 길면 저장할 수 없다
+        if (title.length() > TITLE_MAX) {
+            return Outcome.refuse(TITLE_TOO_LONG);
         }
         // 새 글: 초안마다 새 번호. 원문이 없으니 원문 시각도 없다
         if (postId == null) {
@@ -82,9 +129,13 @@ public class ChatDraftBuilder {
         // 수정: 이번 질문에서 수정용으로 연 내 글일 때만 그 번호표를 붙인다
         Optional<EditPreview> preview = record.findEdit(userId, postId);
         if (preview.isEmpty()) {
-            return new Outcome(null, CHECK_TARGET);
+            return Outcome.refuse(CHECK_TARGET);
         }
         EditPreview opened = preview.get();
+        // AI 가 답하는 사이 번호표가 만료됐으면 저장할 수 없다
+        if (opened.expiresAt() != null && !clock.instant().isBefore(opened.expiresAt())) {
+            return Outcome.refuse(EXPIRED);
+        }
         LinkedDraft draft = new LinkedDraft(opened.requestId(), opened.originalPostId(),
                 opened.basePostUpdatedAt(), title, content);
         return new Outcome(draft, DRAFT_GUIDE);

@@ -14,6 +14,7 @@ import org.springframework.ai.chat.model.ToolContext;
 
 import com.inspirecamp7.techblog.domain.draft.dto.DraftResponse.EditPreview;
 import com.inspirecamp7.techblog.domain.draft.exception.DraftErrorCode;
+import com.inspirecamp7.techblog.domain.post.exception.PostErrorCode;
 import com.inspirecamp7.techblog.global.exception.BusinessException;
 
 // DB 와 OpenAI 없이 보관함만 확인한다
@@ -74,6 +75,31 @@ class ChatToolRecordTest {
         assertThat(record.findEdit(ME, 3L)).isEmpty();
         EditPreview retry = record.openEdit(ME, 3L, () -> preview(3L));
         assertThat(record.findEdit(ME, 3L)).contains(retry);
+    }
+
+    @Test
+    void 남의_글이라_거절되면_이유를_적고_오류는_그대로_던진다() {
+        assertThatThrownBy(() -> record.openEdit(ME, 3L, () -> {
+            throw new BusinessException(DraftErrorCode.DRAFT_INVALID_ORIGINAL_POST);
+        })).isInstanceOf(BusinessException.class);
+
+        assertThat(record.refusal()).contains(ChatToolRecord.NOT_MY_POST);
+    }
+
+    @Test
+    void 없는_글이라_거절되면_글_번호와_함께_적는다() {
+        assertThatThrownBy(() -> record.openEdit(ME, 99L, () -> {
+            throw new BusinessException(PostErrorCode.NOT_FOUND);
+        })).isInstanceOf(BusinessException.class);
+
+        assertThat(record.refusal()).hasValueSatisfying(reason -> assertThat(reason).contains("99번"));
+    }
+
+    @Test
+    void 거절이_없으면_빈_값이다() {
+        record.openEdit(ME, 1L, () -> preview(1L));
+
+        assertThat(record.refusal()).isEmpty();
     }
 
     @Test

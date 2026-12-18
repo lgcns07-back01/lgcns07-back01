@@ -8,6 +8,9 @@ import java.util.function.Supplier;
 import org.springframework.ai.chat.model.ToolContext;
 
 import com.inspirecamp7.techblog.domain.draft.dto.DraftResponse.EditPreview;
+import com.inspirecamp7.techblog.domain.draft.exception.DraftErrorCode;
+import com.inspirecamp7.techblog.domain.post.exception.PostErrorCode;
+import com.inspirecamp7.techblog.global.exception.BusinessException;
 
 /**
  * 질문 하나를 처리하는 동안만 쓰는 보관함.
@@ -21,6 +24,10 @@ public class ChatToolRecord {
 
     private final Map<String, EditPreview> editPreviews = new ConcurrentHashMap<>();
     private final Map<Long, ReadPost> readPosts = new ConcurrentHashMap<>();
+    // 이번 질문에서 수정을 거절한 글과 그 이유. 거절한 뒤 AI 가 새 글 초안으로 바꿔 쓰는 것을 막는 데 쓴다
+    private final Map<Long, String> refusals = new ConcurrentHashMap<>();
+
+    public static final String NOT_MY_POST = "본인이 작성한 게시글만 수정할 수 있습니다. 이 글은 수정 권한이 없어 초안을 만들지 않았습니다.";
 
     private record ReadPost(String title, String content) {
     }
@@ -41,7 +48,8 @@ public class ChatToolRecord {
     /**
      * 수정할 글의 번호표를 받는다.
      * 같은 질문에서 같은 글을 다시 열면 처음 받은 번호표를 그대로 돌려준다.
-     * 처음이면 opener 로 새로 받는다. opener 가 오류를 내면 아무것도 적지 않는다.
+     * 처음이면 opener 로 새로 받는다. opener 가 오류를 내면 번호표는 적지 않는다.
+     * 남의 글이거나 없는 글이라 거절되면 그 이유를 적어 두고, 오류는 그대로 다시 던진다.
      */
     public EditPreview openEdit(Long userId, Long postId, Supplier<EditPreview> opener) {
         String key = key(userId, postId);
@@ -49,9 +57,24 @@ public class ChatToolRecord {
         if (found != null) {
             return found;
         }
-        EditPreview opened = opener.get();
+        EditPreview opened;
+        try {
+            opened = opener.get();
+        } catch (BusinessException e) {
+            if (postId != null && e.getErrorCode() == DraftErrorCode.DRAFT_INVALID_ORIGINAL_POST) {
+                refusals.putIfAbsent(postId, NOT_MY_POST);
+            } else if (postId != null && e.getErrorCode() == PostErrorCode.NOT_FOUND) {
+                refusals.putIfAbsent(postId, postId + "번 게시글을 찾을 수 없어 초안을 만들지 않았습니다.");
+            }
+            throw e;
+        }
         EditPreview before = editPreviews.putIfAbsent(key, opened);
         return before != null ? before : opened;
+    }
+
+    // 이번 질문에서 수정을 거절한 적이 있으면 그 이유를 준다. 없으면 빈 값
+    public Optional<String> refusal() {
+        return refusals.values().stream().findFirst();
     }
 
     // 이번 질문에서 수정용으로 연 글이면 그 번호표를 준다. 안 열었으면 빈 값
