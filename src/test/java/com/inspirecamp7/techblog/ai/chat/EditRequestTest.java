@@ -89,4 +89,14 @@ class EditRequestTest {
         assertThat(request.target()).isNull();
         assertThat(request.newPost()).isTrue();
     }
+
+    @Test
+    void 글쓰기_화면_질문은_번호가_있어도_저장된_글을_열지_않고_말하지_않은_칸을_지킨다() {
+        EditRequest request = EditRequest.forEditor("3번 글처럼 본문만 더 짧게 고쳐 줘");
+
+        assertThat(request.target()).isNull();
+        assertThat(request.newPost()).isTrue();
+        assertThat(request.keepTitle()).isTrue();
+        assertThat(EditRequest.forEditor("더 쉽게 고쳐 줘").keepTitle()).isFalse();
+    }
 }

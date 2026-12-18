@@ -33,7 +33,10 @@ public class ChatController {
 
     @PostMapping("/chat")
     public ResponseEntity<ApiResponse<ChatResponseData>> chat(@Valid @RequestBody ChatRequest request) {
-        ChatResponseData data = chatService.chat(request.question().trim(), request.conversationId());
+        String question = request.question().trim();
+        ChatResponseData data = request.editor() == null
+                ? chatService.chat(question, request.conversationId())
+                : chatService.chat(question, request.conversationId(), request.editor());
         return ResponseEntity.ok(ApiResponse.of(data));
     }
 
