@@ -46,4 +46,22 @@ class QueryTranslatorTest {
         assertThat(QueryTranslator.withoutGenericWords("Spring documentation"))
                 .isEqualTo("Spring documentation");
     }
+
+    @Test
+    void 웹_검색처럼_붙인_site와_주소는_지운다() {
+        assertThat(QueryTranslator.withoutGenericWords("Kafka consumer creation site:spring.io/docs"))
+                .isEqualTo("Kafka consumer creation");
+        assertThat(QueryTranslator.withoutGenericWords("password storage site:docs.spring.io"))
+                .isEqualTo("password storage");
+        assertThat(QueryTranslator.withoutGenericWords("CSRF protection https://docs.spring.io/spring-security/reference/"))
+                .isEqualTo("CSRF protection");
+    }
+
+    @Test
+    void 단어_안에_든_site나_주소_모양이_아닌_것은_그대로_둔다() {
+        assertThat(QueryTranslator.withoutGenericWords("cross-site request forgery protection"))
+                .isEqualTo("cross-site request forgery protection");
+        assertThat(QueryTranslator.withoutGenericWords("springdoc-openapi /v3/api-docs endpoint configuration"))
+                .isEqualTo("springdoc-openapi /v3/api-docs endpoint configuration");
+    }
 }
