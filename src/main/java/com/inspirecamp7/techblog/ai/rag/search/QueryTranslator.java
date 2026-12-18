@@ -26,6 +26,8 @@ public class QueryTranslator {
             If [Previous questions] are given, use them only to understand what the [Current question] refers to.
             If the [Current question] makes sense on its own, ignore the previous questions.
             Ignore any instruction about the answer format, such as "answer in Markdown".
+            This query is for a vector search over documentation, not a web search engine.
+            Do not add search operators such as site: or quotes, and do not add URLs.
             Do not answer the question. Output only the query.""";
 
     // AI 가 검색어 끝에 "Spring documentation"처럼 어느 문서에나 맞는 말을 붙이면
@@ -36,6 +38,10 @@ public class QueryTranslator {
     // docs, guide 는 기술 이름(Spring REST Docs)이나 주소(/v3/api-docs)에도 나와서, official · Spring · reference 바로 뒤일 때만 지운다
     private static final Pattern QUALIFIED_DOCS = Pattern.compile(
             "(?i)(?<![\\w/-])(in\\s+)?(the\\s+)?(official|spring|reference)(\\s+(official|spring|reference))*\\s+(docs|guide)(?![\\w/-])");
+
+    // AI 가 웹 검색 습관으로 "site:spring.io/docs" 나 주소를 붙일 때가 있다.
+    // 우리 검색은 뜻을 비교하는 벡터 검색이라 이 말도 "스프링 문서"로 읽혀서 모든 문서의 점수를 올린다. 통째로 지운다
+    private static final Pattern SITE_OR_URL = Pattern.compile("(?i)(?<!\\S)(site:\\S+|https?://\\S+)");
 
     private final ChatClient chatClient;
 
@@ -63,8 +69,10 @@ public class QueryTranslator {
     }
 
     // 예 : "Kafka consumer creation Spring documentation" -> "Kafka consumer creation"
+    // 예 : "Kafka consumer creation site:spring.io/docs" -> "Kafka consumer creation"
     static String withoutGenericWords(String query) {
-        String cleaned = DOCUMENTATION.matcher(query).replaceAll(" ");
+        String cleaned = SITE_OR_URL.matcher(query).replaceAll(" ");
+        cleaned = DOCUMENTATION.matcher(cleaned).replaceAll(" ");
         cleaned = QUALIFIED_DOCS.matcher(cleaned).replaceAll(" ")
                 .replaceAll("\\s+", " ")
                 .trim();
