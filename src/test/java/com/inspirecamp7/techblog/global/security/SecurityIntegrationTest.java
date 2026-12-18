@@ -376,7 +376,7 @@ class SecurityIntegrationTest {
 			""")
 			.andExpect(jsonPath("$.errors").value(aMapWithSize(2)))
 			.andExpect(jsonPath("$.errors.email").value("올바른 이메일 형식이 아닙니다."))
-			.andExpect(jsonPath("$.errors.password").value("비밀번호는 8자 이상이어야 합니다."))
+                .andExpect(jsonPath("$.errors.password").value("비밀번호는 8자 이상 72자 이하여야 합니다."))
 			.andExpect(jsonPath("$.errors.nickname").doesNotExist())
 			.andExpect(result -> assertThat(result.getResponse().getContentAsString())
 				.doesNotContain("secret", "invalid-email"));

@@ -5,7 +5,8 @@ export type ChatDraft = { title: string; content: string; requestId: string } & 
   | { postId: number; basePostUpdatedAt: string; postVersion: number; categoryId: number; expiresAt: string }
 );
 export type ChatAnswer = { answer: string; sources: ChatSource[]; draft: ChatDraft | null; draftWarning?: string };
-export type ChatQuestion = { question: string; conversationId?: string };
+// editor: 글쓰기 화면의 제목과 본문. 질문과 따로 보내 질문 길이 제한(1,000자)에 포함되지 않습니다.
+export type ChatQuestion = { question: string; conversationId?: string; editor?: { title: string; content: string } };
 const INVALID_DRAFT_TEXT = "AI 초안의 제목 또는 본문이 올바르지 않습니다. 다시 생성해 주세요.";
 const EXPIRED_AI_DRAFT = "AI 편집 기록이 만료되었습니다. 다시 생성해 주세요.";
 export const INVALID_AI_DRAFT = "이 AI 초안은 최신 편집 정보가 없습니다. 다시 생성해 주세요.";

@@ -63,11 +63,24 @@ record EditRequest(Long target, Set<Long> numbers, boolean newPost, boolean foll
 
         // 이어서 고칠 때는 앞 초안에서 이미 바꾼 칸을 원문으로 되돌리면 안 된다
         boolean first = target != null && !followUp;
-        boolean title = TITLE.matcher(text).find();
-        boolean body = BODY.matcher(text).find();
-        boolean keepTitle = first && (TITLE_UNTOUCHED.matcher(text).find() || (body && !title));
-        boolean keepContent = first && !keepTitle && (BODY_UNTOUCHED.matcher(text).find() || (title && !body));
+        boolean keepTitle = first && keepsTitle(text);
+        boolean keepContent = first && !keepTitle && keepsContent(text);
         return new EditRequest(target, numbers, newPost, followUp, keepTitle, keepContent);
+    }
+
+    // 글쓰기 화면의 AI 도우미 질문. 화면에 있는 글만 고치고 저장된 글은 열지 않는다
+    static EditRequest forEditor(String question) {
+        String text = QUOTED.matcher(question).replaceAll(" ");
+        boolean keepTitle = keepsTitle(text);
+        return new EditRequest(null, Set.of(), true, false, keepTitle, !keepTitle && keepsContent(text));
+    }
+
+    private static boolean keepsTitle(String text) {
+        return TITLE_UNTOUCHED.matcher(text).find() || (BODY.matcher(text).find() && !TITLE.matcher(text).find());
+    }
+
+    private static boolean keepsContent(String text) {
+        return BODY_UNTOUCHED.matcher(text).find() || (TITLE.matcher(text).find() && !BODY.matcher(text).find());
     }
 
     // 질문에 글 번호가 있는데 AI 가 다른 글을 골랐으면 false
