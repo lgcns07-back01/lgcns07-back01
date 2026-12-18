@@ -1,5 +1,6 @@
 "use client";
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import {clearDraftTransfers} from "@/lib/chat";
 import { getCurrentUser, type CurrentUser, type LoginResult } from "@/lib/signup";
 
 type Auth = { user: CurrentUser | null; loadingUser: boolean; onLogin: (result: LoginResult) => void; logout: () => void };
@@ -28,11 +29,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
   function logout() {
     active.current?.abort();
+    clearDraftTransfers();
     for (const key of ["accessToken", "chat:firstQuestion", "aiDraft"]) sessionStorage.removeItem(key);
     setUser(null);
     setLoadingUser(false);
   }
-  return <AuthContext.Provider value={{ user, loadingUser, onLogin: result => load(result.accessToken), logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, loadingUser, onLogin: result => {clearDraftTransfers();setUser(null);load(result.accessToken);}, logout }}>{children}</AuthContext.Provider>;
 }
 const subscribeHydration = () => () => {};
 const clientSnapshot = () => true;

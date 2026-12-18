@@ -2,50 +2,62 @@
 
 import Link from "next/link";
 import { ArrowLeft, Check, ChevronDown } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent, type CSSProperties } from "react";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type CSSProperties } from "react";
 import type { Crepe } from "@milkdown/crepe";
 import { useAuth } from "@/components/auth-context";
-import { apiRequest, type ChatDraft } from "@/lib/chat";
 import { validatePostMarkdown } from "@/lib/post-markdown";
-import type { Category, PostIdResponse, PostRequest } from "@/types/post";
-import { getDraft, saveDraft, publishDraft } from "@/lib/drafts";
+import type { Category } from "@/types/post";
+import type { DraftInput } from "@/lib/drafts";
+import { positiveId } from "@/lib/edit-api";
+import { loadEditorSession, type EditorSession } from "./edit-session";
+import { useEditorPersistence } from "./useEditorPersistence";
 import AiWritingPanel from "./AiWritingPanel";
 import MarkdownEditor from "./MarkdownEditor";
 import styles from "./post-form.module.css";
 
-type Props = {
-  postId?: number | null;
-  initialValues?: PostRequest;
-  basePostUpdatedAt?: string | null;
-};
-
-export default function PostForm({ postId = null, initialValues, basePostUpdatedAt = null }: Props) {
+type Props = { postId?: number | null; routeDraftId?: number };
+export default function PostForm({ postId = null, routeDraftId }: Props) {
   const { user, loadingUser } = useAuth();
   const params = useSearchParams();
   const rawDraft = params.get("draftId");
-  const requestedDraft = rawDraft === null ? null : Number(rawDraft);
+  const requestedDraft = routeDraftId ?? (rawDraft === null ? null : Number(rawDraft));
+  const aiRequest = requestedDraft === null ? params.get("aiRequestId") : null;
   if (loadingUser) return <main className={styles.page}><p role="status">회원 정보를 확인하는 중입니다.</p></main>;
-  if (!user && !(process.env.NODE_ENV === "development" && postId === null)) return <main className={styles.page}><h1>게시글 작성</h1><p className={styles.signIn}>로그인 후 게시글을 작성할 수 있습니다.</p><Link className={styles.back} href="/">홈으로 이동</Link></main>;
-  if (rawDraft !== null && (!user || !Number.isSafeInteger(requestedDraft) || Number(requestedDraft) <= 0)) return <main className={styles.page}>임시저장 글을 불러올 수 없습니다.</main>;
-  return <PostFormContent requestedDraft={requestedDraft} key={`${user?.id ?? 0}:${postId}:${rawDraft}`} userId={user?.id ?? 0} postId={postId} initialValues={initialValues} basePostUpdatedAt={basePostUpdatedAt} />;
+  if (!user) return <main className={styles.page}><h1>게시글 작성</h1><p className={styles.signIn}>로그인 후 이용할 수 있습니다.</p><Link className={styles.back} href="/">홈으로 이동</Link></main>;
+  if (requestedDraft !== null && (!positiveId(requestedDraft) || (routeDraftId===undefined && !/^\d+$/.test(rawDraft ?? "")))) return <main className={styles.page}>임시저장 글을 불러올 수 없습니다.</main>;
+  return <EditorLoader key={`${user.id}:${postId}:${requestedDraft}:${aiRequest}`} userId={user.id} postId={postId} requestedDraft={requestedDraft} aiRequest={aiRequest} canonical={routeDraftId!==undefined}/>;
 }
-
-function PostFormContent({ userId, postId = null, initialValues, requestedDraft, basePostUpdatedAt = null }: Props & { userId: number; requestedDraft: number | null }) {
-  const router = useRouter();
-
-  const [title, setTitle] = useState(initialValues?.title ?? "");
-  const [categoryId, setCategoryId] = useState<number | "">(initialValues?.categoryId ?? "");
+function EditorLoader({userId,postId,requestedDraft,aiRequest,canonical}:{userId:number;postId:number|null;requestedDraft:number|null;aiRequest:string|null;canonical:boolean}) {
+  const [session,setSession] = useState<EditorSession|null>(null);
+  const [error,setError] = useState("");
+  const [retry,setRetry] = useState(0);
+  const load = useRef<Promise<EditorSession>|null>(null);
+  useEffect(()=>{
+    let current=true;
+    // Keep a single preview request through Strict Mode's effect replay.
+    const token=sessionStorage.getItem("accessToken");
+    load.current ??= loadEditorSession(userId,postId,requestedDraft,aiRequest,canonical);
+    load.current.then(value=>{
+      if(current && token===sessionStorage.getItem("accessToken")) {setSession(value);setError("");}
+    }).catch(e=>{if(current && token===sessionStorage.getItem("accessToken"))setError(e instanceof Error?e.message:"편집 정보를 불러오지 못했습니다.");});
+    return ()=>{current=false;};
+  },[userId,postId,requestedDraft,aiRequest,canonical,retry]);
+  if(error)return <main className={styles.page}><p role="alert">{error}</p><div className="mt-4 flex gap-3">{aiRequest===null&&<button className={styles.cancel} type="button" onClick={()=>{load.current=null;setError("");setRetry(n=>n+1);}}>다시 시도</button>}<Link href="/mypage/drafts">임시저장 목록</Link><Link href="/posts">게시글 목록</Link></div></main>;
+  if(!session)return <main className={styles.page}><p role="status">편집 정보를 불러오는 중입니다.</p></main>;
+  return <PostFormContent userId={userId} session={session}/>;
+}
+function PostFormContent({userId,session}:{userId:number;session:EditorSession}) {
+  const [title, setTitle] = useState(session.input.title);
+  const [categoryId, setCategoryId] = useState<number | "">(session.input.categoryId ?? "");
   const [editorRevision,setEditorRevision]=useState(0);
-  const [initialContent, setInitialContent] = useState(initialValues?.content ?? "");
-  const [content, setContent] = useState(initialValues?.content ?? "");
-  const [draftReady, setDraftReady] = useState(false);
-  const [draftApplied, setDraftApplied] = useState(false);
+  const [initialContent, setInitialContent] = useState(session.input.content);
+  const [content, setContent] = useState(session.input.content);
+  const [draftApplied, setDraftApplied] = useState(session.mode==="ai");
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoryStatus, setCategoryStatus] = useState<"loading" | "ready" | "error">("loading");
   const [retry, setRetry] = useState(0);
   const [editorReady, setEditorReady] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const editorRef = useRef<Crepe | null>(null);
   const workspaceRef = useRef<HTMLDivElement>(null);
@@ -73,55 +85,17 @@ function PostFormContent({ userId, postId = null, initialValues, requestedDraft,
     window.addEventListener("resize", measure);
     return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
   }, [editorReady, editorRevision, userId, content]);
-  const savingRef = useRef(false);
-  const draftRead = useRef(false);
-  const [draftId, setDraftId] = useState(requestedDraft);
-  const [version,setVersion] = useState<number | null>(null);
-  const requestId = useRef<string | null>(null);
-  const [draftError, setDraftError] = useState(false);
-  const [draftSaving, setDraftSaving] = useState(false);
-  const [savedPostId, setSavedPostId] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (requestedDraft !== null) {
-      const controller = new AbortController();
-      getDraft(requestedDraft, controller.signal).then(draft => {
-        if (controller.signal.aborted) return;
-        const error = validatePostMarkdown(draft.content);
-        if (error) throw new Error(error);
-        if (draft.originalPostId !== postId) throw new Error("임시저장 글의 원본이 일치하지 않습니다.");
-        setVersion(draft.version);
-        setTitle(draft.title ?? ""); setCategoryId(draft.categoryId ?? "");
-        setInitialContent(draft.content); setContent(draft.content); setDraftReady(true);
-      }).catch(error => { if (!controller.signal.aborted) { setDraftError(true); setNotice(error.message); } });
-      return () => controller.abort();
-    }
-    if (draftRead.current) return;
-    draftRead.current = true;
-    try {
-      const raw = sessionStorage.getItem("aiDraft");
-      if (raw) {
-        const draft = JSON.parse(raw) as ChatDraft;
-        if (draft.postId === postId && typeof draft.title === "string" && typeof draft.content === "string") {
-          const error = validatePostMarkdown(draft.content);
-          if (error) {
-            setNotice(error);
-          } else {
-            setTitle(draft.title);
-            setInitialContent(draft.content);
-            setContent(draft.content);
-            setDraftApplied(true);
-            sessionStorage.removeItem("aiDraft");
-          }
-        }
-      }
-    } catch {
-      setNotice("초안을 불러오지 못했습니다.");
-    } finally {
-      setDraftReady(true);
-    }
-  }, [postId, requestedDraft]);
-
+  const workflow = useEditorPersistence(session,setNotice);
+  const {draftId,kind,originalId:postId,busy,moving,savedPostId,blocked,pendingFirst,uncertain,comparison,expired}=workflow;
+  const saving = busy!==null || moving;
+  const orphan = kind==="EDIT" && (postId===null || blocked==="DRAFT_004");
+  const draftSaving = busy==="save" || busy==="copy";
+  const defaultCategory = useRef(session.kind==="NEW" && session.mode!=="draft");
+  const editorReadyRef=useRef(false);
+  const onEditorReady=useCallback((value:boolean)=>{editorReadyRef.current=value;setEditorReady(value);},[]);
+  const edited = useRef(workflow.markEdited);
+  edited.current=workflow.markEdited;
+  const changeContent=useCallback((value:string)=>{setContent(value);if(editorReadyRef.current)edited.current();},[]);
   useEffect(() => {
     const controller = new AbortController();
     const base = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.NEXT_PUBLIC_AUTH_API_URL;
@@ -159,67 +133,48 @@ function PostFormContent({ userId, postId = null, initialValues, requestedDraft,
   }, [userId, retry]);
 
   useEffect(() => {
-    if (!draftReady || categoryStatus !== "ready") return;
-    setCategoryId(prev => categories.some(item => item.id === prev) ? prev : (categories[0]?.id ?? ""));
-  }, [draftReady, categoryStatus, categories]);
+    if (categoryStatus!=="ready" || !defaultCategory.current) return;
+    defaultCategory.current=false;
+    setCategoryId(prev=>prev==="" ? (categories[0]?.id??"") : prev);
+  },[categoryStatus,categories]);
 
-  async function handleDraftSave() {
-    if (!userId || savingRef.current || !editorReady || savedPostId !== null) return;
-    const markdown = editorRef.current?.getMarkdown() ?? content;
-    if (!title.trim() && !markdown.trim()) { setNotice("제목 또는 본문을 입력해 주세요."); return; }
-    const error = validatePostMarkdown(markdown);
-    if (error) { setNotice(error); return; }
-    savingRef.current = true; setSaving(true); setDraftSaving(true); setNotice("");
-    try {
-      requestId.current ??= crypto.randomUUID();
-      const saved = await saveDraft(draftId, { title: title.trim(), content: markdown, categoryId: typeof categoryId === "number" ? categoryId : null }, version, requestId.current, postId, basePostUpdatedAt);
-      setDraftId(saved.draftId); setVersion(saved.version); setNotice("임시저장되었습니다.");
-    } catch (error) { setNotice(error instanceof Error ? error.message : "임시저장에 실패했습니다."); }
-    finally { savingRef.current = false; setSaving(false); setDraftSaving(false); }
+  function readInput():DraftInput {
+    const raw = editorRef.current?.getMarkdown() ?? content;
+    return {title,content:raw,categoryId:typeof categoryId==="number" && (categoryStatus!=="ready" || categories.some(c=>c.id===categoryId)) ? categoryId : null};
   }
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function validate(input:DraftInput,publish:boolean) {
+    if (input.title.length>255) return "제목은 255자 이하로 입력해 주세요.";
+    if (!input.title.trim() && !input.content.trim()) return "제목 또는 본문을 입력해 주세요.";
+    if (publish && !input.title.trim()) return "제목을 입력해 주세요.";
+    if (publish && input.categoryId===null) return "카테고리를 선택해 주세요.";
+    if (publish && !input.content.trim()) return "본문을 작성해 주세요.";
+    return validatePostMarkdown(input.content);
+  }
+  async function handleDraftSave(copy=false) {
+    if(saving || !editorReady || savedPostId!==null || uncertain) return;
+    const input=readInput();
+    const error=validate(input,false);
+    // The first uncertain request must be retried unchanged, even when current fields differ.
+    if(error && !pendingFirst){setNotice(error);return;}
+    await workflow.save(input,false,copy,error);
+  }
+  async function handleSubmit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    // 편집기 내부의 도구 버튼은 게시글 저장 버튼으로 처리하지 않습니다.
-    const submitter = (event.nativeEvent as SubmitEvent).submitter;
-    if (submitter && submitter.id !== "post-submit") return;
-    if (userId === 0 || savedPostId !== null) return; if (savingRef.current || !editorReady || categoryStatus !== "ready") return;
-    const markdown = editorRef.current?.getMarkdown() ?? content;
-    setContent(markdown);
-    setNotice("");
-    if (!title.trim()) { setNotice("제목을 입력해 주세요."); return; }
-    if (typeof categoryId !== "number" || !categories.some(c => c.id === categoryId)) { setNotice("카테고리를 선택해 주세요."); return; }
-    if (!markdown.trim()) { setNotice("본문을 작성해 주세요."); return; }
-    const validation = validatePostMarkdown(markdown);
-    if (validation) { setNotice(validation); return; }
-
-    const body: PostRequest = { categoryId, title: title.trim(), content: markdown };
-    savingRef.current = true;
-    setSaving(true);
-    try {
-      let result: PostIdResponse;
-      if (draftId !== null) {
-        requestId.current ??= crypto.randomUUID();
-        const saved = await saveDraft(draftId, body, version, requestId.current, postId, basePostUpdatedAt);
-        setVersion(saved.version);
-        const published = await publishDraft(draftId, saved.version);
-        result = {id: published.postId};
-      } else {
-        result = await apiRequest(postId === null ? "/posts" : `/posts/${postId}`, postId === null ? "POST" : "PUT", body) as PostIdResponse;
-      }
-      if (!Number.isSafeInteger(result?.id) || result.id <= 0) throw new Error("게시글 저장 결과를 확인하지 못했습니다.");
-      setSavedPostId(result.id);
-      router.push(`/posts/${result.id}`);
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "게시글을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
-    } finally {
-      savingRef.current = false;
-      setSaving(false);
-    }
+    const submitter=(event.nativeEvent as SubmitEvent).submitter;
+    if(submitter && submitter.id!=="post-submit")return;
+    if(saving || !editorReady || categoryStatus!=="ready" || orphan || pendingFirst || uncertain || blocked || (expired && session.mode==="ai" && draftId===null))return;
+    const input=readInput();const error=validate(input,true);
+    if(error){setNotice(error);return;}
+    await workflow.save(input,true);
   }
-
-  function readEditor(){return {title,content:editorRef.current?.getMarkdown() ?? content};}
-  function applyEditor(d:{title:string;content:string}){const error=validatePostMarkdown(d.content);if(error){throw new Error(error);}setTitle(d.title);setContent(d.content);setEditorReady(false);setInitialContent(d.content);setEditorRevision(v=>v+1);setDraftApplied(true);}
+  function readEditor(){return {title,content:editorRef.current?.getMarkdown()??content};}
+  function applyEditor(d:{title:string;content:string}){
+    const error=validatePostMarkdown(d.content);if(error)throw new Error(error);
+    if(d.title.length>255)throw new Error("제목은 255자 이하로 입력해 주세요.");
+    workflow.markEdited();setTitle(d.title);setContent(d.content);setEditorReady(false);setInitialContent(d.content);setEditorRevision(v=>v+1);setDraftApplied(true);
+  }
+  const disableSave = saving || !editorReady || savedPostId!==null || !!uncertain || (!!blocked && !["POST_004","DRAFT_003","DRAFT_004"].includes(blocked)) || (expired && draftId===null && !pendingFirst);
+  const disablePublish = saving || !editorReady || !!blocked || pendingFirst || !!uncertain || orphan || savedPostId!==null || categoryStatus!=="ready" || categories.length===0 || (expired && session.mode==="ai" && draftId===null);
   return (
     <main className={`${styles.page} ${userId>0?styles.aiPage:""}`}>
       <div ref={workspaceRef} className={userId>0?styles.aiWorkspace:undefined} style={assistantHeight === undefined ? undefined : ({ "--assistant-initial-height": `${assistantHeight}px` } as CSSProperties)}>
@@ -227,23 +182,22 @@ function PostFormContent({ userId, postId = null, initialValues, requestedDraft,
       <div className={styles.heading}>
         <Link className={styles.back} href="/posts"><ArrowLeft size={17} aria-hidden="true" /> 게시글 목록</Link>
         <div className={styles.headingRow}>
-          <h1>{postId === null ? "게시글 작성" : "게시글 수정"}</h1>
-          {!draftError && (
-            <div className={styles.actions}>
-            {<button type="button" className={styles.cancel} disabled={!userId || saving || !editorReady || savedPostId !== null} onClick={handleDraftSave}>{draftSaving ? "임시저장 중…" : "임시저장"}</button>}
+          <h1>{kind === "NEW" ? "게시글 작성" : "게시글 수정"}</h1>
+          <div className={styles.actions}>
+            {<button type="button" className={styles.cancel} disabled={disableSave} onClick={()=>void handleDraftSave()}>{draftSaving ? "임시저장 중…" : pendingFirst ? "저장 결과 확인" : "임시저장"}</button>}
             {savedPostId !== null && <Link className={styles.cancel} href={`/posts/${savedPostId}`}>등록한 글 보기</Link>}
-            <button className={styles.publish} id="post-submit" type="submit" form="post-form" disabled={userId === 0 || savedPostId !== null || saving || !editorReady || categoryStatus !== "ready" || categories.length === 0}>{saving ? "저장 중…" : postId === null ? "등록" : "수정 완료"}</button>
+            <button className={styles.publish} id="post-submit" type="submit" form="post-form" disabled={disablePublish}>{busy==="publish" ? "저장 중…" : kind==="NEW" ? "등록" : "수정 완료"}</button>
           </div>
-          )}
         </div>
       </div>
-      {draftError ? <p role="alert">{notice} <Link href="/mypage/drafts">임시저장 목록으로 이동</Link></p> : <form id="post-form" className={styles.form} onSubmit={handleSubmit} noValidate>
+      <form id="post-form" className={styles.form} onSubmit={handleSubmit} noValidate>
         <div className={styles.metadataRow}>
           <div className={styles.field}>
             <label htmlFor="post-category">카테고리</label>
             <div className={styles.selectWrap}>
-              <select id="post-category" name="categoryId" value={categoryId} onChange={e => setCategoryId(e.target.value ? Number(e.target.value) : "")} required disabled={saving || savedPostId !== null || categoryStatus !== "ready" || categories.length === 0}>
-                {(categoryStatus !== "ready" || categories.length === 0) && <option value="" disabled>{categoryStatus === "loading" ? "불러오는 중…" : "카테고리 없음"}</option>}
+              <select id="post-category" name="categoryId" value={categoryId} onChange={e => {setCategoryId(e.target.value ? Number(e.target.value) : "");workflow.markEdited();}} required disabled={saving || savedPostId !== null || categoryStatus !== "ready" || categories.length === 0}>
+                {<option value="">{categoryStatus === "loading" ? "불러오는 중…" : "카테고리 선택"}</option>}
+                {categoryStatus==="ready" && typeof categoryId==="number" && !categories.some(c=>c.id===categoryId) && <option value={categoryId} disabled>삭제된 카테고리 — 다시 선택해 주세요</option>}
                 {categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
               </select>
               <ChevronDown size={18} aria-hidden="true" />
@@ -254,20 +208,38 @@ function PostFormContent({ userId, postId = null, initialValues, requestedDraft,
 
           <div className={styles.field}>
             <label htmlFor="post-title">제목</label>
-            <input id="post-title" name="title" value={title} onChange={e => setTitle(e.target.value)} placeholder="제목을 입력해 주세요." disabled={saving || savedPostId !== null} required />
+            <input id="post-title" name="title" value={title} onChange={e => {setTitle(e.target.value);workflow.markEdited();}} maxLength={255} placeholder="제목을 입력해 주세요." disabled={saving || savedPostId !== null} required />
           </div>
         </div>
 
         <div className={styles.field}>
           <div className={styles.editorLabel}><span id="post-content-label">본문</span>{draftApplied && <span className={styles.draftStatus}><Check size={15} aria-hidden="true" /> AI 초안 적용됨</span>}</div>
-          {draftReady && <MarkdownEditor key={editorRevision} initialValue={initialContent} onChange={setContent} onReady={setEditorReady} editorRef={editorRef} disabled={saving || savedPostId !== null} />}
+          {<MarkdownEditor key={editorRevision} initialValue={initialContent} onChange={changeContent} onReady={onEditorReady} editorRef={editorRef} disabled={saving || savedPostId !== null} />}
           <p className={styles.hint}>이미지는 링크로 추가해 주세요.</p>
         </div>
 
         <p className={styles.notice} role="status">{notice}</p>
-      </form>}
+        {(orphan || expired || blocked || pendingFirst || uncertain) && <section className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-gray-800" role="status">
+          {orphan && <p>원문이 삭제되었습니다. 이 초안은 발행할 수 없습니다. 내용을 새 글로 복사할 수 있습니다.</p>}
+          {expired && draftId===null && <p>편집 기록이 만료되었습니다. 입력은 유지됩니다. 최신 원문과 비교해 주세요.</p>}
+          {pendingFirst && <p>같은 UUID와 최초 요청을 확인하기 전에는 등록하거나 발행할 수 없습니다.</p>}
+          {uncertain && <p>처리 결과가 확인되지 않았습니다. 중복 저장·발행을 방지하기 위해 결과를 먼저 확인해 주세요.</p>}
+          {blocked==="POST_004" || blocked==="DRAFT_003" ? <p>다른 곳에서 원문이 변경되었습니다. 최신 원문과 비교한 후 새 편집을 시작해 주세요.</p> : null}
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            {orphan && <button type="button" className={styles.cancel} disabled={disableSave} onClick={()=>void handleDraftSave(true)}>새 글로 복사</button>}
+            {(uncertain||blocked||expired)&&<button type="button" className={styles.cancel} disabled={saving} onClick={()=>void workflow.checkLatest()}>서버 상태 확인</button>}
+            {postId!==null && (blocked==="POST_004"||blocked==="DRAFT_003"||expired||blocked==="DRAFT_007") && <a href={`/posts/${postId}/edit`} target="_blank" rel="noopener noreferrer" className="underline">최신 원문 새 창에서 편집</a>}
+            <Link href="/mypage/drafts" target="_blank" className="underline">임시저장 목록</Link><Link href="/mypage/posts" target="_blank" className="underline">내 게시글</Link>
+          </div>
+          {(comparison?.draft||comparison?.post)&&<div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div><strong>현재 편집 내용</strong><p>{title}</p><pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap rounded bg-white p-2">{content}</pre></div>
+            <div><strong>서버 최신 내용</strong><p>{(comparison.draft??comparison.post)?.title}</p><pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap rounded bg-white p-2">{(comparison.draft??comparison.post)?.content}</pre></div>
+            {comparison.draft&&<button type="button" className={styles.cancel} disabled={saving} onClick={workflow.acceptLatestDraft}>현재 내용을 유지하고 최신 초안 버전 사용</button>}
+          </div>}
+        </section>}
+      </form>
       </div>
-      {userId>0&&<AiWritingPanel hidden={false} postId={postId} read={readEditor} apply={applyEditor} ready={editorReady&&!saving&&!draftError&&savedPostId===null}/>}
+      {userId>0&&<AiWritingPanel hidden={false} postId={postId} read={readEditor} apply={applyEditor} ready={editorReady&&!saving&&!pendingFirst&&!uncertain&&savedPostId===null}/>}
       </div>
     </main>
   );

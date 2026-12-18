@@ -4,7 +4,7 @@ import { ArrowUp } from "lucide-react";
 import { useRouter } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { askSpringQuestion, type ChatAnswer, type ChatDraft } from "@/lib/chat";
+import { askSpringQuestion, selectChatDraft, type ChatAnswer, type ChatDraft } from "@/lib/chat";
 import { useAuth } from "@/components/auth-context";
 import styles from "./chat.module.css";
 
@@ -17,10 +17,10 @@ export default function ChatPage() {
     if (!loadingUser && !user) router.replace("/");
   }, [loadingUser, user, router]);
   if (!user) return null;
-  return <ChatContent key={user.id} />;
+  return <ChatContent key={user.id} userId={user.id} />;
 }
 
-function ChatContent() {
+function ChatContent({userId}:{userId:number}) {
   const router = useRouter();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [question, setQuestion] = useState("");
@@ -56,7 +56,7 @@ function ChatContent() {
   useEffect(()=>{const el=scroll.current;if(el)el.scrollTop=el.scrollHeight;},[turns,busy]);
   function reset(){active.current?.abort();active.current=null;conversation.current=null;setTurns([]);setBusy(false);setQuestion("");setNotice("");setCopied("");input.current?.focus();}
   function submit(e:FormEvent){e.preventDefault();void send(question);}
-  function openDraft(draft:ChatDraft){sessionStorage.setItem("aiDraft",JSON.stringify(draft));router.push(draft.postId===null?"/posts/new":`/posts/${draft.postId}/edit`);}
+  function openDraft(draft:ChatDraft){try{if(sessionStorage.getItem("accessToken")!==ownerToken.current)throw new Error("로그인 상태가 변경되었습니다. 다시 질문해 주세요.");router.push(selectChatDraft(draft,userId));}catch(e){setNotice(e instanceof Error?e.message:"초안을 열지 못했습니다.");}}
   async function copy(id:string,value:string){try{await navigator.clipboard.writeText(value);setCopied(id);}catch{setNotice("복사하지 못했습니다.");}}
   return <main className={styles.chat}>
     <div className={styles.toolbar}><h1>AI 대화</h1><button type="button" onClick={reset}>＋ 새 대화</button></div>
@@ -68,7 +68,7 @@ function ChatContent() {
           <div className={styles.aiRow}><span className={styles.avatar} aria-hidden="true">✦</span><div className={styles.reply}>
             {turn.answer?<><div className={styles.markdown}><ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml>{turn.answer.answer}</ReactMarkdown></div>
               {!!turn.answer.sources.length&&<details className={styles.sources}><summary>참고 문서 ({turn.answer.sources.length})</summary><ul>{turn.answer.sources.map((s,i)=><li key={i}><strong>{s.tech} {s.version}</strong><br/>{s.source}</li>)}</ul></details>}
-              {turn.answer.draft&&<div className={styles.draft}><small>AI 생성 초안</small><h3>{turn.answer.draft.title}</h3><div className={styles.preview}>{turn.answer.draft.content}</div><button type="button" onClick={()=>openDraft(turn.answer!.draft!)}>{turn.answer.draft.postId===null?"글 작성 화면에서 열기":"글 수정 화면에서 열기"}</button></div>}
+              {turn.answer.draftWarning&&<p role="status">{turn.answer.draftWarning}</p>}{turn.answer.draft&&<div className={styles.draft}><small>AI 생성 초안</small><h3>{turn.answer.draft.title}</h3><div className={styles.preview}>{turn.answer.draft.content}</div><button type="button" onClick={()=>openDraft(turn.answer!.draft!)}>{turn.answer.draft.postId===null?"글 작성 화면에서 열기":"글 수정 화면에서 열기"}</button></div>}
               <button className={styles.copy} type="button" onClick={()=>void copy(turn.id,turn.answer!.answer)}>{copied===turn.id?"복사 완료":"답변 복사"}</button>
             </>:turn.error?<div role="alert" className={styles.error}>{turn.error}<button type="button" onClick={()=>{setQuestion(turn.question);input.current?.focus();}}>질문 다시 입력</button></div>:<div role="status" className={styles.loading}><i/><i/><i/><span>답변을 생성하고 있어요</span></div>}
           </div></div>

@@ -1,34 +1,64 @@
+import { badResponse, editRequest, positiveId, validBaseTime, validExpiry, validRequestId, validVersion } from "./edit-api";
+
 export type DraftInput = { title: string; content: string; categoryId: number | null };
-export type Draft = DraftInput & { draftId: number; kind: 'NEW' | 'EDIT'; originalPostId: number | null; basePostUpdatedAt: string | null; version: number; updatedAt: string };
-export type DraftPage = { content: Draft[]; totalElements: number; totalPages: number; page: number; size: number; first: boolean; last: boolean };
-export type DraftSaved = { draftId: number; version: number; updatedAt: string };
-export const DRAFTS_CHANGED = 'drafts:changed';
-async function request(path: string, method = 'GET', body?: object, signal?: AbortSignal) {
-  const base = process.env.NEXT_PUBLIC_API_BASE_URL || process.env.NEXT_PUBLIC_AUTH_API_URL;
-  const token = sessionStorage.getItem('accessToken');
-  if (!base || !token) throw new Error('API 주소 또는 로그인 정보를 확인해 주세요.');
-  const response = await fetch(`${base.replace(/\/$/, '')}/api/drafts${path}`, { method, signal, cache: 'no-store', headers: { Authorization: `Bearer ${token}`, ...(body ? {'Content-Type':'application/json'} : {}) }, ...(body ? {body: JSON.stringify(body)} : {}) });
-  const result = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(result?.message || `임시저장 요청 실패 (${response.status})`);
-  return result?.data;
+export type DraftKind = "NEW" | "EDIT";
+export type DraftSummary = Omit<DraftInput, "content"> & { draftId: number; kind: DraftKind; originalPostId: number | null; version: number; updatedAt: string };
+export type Draft = DraftSummary & { content: string; basePostUpdatedAt: string | null; createdAt: string };
+export type DraftPage = { content: DraftSummary[]; totalElements: number; totalPages: number; page: number; size: number; first: boolean; last: boolean };
+export type DraftSaved = { draftId: number; kind: DraftKind; version: number; updatedAt: string };
+export type DraftCreate = DraftInput & { requestId: string; originalPostId: number | null; basePostUpdatedAt: string | null };
+export type EditPreview = DraftInput & { categoryId: number; requestId: string; originalPostId: number; postVersion: number; basePostUpdatedAt: string; expiresAt: string };
+
+export const DRAFTS_CHANGED = "drafts:changed";
+const changed = () => window.dispatchEvent(new Event(DRAFTS_CHANGED));
+const kindValid = (kind: unknown): kind is DraftKind => kind === "NEW" || kind === "EDIT";
+function inputValid(d: DraftInput) {
+  return typeof d.title === "string" && typeof d.content === "string" && (d.categoryId === null || positiveId(d.categoryId));
+}
+export function sameDraftInput(a: DraftInput, b: DraftInput) {
+  return a.title === b.title && a.content === b.content && a.categoryId === b.categoryId;
+}
+export function draftUrl(id: number) { return `/drafts/${id}/edit`; }
+
+export async function startEdit(postId: number): Promise<EditPreview> {
+  const d = await editRequest<EditPreview>("/drafts/edit-previews", "POST", {postId});
+  if (!d || !inputValid(d) || d.originalPostId !== postId || !positiveId(d.categoryId) || !validVersion(d.postVersion) || !validRequestId(d.requestId) || !validBaseTime(d.basePostUpdatedAt) || !validExpiry(d.expiresAt)) throw badResponse();
+  return d;
+}
+export async function renewEdit(requestId: string, signal?: AbortSignal) {
+  const d = await editRequest<{requestId: string; expiresAt: string}>(`/drafts/edit-previews/${requestId}/renew`, "POST", undefined, signal);
+  if (d?.requestId !== requestId || !validExpiry(d.expiresAt)) throw badResponse();
+  return d;
 }
 export async function listDrafts(page = 0, signal?: AbortSignal): Promise<DraftPage> {
-  return request(`?page=${page}&size=10`, 'GET', undefined, signal);
+  const d = await editRequest<DraftPage>(`/drafts?page=${page}&size=10`, "GET", undefined, signal);
+  if (!Array.isArray(d?.content) || !validVersion(d.totalElements) || !validVersion(d.totalPages) || !d.content.every(v => positiveId(v.draftId) && validVersion(v.version) && kindValid(v.kind) && (v.originalPostId === null || positiveId(v.originalPostId)))) throw badResponse();
+  return d;
 }
 export async function getDraft(id: number, signal?: AbortSignal): Promise<Draft> {
-  return request(`/${id}`, 'GET', undefined, signal);
+  const d = await editRequest<Draft>(`/drafts/${id}`, "GET", undefined, signal);
+  if (!d || d.draftId !== id || !inputValid(d) || !kindValid(d.kind) || !validVersion(d.version) ||
+      (d.kind === "NEW" ? d.originalPostId !== null || d.basePostUpdatedAt !== null : (d.originalPostId !== null && (!positiveId(d.originalPostId) || !validBaseTime(d.basePostUpdatedAt))))) throw badResponse();
+  return d;
 }
-export async function saveDraft(id: number | null, body: DraftInput, version: number | null, requestId: string, originalPostId: number | null, basePostUpdatedAt: string | null): Promise<DraftSaved> {
-  const data = await request(id === null ? '' : `/${id}`, id === null ? 'POST' : 'PUT', id === null ? {...body, requestId, originalPostId, basePostUpdatedAt} : {...body, version});
-  window.dispatchEvent(new Event(DRAFTS_CHANGED));
-  return data;
+function checkSaved(d: DraftSaved, kind: DraftKind, id?: number) {
+  if (!d || !positiveId(d.draftId) || (id !== undefined && d.draftId !== id) || d.kind !== kind || !validVersion(d.version) || typeof d.updatedAt !== "string") throw badResponse();
+  return d;
+}
+export async function createDraft(body: DraftCreate, kind: DraftKind): Promise<DraftSaved> {
+  const d = checkSaved(await editRequest<DraftSaved>("/drafts", "POST", body), kind);
+  if (d.version !== 0) throw badResponse();
+  changed(); return d;
+}
+export async function updateDraft(id: number, body: DraftInput, version: number, kind: DraftKind): Promise<DraftSaved> {
+  const d = checkSaved(await editRequest<DraftSaved>(`/drafts/${id}`, "PUT", {...body, version}), kind, id);
+  changed(); return d;
 }
 export async function deleteDraft(id: number, version: number) {
-  await request(`/${id}?version=${version}`, 'DELETE');
-  window.dispatchEvent(new Event(DRAFTS_CHANGED));
+  await editRequest(`/drafts/${id}?version=${version}`, "DELETE"); changed();
 }
 export async function publishDraft(id: number, version: number): Promise<{postId: number}> {
-  const data = await request(`/${id}/publish`, 'POST', {version});
-  window.dispatchEvent(new Event(DRAFTS_CHANGED));
-  return data;
+  const d = await editRequest<{postId: number}>(`/drafts/${id}/publish`, "POST", {version});
+  if (!positiveId(d?.postId)) throw badResponse();
+  changed(); return d;
 }
