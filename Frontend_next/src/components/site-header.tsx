@@ -25,6 +25,13 @@ export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const [loginOpen, setLoginOpen] = useState(false);
+  useEffect(() => {
+    function requestLogin() {
+      if (!user && !loadingUser) setLoginOpen(true);
+    }
+    window.addEventListener("auth:request-login", requestLogin);
+    return () => window.removeEventListener("auth:request-login", requestLogin);
+  }, [user, loadingUser]);
   const [categoryOpen, setCategoryOpen] = useState(false);
   const [draftCount, setDraftCount] = useState<number | null>(null);
   useEffect(() => {

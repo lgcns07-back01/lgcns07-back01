@@ -145,3 +145,35 @@
 @media (min-width: 801px) {
   .aiPanel { height: min(var(--assistant-initial-height, 760px), calc(100dvh - 32px)); min-height: 0; box-sizing: border-box; }
 }
+
+/* Show draft-save confirmation beside the save action, not below the editor. */
+.saveNotice { color: #15803d; font-size: 13px; font-weight: 600; line-height: 1.5; }
+.saveNotice:empty { position: absolute; width: 0; height: 0; overflow: hidden; padding: 0; }
+.headingRow:has(.saveNotice:not(:empty)) { flex-wrap: wrap; }
+.headingRow > .actions:has(.saveNotice:not(:empty)) { flex-wrap: wrap; max-width: 100%; }
+
+/* Distinguish chat answers from explicit changes to the current editor. */
+.aiTurn { min-width: 0; }
+.aiReply p { margin: 0 0 8px; }
+.aiReply p:last-child { margin-bottom: 0; }
+.aiReply pre { overflow-x: auto; white-space: pre; border-radius: 6px; background: #f4f6f5; padding: 10px; font-size: 12px; }
+.aiReply :global(table) { display: block; overflow-x: auto; border-collapse: collapse; }
+.aiReply :global(td), .aiReply :global(th) { border: 1px solid #e0e5e2; padding: 4px 7px; }
+.aiSources { margin-top: 10px; border-top: 1px solid #e9eeeb; padding-top: 8px; color: #54635a; font-size: 12px; }
+.aiSources summary { cursor: pointer; font-weight: 600; color: #087e63; }
+.aiSources ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.aiSources li { display: grid; gap: 2px; overflow-wrap: anywhere; }
+.aiSources li span { color: #66746b; }
+.aiReply .aiApplied, .aiReply .aiStatus, .aiReply .aiError { margin-top: 9px; font-size: 12px; line-height: 1.5; }
+.aiApplied { display: flex; gap: 5px; align-items: center; color: #087e63; font-weight: 600; }
+.aiStatus { color: #66746b; }
+.aiError, .aiComposerNotice { color: #b45309; }
+.aiComposerNotice { font-size: 12px; padding: 0 12px 6px; margin: 0; }
+.aiDraftActions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.aiDraftActions button { border: 1px solid #dbe1e4; border-radius: 6px; padding: 5px 9px; font-size: 12px; }
+.aiDraftActions button:first-child { background: #087e63; color: white; border-color: #087e63; }
+.aiModes { display: flex; gap: 4px; padding: 8px 8px 0; border-top: 1px solid #e5e7eb; flex-shrink: 0; }
+.aiModes button { border-radius: 6px; padding: 4px 10px; font-size: 12px; color: #66746b; font-weight: 600; }
+.aiModes button[aria-pressed="true"] { color: #087e63; background: #e6f3ed; }
+.aiModes button:focus-visible { outline: 2px solid #087e63; outline-offset: 2px; }
+.aiModes + .aiComposer { border-top: none; }

@@ -1,5 +1,6 @@
+import { ApiError, badResponse, editRequest, positiveId } from "./edit-api";
 import type { PageResponse } from "@/types/api";
-import type { PostComment, PostDetail, PostSummary } from "@/types/post";
+import type { PostComment, PostDetail, PostSummary, PostRequest, PostUpdateRequest, PostIdResponse } from "@/types/post";
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
@@ -32,6 +33,7 @@ async function request(path: string, { method = "GET", body, auth = false, signa
   try {
     response = await fetch(`${API_URL}/api${path}`, {
       method,
+      cache: "no-store",
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
       signal,
@@ -52,7 +54,7 @@ async function request(path: string, { method = "GET", body, auth = false, signa
       ? Object.values(result.errors as Record<string, string>)[0]
       : undefined;
     // 팀 약속: 에러는 백엔드 기준 → 백엔드 message를 그대로 보여주기
-    throw new Error(fieldMessage ?? result?.message ?? "요청을 처리하지 못했어요.");
+    throw new ApiError(fieldMessage ?? result?.message ?? "요청을 처리하지 못했어요.", response.status, result?.code, result?.errors, result?.message);
   }
 
   return result?.data;
@@ -147,4 +149,16 @@ export function getListUrl() {
   const url = sessionStorage.getItem(LIST_URL_KEY);
   // 우리 목록 주소일 때만 써요 (이상한 값이면 기본 목록)
   return url && (url === "/posts" || url.startsWith("/posts?")) ? url : "/posts";
+}
+
+// 편집 시작 응답의 postVersion을 직접 수정의 version으로 보냅니다.
+export async function createPost(body: PostRequest): Promise<PostIdResponse> {
+  const data = await editRequest<PostIdResponse>("/posts", "POST", body);
+  if (!positiveId(data?.id)) throw badResponse();
+  return data;
+}
+export async function updatePost(postId: number, body: PostUpdateRequest): Promise<PostIdResponse> {
+  const data = await editRequest<PostIdResponse>(`/posts/${postId}`, "PUT", body);
+  if (data?.id !== postId) throw badResponse();
+  return data;
 }

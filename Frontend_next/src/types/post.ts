@@ -41,6 +41,7 @@ export type PostDetail = {
   category: Category;
   commentCount: number;
   comments: PostComment[];
+  version: number;
   createdAt: string;
   updatedAt: string;
 };
@@ -51,6 +52,8 @@ export type PostRequest = {
   title: string;
   content: string;
 };
+
+export type PostUpdateRequest = PostRequest & { version: number };
 
 // 게시글 작성·수정 후 받는 것 (응답 data)
 export type PostIdResponse = {

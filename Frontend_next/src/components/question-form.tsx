@@ -1,12 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import {useAuth} from "@/components/auth-context";
 import { useRouter } from "next/navigation";
-import { askSpringQuestion, type ChatAnswer } from "@/lib/chat";
+import { askSpringQuestion, selectChatDraft, type ChatAnswer } from "@/lib/chat";
 
 const maxQuestionLength = 1000;
 
 export function QuestionForm({ inputId = "spring-question" }: { inputId?: string }) {
+  const {user}=useAuth();
+  return <QuestionContent key={user?.id??0} inputId={inputId} userId={user?.id??0}/>;
+}
+function QuestionContent({inputId,userId}:{inputId:string;userId:number}) {
   const [question, setQuestion] = useState("");
   const [notice, setNotice] = useState("");
   const [messages, setMessages] = useState<{question: string; answer: ChatAnswer}[]>([]);
@@ -14,12 +19,16 @@ export function QuestionForm({ inputId = "spring-question" }: { inputId?: string
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const requestRef = useRef<AbortController | null>(null);
+  const ownerToken = useRef<string|null>(null);
 
   useEffect(() => () => requestRef.current?.abort(), []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (requestRef.current) return;
+    const token=sessionStorage.getItem("accessToken");
+    if (!userId||!token){setNotice("로그인 후 이용해 주세요.");return;}
+    if(ownerToken.current!==token){ownerToken.current=token;setMessages([]);conversation.current=null;}
     const value = question.trim();
     if (!value) { setNotice("질문을 입력해 주세요."); return; }
     if (value.length > maxQuestionLength) { setNotice(`질문은 ${maxQuestionLength}자 이하로 입력해 주세요.`); return; }
@@ -30,7 +39,7 @@ export function QuestionForm({ inputId = "spring-question" }: { inputId?: string
     conversation.current ??= crypto.randomUUID();
     try {
       const result = await askSpringQuestion({ question: value, conversationId: conversation.current }, controller.signal);
-      if (!controller.signal.aborted) { setMessages(previous => [...previous, {question: value, answer: result}]); setQuestion(""); }
+      if (!controller.signal.aborted && token===sessionStorage.getItem("accessToken")) { setMessages(previous => [...previous, {question: value, answer: result}]); setQuestion(""); }
     } catch (error) {
       if (!controller.signal.aborted) setNotice(error instanceof TypeError ? "서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요." : error instanceof Error ? error.message : "질문을 처리하지 못했어요. 다시 시도해 주세요.");
     } finally {
@@ -51,7 +60,7 @@ export function QuestionForm({ inputId = "spring-question" }: { inputId?: string
       <h2>AI 답변</h2><p className="text-sm text-gray-500">질문: {asked}</p>
       <p className="answer-text">{answer.answer}</p>
       {answer.sources?.length > 0 && <div className="answer-sources"><h3>출처</h3><ul>{answer.sources.map((item, index) => <li key={`${item.source}-${index}`}>{item.source} · {item.tech} {item.version}</li>)}</ul></div>}
-      {answer.draft && <div className="answer-draft"><h3>생성된 초안</h3><strong>{answer.draft.title}</strong><p className="whitespace-pre-wrap">{answer.draft.content}</p><button type="button" className="rounded bg-emerald-700 px-3 py-2 text-white" onClick={() => { const draft = answer.draft!; sessionStorage.setItem("aiDraft", JSON.stringify(draft)); router.push(draft.postId === null ? "/posts/new" : `/posts/${draft.postId}/edit`); }}>초안 적용</button></div>}
+      {answer.draftWarning&&<p role="status">{answer.draftWarning}</p>}{answer.draft && <div className="answer-draft"><h3>생성된 초안</h3><strong>{answer.draft.title}</strong><p className="whitespace-pre-wrap">{answer.draft.content}</p><button type="button" className="rounded bg-emerald-700 px-3 py-2 text-white" onClick={() => { try{if(ownerToken.current!==sessionStorage.getItem("accessToken"))throw new Error("로그인 상태가 변경되었습니다.");router.push(selectChatDraft(answer.draft,userId));}catch(e){setNotice(e instanceof Error?e.message:"초안을 열지 못했습니다.");} }}>초안 적용</button></div>}
     </section>)}
   </div>;
 }
