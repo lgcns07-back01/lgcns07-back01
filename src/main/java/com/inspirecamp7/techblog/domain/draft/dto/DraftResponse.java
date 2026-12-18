@@ -1,5 +1,6 @@
 package com.inspirecamp7.techblog.domain.draft.dto;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -15,10 +16,16 @@ public class DraftResponse {
 	public record EditPreview(
 		UUID requestId,
 		Long originalPostId,
+		Long postVersion,
 		LocalDateTime basePostUpdatedAt,
+		Long categoryId,
 		String title,
-		String content
+		String content,
+		Instant expiresAt
 	) {
+	}
+
+	public record RenewedPreview(UUID requestId, Instant expiresAt) {
 	}
 
 	public record Saved(

@@ -2,12 +2,11 @@ package com.inspirecamp7.techblog.domain.draft.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDateTime;
-import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.AfterAll;
@@ -27,7 +26,6 @@ import com.inspirecamp7.techblog.domain.draft.exception.DraftErrorCode;
 import com.inspirecamp7.techblog.domain.post.dto.PostRequest;
 import com.inspirecamp7.techblog.domain.post.dto.PostResponse;
 import com.inspirecamp7.techblog.domain.post.entity.Post;
-import com.inspirecamp7.techblog.domain.post.repository.PostRepository;
 import com.inspirecamp7.techblog.domain.post.service.PostService;
 import com.inspirecamp7.techblog.domain.user.entitiy.User;
 import com.inspirecamp7.techblog.global.exception.BusinessException;
@@ -45,14 +43,14 @@ class DraftPublishHelperTest {
 	private static final PostRequest REQUEST = new PostRequest(3L, "제목", "본문");
 	private static final ValidatorFactory FACTORY = Validation.buildDefaultValidatorFactory();
 
-	@Mock PostRepository posts;
 	@Mock PostService postService;
 	@Mock User author;
+	@Mock Post original;
 	private DraftPublishHelper publisher;
 
 	@BeforeEach
 	void setUp() {
-		publisher = new DraftPublishHelper(posts, postService, FACTORY.getValidator());
+		publisher = new DraftPublishHelper(postService, FACTORY.getValidator());
 	}
 
 	@AfterAll
@@ -67,7 +65,8 @@ class DraftPublishHelperTest {
 		when(postService.create(USER_ID, REQUEST)).thenReturn(new PostResponse.Id(91L));
 
 		assertThat(publisher.publish(draft, USER_ID)).isEqualTo(91L);
-		verifyNoInteractions(posts);
+		verifyNoInteractions(original);
+		verifyNoMoreInteractions(postService);
 	}
 
 	@ParameterizedTest(name = "[{index}] 카테고리={0}, 제목={1}, 본문={2}")
@@ -82,7 +81,9 @@ class DraftPublishHelperTest {
 	@DisplayName("잠근 원문과 기준 시각이 같으면 원래 글 번호로 수정한다")
 	void appliesEditToSamePost() {
 		givenOwnedOriginal(BASE_TIME);
-		when(postService.update(POST_ID, USER_ID, REQUEST)).thenReturn(new PostResponse.Id(POST_ID));
+		when(original.getId()).thenReturn(POST_ID);
+		when(postService.update(POST_ID, USER_ID, new PostRequest(3L, "제목", "본문", 3L)))
+			.thenReturn(new PostResponse.Id(POST_ID));
 
 		assertThat(publisher.publish(editDraft(), USER_ID)).isEqualTo(POST_ID);
 	}
@@ -97,14 +98,7 @@ class DraftPublishHelperTest {
 	@Test
 	@DisplayName("잠근 원문이 타인의 글이면 수정을 거부한다")
 	void rejectsForeignOriginal() {
-		givenLockedOriginal();
 		assertRejected(editDraft(), DraftErrorCode.DRAFT_INVALID_ORIGINAL_POST);
-	}
-
-	@Test
-	@DisplayName("원문을 잠글 때 글이 사라졌으면 수정을 거부한다")
-	void rejectsMissingOriginal() {
-		assertRejected(editDraft(), DraftErrorCode.DRAFT_ORIGINAL_POST_DELETED);
 	}
 
 	@Test
@@ -113,7 +107,7 @@ class DraftPublishHelperTest {
 		Draft draft = editDraft();
 		ReflectionTestUtils.setField(draft, "originalPost", null);
 		assertRejected(draft, DraftErrorCode.DRAFT_ORIGINAL_POST_DELETED);
-		verifyNoInteractions(posts);
+		verifyNoInteractions(original);
 	}
 
 	private Category category() {
@@ -123,21 +117,13 @@ class DraftPublishHelperTest {
 	}
 
 	private Draft editDraft() {
-		Post original = new Post(author, category(), "원제", "원문");
-		ReflectionTestUtils.setField(original, "id", POST_ID);
-		return Draft.createEdit(author, original, BASE_TIME, category(), "제목", "본문", UUID.randomUUID());
-	}
-
-	private Post givenLockedOriginal() {
-		Post post = mock(Post.class);
-		when(posts.findForUpdateById(POST_ID)).thenReturn(Optional.of(post));
-		return post;
+		return Draft.createEdit(author, original, BASE_TIME, 3L, category(), "제목", "본문", UUID.randomUUID());
 	}
 
 	private void givenOwnedOriginal(LocalDateTime updatedAt) {
-		Post post = givenLockedOriginal();
-		when(post.isAuthor(USER_ID)).thenReturn(true);
-		when(post.getUpdatedAt()).thenReturn(updatedAt);
+		when(original.isAuthor(USER_ID)).thenReturn(true);
+		when(original.getVersion()).thenReturn(3L);
+		when(original.getUpdatedAt()).thenReturn(updatedAt);
 	}
 
 	private void assertRejected(Draft draft, DraftErrorCode code) {

@@ -18,10 +18,6 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
 
 	List<Category> findAllByOrderByNameAsc();
 
-	// 여러 게시글은 같은 카테고리를 참조할 수 있지만, 저장이 끝날 때까지 삭제는 대기한다.
-	@Lock(LockModeType.PESSIMISTIC_READ)
-	Optional<Category> findForPostById(Long id);
-
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	Optional<Category> findForUpdateById(Long id);
 }
