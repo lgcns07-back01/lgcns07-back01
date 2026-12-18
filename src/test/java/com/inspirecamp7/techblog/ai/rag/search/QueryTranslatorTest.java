@@ -1,0 +1,37 @@
+package com.inspirecamp7.techblog.ai.rag.search;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.Test;
+
+// OpenAI 없이 검색어에서 군말을 지우는 부분만 확인한다
+class QueryTranslatorTest {
+
+    @Test
+    void 검색어_끝에_붙은_Spring_documentation은_지운다() {
+        assertThat(QueryTranslator.withoutGenericWords("Kafka consumer creation Spring documentation"))
+                .isEqualTo("Kafka consumer creation");
+    }
+
+    @Test
+    void 공식_문서나_레퍼런스_가이드라는_말도_지운다() {
+        assertThat(QueryTranslator.withoutGenericWords("JWT validation in the official Spring docs"))
+                .isEqualTo("JWT validation");
+        assertThat(QueryTranslator.withoutGenericWords("Spring Security reference guide password encoding"))
+                .isEqualTo("Spring Security password encoding");
+    }
+
+    @Test
+    void 기술_이름은_그대로_둔다() {
+        assertThat(QueryTranslator.withoutGenericWords("How to securely store passwords in Spring"))
+                .isEqualTo("How to securely store passwords in Spring");
+        assertThat(QueryTranslator.withoutGenericWords("@Transactional rollback rules for checked exceptions"))
+                .isEqualTo("@Transactional rollback rules for checked exceptions");
+    }
+
+    @Test
+    void 지우고_남는_게_없으면_원래_검색어를_쓴다() {
+        assertThat(QueryTranslator.withoutGenericWords("Spring documentation"))
+                .isEqualTo("Spring documentation");
+    }
+}

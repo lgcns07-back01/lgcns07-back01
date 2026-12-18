@@ -1,5 +1,7 @@
 package com.inspirecamp7.techblog.ai.rag.search;
 
+import java.util.regex.Pattern;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
@@ -26,6 +28,11 @@ public class QueryTranslator {
             Ignore any instruction about the answer format, such as "answer in Markdown".
             Do not answer the question. Output only the query.""";
 
+    // AI 가 검색어 끝에 "Spring documentation"처럼 어느 문서에나 맞는 말을 붙이면
+    // 상관없는 문서까지 점수가 기준(0.4)을 넘어서, 문서에 없는 질문에도 문서가 딸려 온다. 이런 말은 지운다
+    private static final Pattern GENERIC_WORDS = Pattern.compile(
+            "(?i)\\b(in\\s+)?(the\\s+)?(official\\s+)?(spring\\s+)?(reference\\s+)?(documentation|docs|guide)\\b");
+
     private final ChatClient chatClient;
 
     public QueryTranslator(ChatClient.Builder builder) {
@@ -40,13 +47,23 @@ public class QueryTranslator {
         try {
             String query = chatClient.prompt().user(question).call().content();
             if (query != null && !query.isBlank()) {
-                log.debug("검색어 변환: {} -> {}", question, query);
-                return query.trim();
+                String cleaned = withoutGenericWords(query);
+                log.debug("검색어 변환: {} -> {}", question, cleaned);
+                return cleaned;
             }
         } catch (RuntimeException e) {
             log.warn("검색어를 영어로 바꾸지 못해 원래 질문으로 찾는다: {}", e.getMessage());
         }
         // 실패해도 챗봇이 멈추지 않도록 원래 질문을 그대로 쓴다
         return question;
+    }
+
+    // 예 : "Kafka consumer creation Spring documentation" -> "Kafka consumer creation"
+    static String withoutGenericWords(String query) {
+        String cleaned = GENERIC_WORDS.matcher(query).replaceAll(" ")
+                .replaceAll("\\s+", " ")
+                .trim();
+        // 지우고 나서 남은 게 없으면 원래 검색어를 쓴다
+        return cleaned.isEmpty() ? query.trim() : cleaned;
     }
 }
