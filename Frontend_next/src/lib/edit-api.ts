@@ -24,7 +24,8 @@ export async function editRequest<T>(path: string, method = "GET", body?: unknow
   const token = sessionStorage.getItem("accessToken");
   if (!token) throw new ApiError("로그인이 필요합니다.", 401, "AUTH_001");
   if (!base) throw new ApiError("API 서버 주소를 설정해 주세요.", 400);
-  const timeout = AbortSignal.timeout(method === "GET" ? 30000 : 60000);
+  const isAiChat = path === "/ai/chat" && method === "POST";
+  const timeout = AbortSignal.timeout(isAiChat ? 180000 : method === "GET" ? 30000 : 60000);
   let response: Response;
   try {
     response = await fetch(`${base.replace(/\/$/, "")}/api${path}`, {
@@ -35,7 +36,9 @@ export async function editRequest<T>(path: string, method = "GET", body?: unknow
     });
   } catch (error) {
     if (signal?.aborted) throw error;
-    throw new ApiError("서버에 연결하지 못했거나 응답 시간이 초과되었습니다.");
+    throw new ApiError(isAiChat && timeout.aborted
+      ? "AI 응답 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요."
+      : "서버에 연결하지 못했거나 응답 시간이 초과되었습니다.");
   }
   if (sessionStorage.getItem("accessToken") !== token) throw new ApiError("로그인 상태가 변경되었습니다.", 401, "AUTH_001");
   if (response.status === 204) return undefined as T;

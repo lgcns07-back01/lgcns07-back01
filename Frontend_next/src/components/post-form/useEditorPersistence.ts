@@ -13,7 +13,10 @@ type Comparison = {draft?: Draft; post?: PostDetail};
 const errorText = (e: unknown) => e instanceof Error ? e.message : "요청을 처리하지 못했습니다.";
 const codeOf = (e: unknown) => e instanceof ApiError ? e.code : undefined;
 
-export function useEditorPersistence(session: EditorSession, setNotice: (s:string)=>void) {
+export const DRAFT_SAVED_NOTICE = "임시저장되었습니다.";
+const savedNoticeKey = (userId:number, draftId:number) => `post-form:saved-notice:${userId}:${draftId}`;
+
+export function useEditorPersistence(session: EditorSession, setNotice: (s:string)=>void, userId:number, promoteDraft:(id:number)=>void) {
   const router = useRouter();
   const [draftId,setDraftId] = useState<number|null>(session.draft?.draftId ?? null);
   const [version,setVersion] = useState<number|null>(session.draft?.version ?? null);
@@ -46,6 +49,19 @@ export function useEditorPersistence(session: EditorSession, setNotice: (s:strin
     token.current = sessionStorage.getItem("accessToken");
     return ()=>{alive.current=false;renewed.current?.abort();};
   },[]);
+  // Carry the success message across the first save's route change, once.
+  const initialDraftId = session.draft?.draftId;
+  useEffect(()=>{
+    if (initialDraftId === undefined) return;
+    try {
+      const key = savedNoticeKey(userId, initialDraftId);
+      const savedAt = sessionStorage.getItem(key);
+      if (savedAt !== null) {
+        sessionStorage.removeItem(key);
+        if (Date.now() - Number(savedAt) < 60000) setNotice(DRAFT_SAVED_NOTICE);
+      }
+    } catch { /* Storage may be unavailable; saving still succeeds. */ }
+  },[initialDraftId,userId,setNotice]);
   useEffect(()=>{
     if (draftId !== null || !expiresAt || !requestId.current || blocked || pendingFirst || uncertain) return;
     const tick = async () => {
@@ -91,6 +107,12 @@ export function useEditorPersistence(session: EditorSession, setNotice: (s:strin
   }
   function moveToDraft(id:number) {
     if (window.location.pathname !== draftUrl(id) || window.location.search) {
+      // For a new editor, change only the URL. Keep the live Crepe
+      // instance, its undo history, AI conversation, and acknowledged version.
+      if ((session.mode === "new" || (session.mode === "ai" && session.kind === "NEW")) && window.location.pathname === "/posts/new") {
+        try { promoteDraft(id); return; } catch { /* Full navigation is the fallback. */ }
+      }
+      try { sessionStorage.setItem(savedNoticeKey(userId,id),String(Date.now())); } catch { /* Keep the in-page notice. */ }
       setMoving(true); router.replace(draftUrl(id),{scroll:false});
     }
   }
@@ -154,7 +176,7 @@ export function useEditorPersistence(session: EditorSession, setNotice: (s:strin
       }
       if (!publish) {
         if (id === null) throw new Error("초안 번호를 확인하지 못했습니다.");
-        setNotice("임시저장되었습니다.");moveToDraft(id);return;
+        setNotice(DRAFT_SAVED_NOTICE);moveToDraft(id);return;
       }
       requireActive();
       if (id !== null) {

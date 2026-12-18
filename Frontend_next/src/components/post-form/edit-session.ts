@@ -1,6 +1,6 @@
 import { consumeChatDraft } from "@/lib/chat";
 import { draftUrl, getDraft, startEdit, type Draft, type DraftInput, type DraftKind } from "@/lib/drafts";
-import { validatePostMarkdown } from "@/lib/post-markdown";
+import { normalizeAiMarkdown, validatePostMarkdown } from "@/lib/post-markdown";
 import { positiveId } from "@/lib/edit-api";
 
 export type EditorSession = {
@@ -24,7 +24,7 @@ export async function loadEditorSession(userId: number, postId: number | null, d
     session = {...base, mode:"draft", kind:d.kind, originalPostId:d.originalPostId, basePostUpdatedAt:d.basePostUpdatedAt, draft:d, input:{title:d.title,content:d.content,categoryId:d.categoryId}};
   } else if (explicitAI !== null) {
     const d = consumeChatDraft(explicitAI,userId,postId);
-    session = {...base, mode:"ai", kind:d.postId === null ? "NEW" : "EDIT", originalPostId:d.postId, requestId:d.requestId, postVersion:d.postVersion, basePostUpdatedAt:d.basePostUpdatedAt, expiresAt:d.expiresAt, input:{title:d.title,content:d.content,categoryId:d.categoryId}};
+    session = {...base, mode:"ai", kind:d.postId === null ? "NEW" : "EDIT", originalPostId:d.postId, requestId:d.requestId, postVersion:d.postVersion, basePostUpdatedAt:d.basePostUpdatedAt, expiresAt:d.expiresAt, input:{title:d.title,content:normalizeAiMarkdown(d.content),categoryId:d.categoryId}};
   } else if (positiveId(postId)) {
     const d = await startEdit(postId);
     session = {...base, mode:"post", kind:"EDIT", originalPostId:d.originalPostId, requestId:d.requestId, postVersion:d.postVersion, basePostUpdatedAt:d.basePostUpdatedAt, expiresAt:d.expiresAt, input:{title:d.title,content:d.content,categoryId:d.categoryId}};

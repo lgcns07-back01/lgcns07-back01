@@ -33,15 +33,16 @@ export function SiteHeader() {
     return () => window.removeEventListener("auth:request-login", requestLogin);
   }, [user, loadingUser]);
   const [categoryOpen, setCategoryOpen] = useState(false);
-  const [draftCount, setDraftCount] = useState<number | null>(null);
+  const [draftCountResult, setDraftCountResult] = useState<{userId:number; count:number | null} | null>(null);
+  const draftCount = draftCountResult?.userId === user?.id ? draftCountResult?.count : null;
   useEffect(() => {
-    setDraftCount(null);
     if (!user) return;
+    const userId = user.id;
     let controller: AbortController | undefined;
     const refresh = () => {
       controller?.abort();
       const current = new AbortController(); controller = current;
-      listDrafts(0, current.signal).then(list => { if (!current.signal.aborted) setDraftCount(list.totalElements); }).catch(() => { if (!current.signal.aborted) setDraftCount(null); });
+      listDrafts(0, current.signal).then(list => { if (!current.signal.aborted) setDraftCountResult({userId, count:list.totalElements}); }).catch(() => { if (!current.signal.aborted) setDraftCountResult({userId, count:null}); });
     };
     refresh(); window.addEventListener(DRAFTS_CHANGED, refresh);
     return () => { controller?.abort(); window.removeEventListener(DRAFTS_CHANGED, refresh); };
@@ -66,6 +67,7 @@ export function SiteHeader() {
 
   function logout() {
     setCategoryOpen(false);
+    setDraftCountResult(null);
     clearAuth();
     setMenuOpen(false);
     if (pathname.startsWith("/mypage/")) router.replace("/posts");
@@ -89,6 +91,7 @@ export function SiteHeader() {
         </nav>
         <div className={styles.actions}>
           <HeaderSearch />
+          <div className={styles.authSlot}>
           {user ? <>
             <Link className={styles.writeButton} href="/posts/new" onClick={closeSearch}>새 글 작성</Link>
             <div className={styles.userMenu} ref={menuRef}>
@@ -100,9 +103,10 @@ export function SiteHeader() {
                 <div className={styles.menuDivider} role="separator" />
               </>}<button type="button" role="menuitem" onClick={logout}><LogOut size={16} strokeWidth={1.75} aria-hidden="true" />로그아웃</button></div>}
             </div>
-          </> : loadingUser ? <span className={styles.loadingUser}>회원 정보 조회 중…</span> : <>
+          </> : loadingUser ? <span className={styles.authPlaceholder} role="status" aria-label="회원 정보 조회 중"><span/><span/></span> : <>
             <button type="button" className={styles.primary} onClick={() => setLoginOpen(true)} aria-haspopup="dialog" aria-expanded={loginOpen}>로그인</button>
           </>}
+          </div>
         </div>
       </div>
       {isAdmin && categoryOpen && <CategorySettingsModal onClose={() => setCategoryOpen(false)} />}

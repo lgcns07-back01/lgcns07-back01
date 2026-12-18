@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Image from "next/image";
 import { ArrowUp, Maximize2 } from "lucide-react";
 import { useAuth } from "./auth-context";
 import styles from "@/app/home.module.css";
@@ -27,9 +28,10 @@ export function HomeQuestion(){
   }
   return <section className={styles.hero} aria-labelledby="home-question-title">
     <h1 id="home-question-title">무엇이 궁금하신가요?</h1>
-    <p className={styles.description} style={{ textAlign: "center" }}><span style={{ display: "inline" }}><img
+    <p className={styles.description} style={{ textAlign: "center" }}><span style={{ display: "inline" }}><Image
   src="/spring-icon.svg"
-  alt="Spring"
+  unoptimized
+  alt=""
   width={16}
   height={16}
   style={{
