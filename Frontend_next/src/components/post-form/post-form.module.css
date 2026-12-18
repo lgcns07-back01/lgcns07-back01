@@ -44,3 +44,104 @@
 }
 .cancel:disabled { opacity: .45; cursor: not-allowed; }
 .actions { flex-wrap: wrap; }
+
+.aiPage {width:calc(100% - 48px);max-width:none;padding:20px 0;}
+.aiWorkspace {display:grid;gap:12px;height:calc(100dvh - 190px);min-height:420px;}
+.aiWorkspace > .form {overflow:auto;align-content:start;padding:4px 12px 24px 0;}
+.aiDivider {background:#e5e7eb;border-radius:5px;cursor:col-resize;touch-action:none;}
+.aiPanel {min-width:0;display:flex;flex-direction:column;border:1px solid #dbe1e4;border-radius:12px;overflow:hidden;background:white;}
+.aiPanel[hidden] {display:none;}
+.aiPanel header {display:flex;align-items:center;gap:8px;padding:16px;border-bottom:1px solid #e5e7eb;color:#087e63;}
+.aiPanel header button {margin-left:auto;display:flex;gap:4px;font-size:12px;align-items:center;}
+.aiPanel button:disabled {opacity:.45;cursor:not-allowed;}
+.aiMessages {flex:1;min-height:0;overflow:auto;padding:16px;display:grid;align-content:start;gap:20px;font-size:14px;overflow-wrap:anywhere;}
+.aiBubble {background:#edf5f1;border-radius:12px;padding:12px;margin-left:20px;white-space:pre-wrap;}
+.aiReply {padding:12px 0;line-height:1.7;}
+.aiComposer {display:flex;gap:8px;padding:12px;border-top:1px solid #e5e7eb;align-items:end;}
+.aiComposer textarea {flex:1;min-width:0;resize:vertical;min-height:70px;border:1px solid #dbe1e4;border-radius:8px;padding:10px;}
+.aiComposer button {background:#087e63;color:white;border-radius:8px;padding:10px;}
+@media(max-width:800px){.aiWorkspace {display:flex;flex-direction:column;height:auto;}.aiDivider{display:none;}.aiPanel{height:500px;}.aiWorkspace > .form{overflow:visible;}}
+
+
+/* Sticky formatting bar: keep the page as the editor scroll container. */
+.editorShell, .editor, .editor > div, .editor :global(.milkdown) { overflow: visible; min-width: 0; }
+.editor :global(.milkdown-top-bar), .editor :global(.milkdown .top-bar), .editor :global(.milkdown-topbar) {
+  position: sticky !important; top: 0; z-index: 20; background: #fff;
+  box-shadow: 0 2px 5px #0000000d; max-width: 100%;
+}
+.form { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.editor :global(pre), .editor :global(.tableWrapper) { max-width: 100%; overflow-x: auto; }
+.editor :global(img) { max-width: 100%; height: auto; }
+.aiPage { width: calc(100% - 48px); padding: 44px 0 80px; }
+.aiWorkspace { height: auto; min-height: 0; align-items: start; gap: 16px; }
+.aiWorkspace > .form { overflow: visible; padding: 0; min-width: 0; }
+.aiPanel { height: min(760px, calc(100dvh - 32px)); min-height: 320px; position: sticky; top: 16px; width: 100%; max-width: 360px; }
+.aiPanel header, .aiComposer { flex-shrink: 0; }
+.aiMessages { overflow-x: hidden; }
+.aiComposer textarea { resize: none; }
+@media (min-width: 1200px) {
+  .aiWorkspace { grid-template-columns: minmax(280px, 1fr) minmax(0, 920px) minmax(280px, 1fr); }
+  .aiWorkspace > .form, .aiWorkspace > p { grid-column: 2; }
+  .aiWorkspace > .aiPanel { grid-column: 3; }
+  .aiPage > .heading { width: min(920px, calc(100% - 592px)); margin-left: auto; margin-right: auto; }
+}
+@media (min-width: 801px) and (max-width: 1199px) {
+  .aiWorkspace { grid-template-columns: minmax(0, 1fr) minmax(260px, 32%); }
+}
+@media (max-width: 800px) {
+  .aiPage { width: calc(100% - 32px); padding-top: 28px; }
+  .aiWorkspace { display: flex; flex-direction: column; align-items: stretch; }
+  .aiPanel { position: static; max-width: none; height: 500px; }
+}
+
+.metadataRow { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; align-items: start; min-width: 0; }
+.metadataRow .selectWrap { max-width: none; }
+.metadataRow .field > input, .metadataRow .selectWrap select { box-sizing: border-box; height: 56px; min-height: 56px; }
+@media (max-width: 600px) { .metadataRow { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
+
+@media (min-width: 1200px) { .aiWorkspace > .form, .aiWorkspace > p, .aiWorkspace > .aiPanel { grid-row: 1; } }
+
+/* Compact unified writing layout */
+.page, .aiPage { padding-top: 20px; }
+.heading { padding-bottom: 12px; margin-bottom: 16px; }
+.heading h1, .page > h1 { font-size: 24px; margin-top: 6px; }
+.back { font-size: 13px; gap: 5px; }
+.form { gap: 16px; }
+.field { gap: 6px; }
+.field > label, .editorLabel > span:first-child { font-size: 14px; }
+.metadataRow { grid-template-columns: 180px minmax(0,1fr); gap: 12px; }
+.metadataRow .field > input, .metadataRow .selectWrap select { height: 40px; min-height: 40px; padding: 8px 12px; }
+.metadataRow .field > input { font-size: 16px; }
+.metadataRow .selectWrap select { padding-right: 30px; }
+.selectWrap > svg { right: 9px; }
+.editorColumn { min-width: 0; }
+.aiPanel { top: 16px; height: min(760px, calc(100dvh - 32px)); }
+.aiPanel header { min-height: 44px; box-sizing: border-box; padding: 9px 12px; font-size: 14px; }
+.aiMessages { padding: 12px; gap: 14px; }
+.aiComposer { padding: 8px; }
+.aiComposer textarea { min-height: 52px; padding: 8px; }
+.footer { padding-top: 8px; gap: 10px; }
+.cancel, .publish { min-height: 36px; padding: 7px 14px; }
+.editor :global(.milkdown-top-bar), .editor :global(.milkdown .top-bar), .editor :global(.milkdown-topbar) { min-height: 40px; padding-block: 4px; box-sizing: border-box; }
+@media (min-width: 1200px) { .aiWorkspace > .editorColumn { grid-column: 2; grid-row: 1; } }
+@media (min-width: 801px) and (max-width: 1199px) { .aiWorkspace > .editorColumn { grid-column: 1; } }
+@media (max-width: 800px) { .aiPanel { position: static; height: 500px; } }
+@media (max-width: 600px) { .metadataRow { grid-template-columns: minmax(0,1fr); gap: 10px; } }
+
+/* Header actions remain associated with post-form via the form attribute. */
+.headingRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+.headingRow h1 { margin: 0; }
+.headingRow .actions { gap: 8px; }
+@media (max-width: 480px) { .headingRow .actions { margin-left: auto; } }
+
+/* Keep title and actions on the same row. */
+.headingRow { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-between; }
+.headingRow > h1 { flex: 1 1 auto; min-width: 0; width: auto; margin: 0; }
+.headingRow > .actions { flex: 0 0 auto; width: auto; display: flex; flex-wrap: nowrap; margin: 0 0 0 auto; }
+.headingRow > .actions > * { white-space: nowrap; }
+@media (max-width: 480px) { .headingRow { gap: 6px; } .headingRow > h1 { font-size: 20px; } .headingRow > .actions { gap: 4px; } .headingRow > .actions > * { padding-inline: 8px; } }
+
+/* Align the assistant with the initial editor bottom on desktop. */
+@media (min-width: 801px) {
+  .aiPanel { height: min(var(--assistant-initial-height, 760px), calc(100dvh - 32px)); min-height: 0; box-sizing: border-box; }
+}
