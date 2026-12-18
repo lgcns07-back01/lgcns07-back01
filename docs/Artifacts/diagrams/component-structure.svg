@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="848" viewBox="0 0 1280 848" role="img" aria-labelledby="title description" lang="ko">
+<title id="title">컴포넌트 구조</title>
+<desc id="description">Frontend_next/src의 화면, 컴포넌트와 API 모듈을 왼쪽에, Spring Boot의 공통 처리와 업무 도메인, AI 패키지를 오른쪽에 표시해요. 아래 세 줄은 모듈을 가로지르는 실제 호출 예시예요.</desc>
+<g font-family="'Segoe UI','Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif" fill="#102841">
+<rect x="0" y="0" width="1280" height="848" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="1" y="1" width="1278" height="846" rx="18" fill="none" stroke="#D2DFE9" stroke-width="2"/>
+<g id="heading">
+<rect x="40" y="29" width="46" height="46" rx="12" fill="#17395A" stroke="none" stroke-width="1.5"/>
+<g transform="translate(49 38) scale(1.1666666666666667)">
+<path d="M2 7L12 2L22 7L12 12ZM2 12L12 17L22 12M2 17L12 22L22 17" stroke="#FFFFFF" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="104" y="64" font-size="33" font-weight="700" fill="#102841" text-anchor="start" data-max="780" >컴포넌트 구조</text>
+<text x="1240" y="60" font-size="18" font-weight="700" fill="#526A80" text-anchor="end" data-max="390" >TECH BLOG    /    패키지와 호출 관계</text>
+<path d="M40 99 L1240 99" stroke="#D2DFE9" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g id="web-components">
+<g transform="translate(40 127) scale(1.2916666666666667)">
+<path d="M2 4H22V20H2ZM2 9H22M5.5 6.5H5.6M8.5 6.5H8.6M9 12L6.5 14.5L9 17M15 12L17.5 14.5L15 17" stroke="#2059B6" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="85" y="152" font-size="24" font-weight="700" fill="#2059B6" text-anchor="start" >Frontend</text>
+<text x="530" y="151" font-size="18" font-weight="500" fill="#40576E" text-anchor="end" data-max="285" >Frontend_next/src</text>
+<rect x="40" y="176" width="490" height="145" rx="13" fill="#EEF5FF" stroke="#BFD3EF" stroke-width="1.5"/>
+<text x="60" y="213" font-size="23" font-weight="700" fill="#2059B6" text-anchor="start" data-max="245" >app/</text>
+<text x="510" y="212" font-size="17.5" font-weight="600" fill="#40576E" text-anchor="end" data-max="245" >라우팅과 공통 레이아웃</text>
+<path d="M60 230 L510 230" stroke="#BFD3EF" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="60" y="258.2" font-size="18.5" font-weight="600" fill="#102841" text-anchor="start" data-max="204" >layout.tsx</text>
+<text x="272" y="258.2" font-size="17" font-weight="400" fill="#40576E" text-anchor="start" data-max="245" >AuthProvider · SearchProvider</text>
+<text x="60" y="295.2" font-size="18.5" font-weight="600" fill="#102841" text-anchor="start" data-max="204" >posts/ · chat/ · drafts/</text>
+<text x="272" y="295.2" font-size="17" font-weight="400" fill="#40576E" text-anchor="start" data-max="245" >게시글 · 채팅 · 초안 편집</text>
+<rect x="40" y="344" width="490" height="145" rx="13" fill="#EEF5FF" stroke="#BFD3EF" stroke-width="1.5"/>
+<text x="60" y="381" font-size="23" font-weight="700" fill="#2059B6" text-anchor="start" data-max="245" >components/</text>
+<text x="510" y="380" font-size="17.5" font-weight="600" fill="#40576E" text-anchor="end" data-max="245" >화면 동작과 상태</text>
+<path d="M60 398 L510 398" stroke="#BFD3EF" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="60" y="426.2" font-size="18.5" font-weight="600" fill="#102841" text-anchor="start" data-max="204" >FloatingChat · PostForm</text>
+<text x="272" y="426.2" font-size="17" font-weight="400" fill="#40576E" text-anchor="start" data-max="245" >채팅 및 글 편집</text>
+<text x="60" y="463.2" font-size="18.5" font-weight="600" fill="#102841" text-anchor="start" data-max="204" >useEditorPersistence</text>
+<text x="272" y="463.2" font-size="17" font-weight="400" fill="#40576E" text-anchor="start" data-max="245" >임시저장 · 등록 · 수정 분기</text>
+<rect x="40" y="512" width="490" height="145" rx="13" fill="#EEF5FF" stroke="#BFD3EF" stroke-width="1.5"/>
+<text x="60" y="549" font-size="23" font-weight="700" fill="#2059B6" text-anchor="start" data-max="245" >lib/</text>
+<text x="510" y="548" font-size="17.5" font-weight="600" fill="#40576E" text-anchor="end" data-max="245" >API 요청과 데이터 변환</text>
+<path d="M60 566 L510 566" stroke="#BFD3EF" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="60" y="594.2" font-size="18.5" font-weight="600" fill="#102841" text-anchor="start" data-max="204" >posts.ts · categories.ts</text>
+<text x="272" y="594.2" font-size="17" font-weight="400" fill="#40576E" text-anchor="start" data-max="245" >게시글 · 댓글 · 카테고리</text>
+<text x="60" y="631.2" font-size="18.5" font-weight="600" fill="#102841" text-anchor="start" data-max="204" >chat.ts · drafts.ts</text>
+<text x="272" y="631.2" font-size="17" font-weight="400" fill="#40576E" text-anchor="start" data-max="245" >AI 요청 · 초안 관리</text>
+<path d="M285 322 L285 339" stroke="#2059B6" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 0 L-12 -6 L-12 6 Z" transform="translate(285 343) rotate(90)" fill="#2059B6"/>
+<path d="M285 490 L285 507" stroke="#2059B6" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 0 L-12 -6 L-12 6 Z" transform="translate(285 511) rotate(90)" fill="#2059B6"/>
+</g>
+<g id="backend-packages">
+<g transform="translate(658 127) scale(1.2916666666666667)">
+<path d="M2 7L12 2L22 7L12 12ZM2 12L12 17L22 12M2 17L12 22L22 17" stroke="#17395A" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="703" y="152" font-size="24" font-weight="700" fill="#17395A" text-anchor="start" >Backend</text>
+<text x="1240" y="151" font-size="18" font-weight="500" fill="#40576E" text-anchor="end" data-max="377" >com.inspirecamp7.techblog</text>
+<rect x="658" y="176" width="582" height="145" rx="13" fill="#F5F8FB" stroke="#D2DFE9" stroke-width="1.5"/>
+<text x="678" y="213" font-size="23" font-weight="700" fill="#17395A" text-anchor="start" data-max="291" >global/</text>
+<text x="1220" y="212" font-size="17.5" font-weight="600" fill="#40576E" text-anchor="end" data-max="291" >여러 기능이 공유하는 코드</text>
+<path d="M678 230 L1220 230" stroke="#D2DFE9" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="678" y="258.2" font-size="18.5" font-weight="600" fill="#102841" text-anchor="start" data-max="225" >security · config</text>
+<text x="918" y="258.2" font-size="18" font-weight="400" fill="#40576E" text-anchor="start" data-max="307" >JWT 필터 · CORS · DB 연결 설정</text>
+<text x="678" y="295.2" font-size="18.5" font-weight="600" fill="#102841" text-anchor="start" data-max="225" >exception · response</text>
+<text x="918" y="295.2" font-size="18" font-weight="400" fill="#40576E" text-anchor="start" data-max="307" >예외 처리 · 공통 응답 형식</text>
+<rect x="658" y="344" width="582" height="145" rx="13" fill="#EBF8F5" stroke="#B1DCD0" stroke-width="1.5"/>
+<text x="678" y="381" font-size="23" font-weight="700" fill="#08766D" text-anchor="start" data-max="291" >domain/</text>
+<text x="1220" y="380" font-size="17.5" font-weight="600" fill="#40576E" text-anchor="end" data-max="291" >기능별 패키지</text>
+<path d="M678 398 L1220 398" stroke="#B1DCD0" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="678" y="426.2" font-size="18.5" font-weight="600" fill="#102841" text-anchor="start" data-max="225" >auth · user · categories</text>
+<text x="918" y="426.2" font-size="18" font-weight="400" fill="#40576E" text-anchor="start" data-max="307" >회원가입 · 로그인 · 내 정보 · 카테고리</text>
+<text x="678" y="463.2" font-size="18.5" font-weight="600" fill="#102841" text-anchor="start" data-max="225" >post · comment · draft</text>
+<text x="918" y="463.2" font-size="18" font-weight="400" fill="#40576E" text-anchor="start" data-max="307" >게시글 · 댓글 · 초안과 발행 처리</text>
+<rect x="658" y="512" width="582" height="145" rx="13" fill="#F5F1FE" stroke="#D6C9F1" stroke-width="1.5"/>
+<text x="678" y="549" font-size="23" font-weight="700" fill="#6945B6" text-anchor="start" data-max="291" >ai/</text>
+<text x="1220" y="548" font-size="17.5" font-weight="600" fill="#40576E" text-anchor="end" data-max="291" >Spring AI 연동</text>
+<path d="M678 566 L1220 566" stroke="#D6C9F1" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="678" y="594.2" font-size="18.5" font-weight="600" fill="#102841" text-anchor="start" data-max="225" >chat · tool</text>
+<text x="918" y="594.2" font-size="18" font-weight="400" fill="#40576E" text-anchor="start" data-max="307" >대화 · 초안 제안 · 게시글 도구</text>
+<text x="678" y="631.2" font-size="18.5" font-weight="600" fill="#102841" text-anchor="start" data-max="225" >rag · exception</text>
+<text x="918" y="631.2" font-size="18" font-weight="400" fill="#40576E" text-anchor="start" data-max="307" >문서 적재 · 검색 · 평가 · AI 오류</text>
+</g>
+<g id="api-boundary">
+<path d="M530 584 H567 Q581 584 581 570 V260 Q581 246 595 246 H650" stroke="#2059B6" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 0 L-12 -6 L-12 6 Z" transform="translate(657 246) rotate(0)" fill="#2059B6"/>
+<rect x="543" y="385" width="102" height="65" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="594" y="410" font-size="18" font-weight="700" fill="#2059B6" text-anchor="middle" >REST API</text>
+<text x="594" y="437" font-size="18" font-weight="500" fill="#40576E" text-anchor="middle" >/api/*</text>
+</g>
+<g id="examples">
+<path d="M40 685 L1240 685" stroke="#D2DFE9" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="40" y="724" font-size="20" font-weight="700" fill="#102841" text-anchor="start" >주요 호출 관계</text>
+<rect x="40" y="748" width="108" height="31" rx="7" fill="#EBF8F5" stroke="none" stroke-width="1.5"/>
+<text x="94" y="769" font-size="16.5" font-weight="700" fill="#08766D" text-anchor="middle" data-max="100" >게시글 조회</text>
+<text x="169" y="770" font-size="18" font-weight="600" fill="#102841" text-anchor="start" data-max="111" >PostAiTools</text>
+<path d="M289 764 L322 764" stroke="#08766D" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 0 L-12 -6 L-12 6 Z" transform="translate(326 764) rotate(0)" fill="#08766D"/>
+<text x="339" y="770" font-size="18" font-weight="600" fill="#08766D" text-anchor="start" data-max="146" >PostService</text>
+<rect x="40" y="792" width="108" height="31" rx="7" fill="#F5F1FE" stroke="none" stroke-width="1.5"/>
+<text x="94" y="813" font-size="16.5" font-weight="700" fill="#6945B6" text-anchor="middle" data-max="100" >수정용 조회</text>
+<text x="169" y="814" font-size="18" font-weight="600" fill="#102841" text-anchor="start" data-max="111" >PostAiTools</text>
+<path d="M289 808 L322 808" stroke="#6945B6" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 0 L-12 -6 L-12 6 Z" transform="translate(326 808) rotate(0)" fill="#6945B6"/>
+<text x="339" y="814" font-size="18" font-weight="600" fill="#6945B6" text-anchor="start" data-max="198" >DraftPreviewService</text>
+<rect x="642" y="748" width="108" height="31" rx="7" fill="#EBF8F5" stroke="none" stroke-width="1.5"/>
+<text x="696" y="769" font-size="16.5" font-weight="700" fill="#08766D" text-anchor="middle" data-max="100" >초안 발행</text>
+<text x="773" y="770" font-size="18" font-weight="600" fill="#102841" text-anchor="start" data-max="179" >DraftPublishHelper</text>
+<path d="M961 764 L994 764" stroke="#08766D" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 0 L-12 -6 L-12 6 Z" transform="translate(998 764) rotate(0)" fill="#08766D"/>
+<text x="1011" y="770" font-size="18" font-weight="600" fill="#08766D" text-anchor="start" data-max="218" >PostService</text>
+<rect x="642" y="792" width="108" height="31" rx="7" fill="#F5F1FE" stroke="none" stroke-width="1.5"/>
+<text x="696" y="813" font-size="16.5" font-weight="700" fill="#6945B6" text-anchor="middle" data-max="100" >문서 검색</text>
+<text x="773" y="814" font-size="18" font-weight="600" fill="#102841" text-anchor="start" data-max="179" >ChatService</text>
+<path d="M961 808 L994 808" stroke="#6945B6" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 0 L-12 -6 L-12 6 Z" transform="translate(998 808) rotate(0)" fill="#6945B6"/>
+<text x="1011" y="814" font-size="18" font-weight="600" fill="#6945B6" text-anchor="start" data-max="223" >SpringDocRetriever</text>
+</g>
+</g>
+</svg>

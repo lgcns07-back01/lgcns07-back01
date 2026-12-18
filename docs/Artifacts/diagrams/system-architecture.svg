@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="802" viewBox="0 0 1280 802" role="img" aria-labelledby="title description" lang="ko">
+<title id="title">시스템 구성도</title>
+<desc id="description">Next.js 개발 서버가 화면을 제공하고 브라우저에서 Spring Boot REST API를 호출해요. 백엔드는 MariaDB에 업무 데이터를 저장하고 PostgreSQL과 pgvector로 Spring 문서를 검색해요. OpenAI API는 검색어 변환, 답변 생성과 임베딩을 담당해요. 공식 문서는 적재 옵션으로 불러와요.</desc>
+<g font-family="'Segoe UI','Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif" fill="#102841">
+<rect x="0" y="0" width="1280" height="802" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="1" y="1" width="1278" height="800" rx="18" fill="none" stroke="#D2DFE9" stroke-width="2"/>
+<g id="heading">
+<rect x="40" y="29" width="46" height="46" rx="12" fill="#17395A" stroke="none" stroke-width="1.5"/>
+<g transform="translate(49 38) scale(1.1666666666666667)">
+<path d="M12 3V10M5 15V10H19V15M2 15H8V21H2ZM16 15H22V21H16ZM9 3H15V8H9Z" stroke="#FFFFFF" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="104" y="64" font-size="33" font-weight="700" fill="#102841" text-anchor="start" data-max="780" >시스템 구성도</text>
+<text x="1240" y="60" font-size="18" font-weight="700" fill="#526A80" text-anchor="end" data-max="390" >TECH BLOG    /    로컬 개발 환경</text>
+<path d="M40 99 L1240 99" stroke="#D2DFE9" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g id="web">
+<rect x="40" y="131" width="282" height="126" rx="15" fill="#F5F8FB" stroke="#D2DFE9" stroke-width="1.5"/>
+<g transform="translate(61 153) scale(1.25)">
+<path d="M3 3H21V10H3ZM3 14H21V21H3ZM6 6.5H7M6 17.5H7M17 6.5H18M17 17.5H18" stroke="#17395A" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="103" y="178" font-size="25" font-weight="700" fill="#102841" text-anchor="start" data-max="121" >Next.js 16</text>
+<rect x="231" y="150" width="74" height="31" rx="7" fill="#E5EDF5" stroke="none" stroke-width="1.5"/>
+<text x="268" y="171" font-size="17" font-weight="700" fill="#17395A" text-anchor="middle" data-max="66" >:3000</text>
+<text x="62" y="223" font-size="20" font-weight="400" fill="#40576E" text-anchor="start" data-max="245" >App Router · 개발 서버</text>
+<path d="M181 258 L181 342" stroke="#17395A" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 0 L-12 -6 L-12 6 Z" transform="translate(181 346) rotate(90)" fill="#17395A"/>
+<text x="200" y="307" font-size="17" font-weight="600" fill="#40576E" text-anchor="start" data-max="135" >화면과 JS 전달</text>
+<rect x="40" y="347" width="282" height="163" rx="15" fill="#EEF5FF" stroke="#B4CBF1" stroke-width="1.5"/>
+<g transform="translate(61 372) scale(1.25)">
+<path d="M2 4H22V20H2ZM2 9H22M5.5 6.5H5.6M8.5 6.5H8.6M9 12L6.5 14.5L9 17M15 12L17.5 14.5L15 17" stroke="#2059B6" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="104" y="397" font-size="24" font-weight="700" fill="#102841" text-anchor="start" data-max="200" >사용자 브라우저</text>
+<text x="62" y="443" font-size="20" font-weight="400" fill="#40576E" text-anchor="start" data-max="240" >React 19로 화면 실행</text>
+<text x="62" y="478" font-size="18" font-weight="400" fill="#40576E" text-anchor="start" data-max="249" >sessionStorage에 JWT 보관</text>
+</g>
+<g id="ingestion">
+<rect x="40" y="590" width="282" height="119" rx="15" fill="#FFF4E7" stroke="#EACBA8" stroke-width="1.5"/>
+<g transform="translate(61 612) scale(1.25)">
+<path d="M5 2H14L20 8V22H5ZM14 2V8H20M9 12H16M9 16H16" stroke="#AC5517" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="103" y="637" font-size="23" font-weight="700" fill="#102841" text-anchor="start" data-max="202" >Spring 공식 문서</text>
+<text x="62" y="681" font-size="18" font-weight="400" fill="#40576E" text-anchor="start" data-max="250" >docs/spring 아래 .adoc 파일</text>
+</g>
+<g id="backend">
+<rect x="480" y="131" width="324" height="578" rx="17" fill="#F3F7FC" stroke="#AEC5E3" stroke-width="2"/>
+<rect x="480" y="131" width="324" height="104" rx="16" fill="#17395A" stroke="none" stroke-width="1.5"/>
+<rect x="480" y="210" width="324" height="25" rx="0" fill="#17395A" stroke="none" stroke-width="1.5"/>
+<text x="502" y="177" font-size="27" font-weight="700" fill="#FFFFFF" text-anchor="start" data-max="197" >Spring Boot 4</text>
+<rect x="705" y="151" width="78" height="31" rx="7" fill="#325778" stroke="none" stroke-width="1.5"/>
+<text x="744" y="172" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle" data-max="70" >:8080</text>
+<text x="502" y="212" font-size="19" font-weight="400" fill="#E2EEFB" text-anchor="start" data-max="284" >Java 17 · 단일 애플리케이션</text>
+<rect x="497" y="253" width="290" height="107" rx="11" fill="#FFFFFF" stroke="#CBDAEC" stroke-width="1.5"/>
+<g transform="translate(514 272) scale(1.0416666666666667)">
+<path d="M12 2L21 6V11Q21 18 12 22Q3 18 3 11V6ZM8 12L11 15L16 9" stroke="#2059B6" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="550" y="294" font-size="22" font-weight="700" fill="#102841" text-anchor="start" data-max="222" >Spring Security</text>
+<text x="515" y="333" font-size="18.5" font-weight="400" fill="#40576E" text-anchor="start" data-max="255" >JWT 인증 · 접근 권한 검사</text>
+<rect x="497" y="374" width="290" height="116" rx="11" fill="#FFFFFF" stroke="#CBDAEC" stroke-width="1.5"/>
+<g transform="translate(514 389) scale(1.0416666666666667)">
+<path d="M2 7L12 2L22 7L12 12ZM2 12L12 17L22 12M2 17L12 22L22 17" stroke="#2059B6" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="550" y="410" font-size="21" font-weight="700" fill="#102841" text-anchor="start" >도메인 서비스</text>
+<text x="515" y="445" font-size="18.5" font-weight="400" fill="#40576E" text-anchor="start" >인증 · 회원 · 카테고리</text>
+<text x="515" y="473" font-size="18.5" font-weight="400" fill="#40576E" text-anchor="start" >게시글 · 댓글 · 초안</text>
+<rect x="497" y="504" width="290" height="187" rx="11" fill="#FFFFFF" stroke="#CBDAEC" stroke-width="1.5"/>
+<g transform="translate(514 522) scale(1.0416666666666667)">
+<path d="M10 3Q11 11 19 12Q11 13 10 21Q9 13 1 12Q9 11 10 3ZM19 2V8M16 5H22M19 17V21M17 19H21" stroke="#6945B6" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="550" y="543" font-size="22" font-weight="700" fill="#102841" text-anchor="start" >Spring AI</text>
+<text x="515" y="578" font-size="18" font-weight="400" fill="#40576E" text-anchor="start" data-max="259" >문서 검색 · 적재 · 게시글 도구</text>
+<path d="M515 598 L769 598" stroke="#D2DFE9" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="515" y="633" font-size="19" font-weight="700" fill="#6945B6" text-anchor="start" >ChatMemory</text>
+<text x="515" y="664" font-size="17.5" font-weight="400" fill="#40576E" text-anchor="start" data-max="258" >서버 메모리 · 최근 메시지 10개</text>
+</g>
+<g id="integrations">
+<rect x="962" y="131" width="278" height="162" rx="15" fill="#EBF8F5" stroke="#A6D8CA" stroke-width="1.5"/>
+<g transform="translate(981 153) scale(1.1666666666666667)">
+<path d="M3 6C3 1 21 1 21 6C21 11 3 11 3 6ZM3 6V18C3 23 21 23 21 18V6M3 12C3 17 21 17 21 12" stroke="#08766D" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="1020" y="177" font-size="22" font-weight="700" fill="#102841" text-anchor="start" data-max="137" >MariaDB 11</text>
+<rect x="1158" y="152" width="67" height="31" rx="7" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="1191.5" y="173" font-size="16" font-weight="700" fill="#08766D" text-anchor="middle" data-max="59" >:3306</text>
+<path d="M982 197 L1220 197" stroke="#A6D8CA" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="982" y="234" font-size="19" font-weight="600" fill="#102841" text-anchor="start" data-max="243" >appdb · 업무 데이터</text>
+<text x="982" y="265" font-size="18" font-weight="400" fill="#40576E" text-anchor="start" data-max="245" >게시글 · 초안 · 원문 조회 기록</text>
+<rect x="962" y="339" width="278" height="162" rx="15" fill="#EBF8F5" stroke="#A6D8CA" stroke-width="1.5"/>
+<g transform="translate(981 361) scale(1.1666666666666667)">
+<path d="M3 6C3 1 21 1 21 6C21 11 3 11 3 6ZM3 6V18C3 23 21 23 21 18V6M3 12C3 17 21 17 21 12" stroke="#08766D" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="1020" y="385" font-size="19.5" font-weight="700" fill="#102841" text-anchor="start" data-max="137" >PostgreSQL 16</text>
+<rect x="1158" y="360" width="67" height="31" rx="7" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<text x="1191.5" y="381" font-size="16" font-weight="700" fill="#08766D" text-anchor="middle" data-max="59" >:5432</text>
+<path d="M982 405 L1220 405" stroke="#A6D8CA" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="982" y="442" font-size="19" font-weight="600" fill="#102841" text-anchor="start" data-max="243" >vectordb · pgvector</text>
+<text x="982" y="473" font-size="18" font-weight="400" fill="#40576E" text-anchor="start" data-max="245" >문서 조각 · 벡터 · 출처 정보</text>
+<rect x="962" y="547" width="278" height="162" rx="15" fill="#F5F1FE" stroke="#CFC1ED" stroke-width="1.5"/>
+<g transform="translate(981 569) scale(1.1666666666666667)">
+<path d="M10 3Q11 11 19 12Q11 13 10 21Q9 13 1 12Q9 11 10 3ZM19 2V8M16 5H22M19 17V21M17 19H21" stroke="#6945B6" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="1020" y="593" font-size="22" font-weight="700" fill="#102841" text-anchor="start" data-max="200" >OpenAI API</text>
+<path d="M982 613 L1220 613" stroke="#CFC1ED" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="982" y="650" font-size="19" font-weight="600" fill="#102841" text-anchor="start" data-max="243" >gpt-4o-mini</text>
+<text x="982" y="681" font-size="18" font-weight="400" fill="#40576E" text-anchor="start" data-max="245" >text-embedding-3-small</text>
+</g>
+<g id="connections">
+<path d="M323 427 L475 427" stroke="#2059B6" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 0 L-12 -6 L-12 6 Z" transform="translate(479 427) rotate(0)" fill="#2059B6"/>
+<text x="401" y="411" font-size="18" font-weight="700" fill="#2059B6" text-anchor="middle" data-max="148" >REST API</text>
+<text x="401" y="459" font-size="16" font-weight="500" fill="#40576E" text-anchor="middle" data-max="148" >인증 시 Bearer JWT</text>
+<path d="M323 650 L475 650" stroke="#AC5517" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 7"/>
+<path d="M0 0 L-12 -6 L-12 6 Z" transform="translate(479 650) rotate(0)" fill="#AC5517"/>
+<text x="401" y="634" font-size="17" font-weight="700" fill="#AC5517" text-anchor="middle" data-max="148" >--demo=ingest</text>
+<text x="401" y="682" font-size="16" font-weight="500" fill="#40576E" text-anchor="middle" data-max="148" >문서 적재</text>
+<path d="M805 214 L957 214" stroke="#08766D" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 0 L-12 -6 L-12 6 Z" transform="translate(961 214) rotate(0)" fill="#08766D"/>
+<text x="883" y="198" font-size="17" font-weight="700" fill="#08766D" text-anchor="middle" data-max="148" >Spring Data JPA</text>
+<text x="883" y="246" font-size="16" font-weight="500" fill="#40576E" text-anchor="middle" data-max="148" >업무 조회·저장</text>
+<path d="M805 421 L957 421" stroke="#08766D" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 0 L-12 -6 L-12 6 Z" transform="translate(961 421) rotate(0)" fill="#08766D"/>
+<text x="883" y="405" font-size="18" font-weight="700" fill="#08766D" text-anchor="middle" data-max="148" >PgVectorStore</text>
+<text x="883" y="453" font-size="16" font-weight="500" fill="#40576E" text-anchor="middle" data-max="148" >벡터 검색·적재</text>
+<path d="M805 629 L957 629" stroke="#6945B6" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 0 L-12 -6 L-12 6 Z" transform="translate(961 629) rotate(0)" fill="#6945B6"/>
+<text x="883" y="613" font-size="18" font-weight="700" fill="#6945B6" text-anchor="middle" data-max="148" >HTTPS</text>
+<text x="883" y="661" font-size="16" font-weight="500" fill="#40576E" text-anchor="middle" data-max="148" >생성·임베딩</text>
+</g>
+<g id="legend">
+<path d="M40 738 L1240 738" stroke="#D2DFE9" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M42 768 L81 768" stroke="#17395A" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 0 L-12 -6 L-12 6 Z" transform="translate(85 768) rotate(0)" fill="#17395A"/>
+<text x="99" y="774" font-size="17.5" font-weight="500" fill="#40576E" text-anchor="start" >요청 또는 전달 방향</text>
+<path d="M305 768 L344 768" stroke="#AC5517" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/>
+<path d="M0 0 L-12 -6 L-12 6 Z" transform="translate(348 768) rotate(0)" fill="#AC5517"/>
+<text x="363" y="774" font-size="17.5" font-weight="500" fill="#40576E" text-anchor="start" >선택 실행</text>
+<text x="1238" y="774" font-size="17.5" font-weight="600" fill="#40576E" text-anchor="end" data-max="610" >Docker Compose 실행 대상    MariaDB  ·  PostgreSQL</text>
+</g>
+</g>
+</svg>
