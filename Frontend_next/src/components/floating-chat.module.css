@@ -17,3 +17,43 @@
 @keyframes answerPulse{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.65);opacity:0}}
 @keyframes waitingDot{0%,60%,100%{opacity:.45;transform:translateY(0)}30%{opacity:1;transform:translateY(-4px)}}
 @media(prefers-reduced-motion:reduce){.launcher.unread::before,.waitingDots i{animation:none}.waitingDots i{opacity:1}}
+
+/* Animated SVG launcher; keep the draggable button's hit box fixed. */
+.launcher{background:#249968;padding:0;overflow:visible}
+.launcherFace{width:58px;height:58px;display:block;transition:transform .18s ease;pointer-events:none}
+@media(hover:hover){.launcher:hover .launcherFace{transform:translateY(-2px) scale(1.06)}}
+.launcher:active .launcherFace{transform:none}
+.launcher:focus-visible{outline:3px solid #86efac;outline-offset:3px}
+.faceEyes,.faceSpark,.faceBounce,.orbit,.faceDots circle{transform-box:fill-box;transform-origin:center}
+.faceEyes{animation:faceBlink 5s infinite}
+.faceSpark{animation:faceTwinkle 3s ease-in-out infinite}
+.orbit{animation:faceOrbit 2s linear infinite}
+.faceDots circle{animation:waitingDot 1.2s ease-in-out infinite}
+.faceDots circle:nth-child(2){animation-delay:.15s}
+.faceDots circle:nth-child(3){animation-delay:.3s}
+.faceBounce{animation:faceArrive .65s ease-out 1}
+.launcherBusy.unread::before{animation:none}
+.unreadBadge{z-index:1}
+@keyframes faceBlink{0%,44%,48%,100%{transform:scaleY(1)}46%{transform:scaleY(.12)}}
+@keyframes faceTwinkle{0%,100%{opacity:.65;transform:scale(.8)}50%{opacity:1;transform:scale(1.1)}}
+@keyframes faceOrbit{to{transform:rotate(360deg)}}
+@keyframes faceArrive{0%,100%{transform:translateY(0)}35%{transform:translateY(-4px)}65%{transform:translateY(1px)}}
+@media(prefers-reduced-motion:reduce){.launcherFace,.faceEyes,.faceSpark,.faceBounce,.orbit,.faceDots circle{animation:none;transition:none}.launcher:hover .launcherFace{transform:none}}
+
+/* More visible idle motion; animate the artwork, not the draggable hit box. */
+.launcherFace > g:not(.faceBounce){transform-box:fill-box;transform-origin:center;animation:faceFloat 2.4s ease-in-out infinite}
+.launcherBusy .launcherFace > g{animation:none}
+.faceEyes{animation:faceBlinkVisible 3s ease-in-out infinite}
+.faceSpark{animation:faceSparkVisible 1.6s ease-in-out infinite}
+.faceBounce{animation:faceArriveVisible .8s ease-in-out 3}
+@keyframes faceFloat{0%,100%{transform:translateY(1px)}50%{transform:translateY(-3px)}}
+@keyframes faceBlinkVisible{0%,36%,52%,100%{transform:scaleY(1)}42%,46%{transform:scaleY(.08)}}
+@keyframes faceSparkVisible{0%,100%{opacity:.35;transform:scale(.65) rotate(-15deg)}50%{opacity:1;transform:scale(1.25) rotate(15deg)}}
+@keyframes faceArriveVisible{0%,100%{transform:translateY(0)}40%{transform:translateY(-5px)}70%{transform:translateY(1px)}}
+@media(prefers-reduced-motion:reduce){.launcherFace > g:not(.faceBounce),.faceEyes,.faceSpark,.faceBounce{animation:none}}
+
+/* Hide the decorative sparkle in the idle launcher. */
+.faceSpark { display: none; }
+
+/* SVG artwork uses native SVG animation; avoid competing CSS transforms. */
+.launcherFace > g { animation: none !important; }
