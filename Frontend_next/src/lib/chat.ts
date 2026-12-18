@@ -6,11 +6,19 @@ export type ChatDraft = { title: string; content: string; requestId: string } & 
 );
 export type ChatAnswer = { answer: string; sources: ChatSource[]; draft: ChatDraft | null; draftWarning?: string };
 export type ChatQuestion = { question: string; conversationId?: string };
+const INVALID_DRAFT_TEXT = "AI 초안의 제목 또는 본문이 올바르지 않습니다. 다시 생성해 주세요.";
+const EXPIRED_AI_DRAFT = "AI 편집 기록이 만료되었습니다. 다시 생성해 주세요.";
 export const INVALID_AI_DRAFT = "이 AI 초안은 최신 편집 정보가 없습니다. 다시 생성해 주세요.";
+function validDraftText(value: unknown): boolean {
+  if (!value || typeof value !== "object") return false;
+  const d = value as Partial<ChatDraft>;
+  return typeof d.title === "string" && !!d.title.trim() && d.title.length <= 255 &&
+    typeof d.content === "string" && !!d.content.trim();
+}
 export function isChatDraft(value: unknown): value is ChatDraft {
   if (!value || typeof value !== "object") return false;
   const d = value as ChatDraft;
-  if (typeof d.title !== "string" || typeof d.content !== "string" || !validRequestId(d.requestId)) return false;
+  if (!validDraftText(d) || !validRequestId(d.requestId)) return false;
   return d.postId === null
     ? d.basePostUpdatedAt === null && d.postVersion === null && d.categoryId === null && d.expiresAt === null
     : positiveId(d.postId) && validVersion(d.postVersion) && validBaseTime(d.basePostUpdatedAt) && positiveId(d.categoryId) && validExpiry(d.expiresAt);
@@ -23,7 +31,7 @@ export async function askSpringQuestion(input: ChatQuestion, signal?: AbortSigna
   const data = await editRequest<ChatAnswer>("/ai/chat", "POST", input, signal);
   if (typeof data?.answer !== "string" || !Array.isArray(data.sources)) throw new Error("AI 응답 형식이 올바르지 않습니다.");
   // Legacy results can still display their answer, but cannot start an edit.
-  if (data.draft !== null && !isChatDraft(data.draft)) return {...data, draft: null, draftWarning: INVALID_AI_DRAFT};
+  if (data.draft !== null && !isChatDraft(data.draft)) return {...data, draft: null, draftWarning: data.draft && !validDraftText(data.draft) ? INVALID_DRAFT_TEXT : INVALID_AI_DRAFT};
   return data;
 }
 
@@ -38,6 +46,7 @@ export function clearDraftTransfers() {
 export function selectChatDraft(draft: unknown, userId: number): string {
   if (!positiveId(userId) || !sessionStorage.getItem("accessToken")) throw new Error("로그인이 필요합니다.");
   if (!isChatDraft(draft)) throw new Error(INVALID_AI_DRAFT);
+  if (draft.expiresAt !== null && Date.parse(draft.expiresAt) <= Date.now()) throw new Error(EXPIRED_AI_DRAFT);
   sessionStorage.setItem(TRANSFER_PREFIX + draft.requestId, JSON.stringify({userId, draft}));
   return `${draft.postId === null ? "/posts/new" : `/posts/${draft.postId}/edit`}?aiRequestId=${encodeURIComponent(draft.requestId)}`;
 }
@@ -48,5 +57,6 @@ export function consumeChatDraft(requestId: string, userId: number, postId: numb
   sessionStorage.removeItem(key);
   const stored = raw ? JSON.parse(raw) : null;
   if (stored?.userId !== userId || !isChatDraft(stored.draft) || stored.draft.requestId !== requestId || stored.draft.postId !== postId) throw new Error(INVALID_AI_DRAFT);
+  if (stored.draft.expiresAt !== null && Date.parse(stored.draft.expiresAt) <= Date.now()) throw new Error(EXPIRED_AI_DRAFT);
   return stored.draft;
 }

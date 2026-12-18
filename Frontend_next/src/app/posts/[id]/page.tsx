@@ -2,11 +2,13 @@
 
 import { useEffect, useState, type MouseEvent } from "react";
 import Link from "next/link";
+import { UserRound } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import CommentForm from "@/components/post/CommentForm";
 import CommentList from "@/components/post/CommentList";
 import MarkdownViewer from "@/components/post/MarkdownViewer";
 import PostOwnerActions from "@/components/post/PostOwnerActions";
+import { PostAiSummary } from "@/components/post-ai-summary";
 import { formatDate } from "@/lib/format";
 import { getListUrl, getPost } from "@/lib/posts";
 import { useAuth } from "@/components/auth-context"; // JUNES 파일: import만 해요
@@ -112,7 +114,7 @@ export default function PostDetailPage() {
 
   if (loading || error || !post) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-6 py-10 text-center">
+      <main className="mx-auto w-full max-w-[55.2rem] px-6 py-10 text-center">
         <p className="text-gray-500">
           {loading
             ? "게시글을 불러오는 중..."
@@ -130,7 +132,7 @@ export default function PostDetailPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-10">
+    <main className="mx-auto w-full max-w-[55.2rem] px-6 py-10">
       <Link
         href="/posts"
         onClick={goToList}
@@ -152,13 +154,17 @@ export default function PostDetailPage() {
           {post.title}
         </h1>
 
-        <p className="mt-3 text-sm text-gray-500">
-          <span className="font-medium text-gray-700">
-            {post.author.nickname}
-          </span>
-          {" · "}
-          {formatDate(post.createdAt)}
-        </p>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <p className="min-w-0 text-sm text-gray-500">
+            <span className="inline-flex items-center gap-1 align-middle font-medium text-gray-700">
+              <UserRound size={14} strokeWidth={1.75} aria-hidden="true" />
+              {post.author.nickname}
+            </span>
+            {" · "}
+            {formatDate(post.createdAt)}
+          </p>
+          <PostAiSummary key={post.id} postId={post.id} />
+        </div>
 
         <div className="mt-8 border-t border-gray-100 pt-8">
           <MarkdownViewer content={post.content} />

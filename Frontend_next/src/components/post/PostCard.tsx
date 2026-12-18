@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { UserRound } from "lucide-react";
 import { formatDate } from "@/lib/format";
 import type { PostSummary } from "@/types/post";
 
@@ -19,7 +20,7 @@ export default function PostCard({ post }: { post: PostSummary }) {
 
       {/* 아랫줄: 작성자 · 날짜 · 댓글 수 */}
       <p className="mt-2 text-sm text-gray-500">
-        <span className="font-medium text-gray-700">{post.author.nickname}</span>
+        <span className="inline-flex items-center gap-1 align-middle font-medium text-gray-700"><UserRound size={14} strokeWidth={1.75} aria-hidden="true" />{post.author.nickname}</span>
         {" · "}
         {formatDate(post.createdAt)}
         {" · "}
