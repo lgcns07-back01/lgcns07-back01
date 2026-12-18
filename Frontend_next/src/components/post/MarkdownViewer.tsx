@@ -1,13 +1,15 @@
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { remarkEditorEmptyLines } from "@/lib/post-markdown";
 
 // 게시글 본문(Markdown)을 읽기 좋은 화면으로 그려 주는 컴포넌트
 // 본문 속 HTML 태그(<script> 등)는 실행하지 않고 무시해요 (XSS 방지)
+// 에디터가 빈 줄 대신 넣는 <br />만 실제 빈 줄로 그려요
 export default function MarkdownViewer({ content }: { content: string }) {
   return (
     <div className="leading-relaxed text-gray-800 [&>:first-child]:mt-0">
       <Markdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, remarkEditorEmptyLines]}
         components={{
           h1: ({ children }) => <h1 className="mt-8 mb-4 text-2xl font-bold text-gray-900">{children}</h1>,
           h2: ({ children }) => <h2 className="mt-8 mb-3 text-xl font-bold text-gray-900">{children}</h2>,
