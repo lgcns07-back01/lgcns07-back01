@@ -23,3 +23,22 @@ WHERE k.TABLE_SCHEMA = DATABASE()
 -- 결과가 두 행인지 확인한다. 누락된 외래 키가 있으면 SHOW CREATE TABLE 결과를 먼저 확인한다.
 -- migration_sql이 있는 행은 생성된 ALTER 문을 검토한 뒤 적용하고 위 조회를 반복한다.
 -- 게시글 카테고리(posts.category_id)의 삭제 제한과 초안 작성자 외래 키는 유지한다.
+
+
+-- 1. comments.content 타입 확인 (이미 text인지 검증, DDL 미실행)
+SELECT COLUMN_TYPE, IS_NULLABLE
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA = DATABASE()
+  AND TABLE_NAME = 'comments'
+  AND COLUMN_NAME = 'content';
+
+-- 2. 구 DB가 varchar(255)이고 text가 아닐 때만 실행할 승격 DDL (현재 DB가 text면 불필요)
+SELECT CASE
+           WHEN COLUMN_TYPE <> 'text' THEN
+               CONCAT('ALTER TABLE `comments` MODIFY COLUMN `content` TEXT ',
+                      IF(IS_NULLABLE = 'NO', 'NOT NULL', 'NULL'), ';')
+           END AS comment_migration_sql
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA = DATABASE()
+  AND TABLE_NAME = 'comments'
+  AND COLUMN_NAME = 'content';
