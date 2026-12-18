@@ -1,0 +1,25 @@
+{
+  "description": "RAG 품질 평가 세트. 일반 12, 경계 4, 함정 4. expectedSources 중 하나가 검색되면 근거 적중",
+  "items": [
+    { "id": "G01", "type": "general", "question": "PasswordEncoder는 비밀번호를 어떻게 저장해?", "expectedSources": ["spring-security/features/authentication/password-storage.adoc"], "answerable": true },
+    { "id": "G02", "type": "general", "question": "DelegatingPasswordEncoder는 무슨 일을 해?", "expectedSources": ["spring-security/features/authentication/password-storage.adoc"], "answerable": true },
+    { "id": "G03", "type": "general", "question": "리소스 서버가 JWT를 받으면 무엇을 검증해?", "expectedSources": ["spring-security/servlet/oauth2/resource-server/jwt.adoc"], "answerable": true },
+    { "id": "G04", "type": "general", "question": "CSRF 공격은 어떻게 막아?", "expectedSources": ["spring-security/servlet/exploits/csrf.adoc"], "answerable": true },
+    { "id": "G05", "type": "general", "question": "Spring Security에서 CORS는 어떻게 설정해?", "expectedSources": ["spring-security/servlet/integrations/cors.adoc"], "answerable": true },
+    { "id": "G06", "type": "general", "question": "@PreAuthorize는 어떻게 써?", "expectedSources": ["spring-security/servlet/authorization/method-security.adoc"], "answerable": true },
+    { "id": "G07", "type": "general", "question": "SecurityFilterChain은 무엇이야?", "expectedSources": ["spring-security/servlet/architecture.adoc"], "answerable": true },
+    { "id": "G08", "type": "general", "question": "@Transactional은 어떤 예외에서 롤백돼?", "expectedSources": ["spring-framework/data-access/transaction/declarative/rolling-back.adoc", "spring-framework/data-access/transaction/declarative/annotations.adoc"], "answerable": true },
+    { "id": "G09", "type": "general", "question": "스프링 부트 자동 설정이 뭐야?", "expectedSources": ["spring-boot/using/auto-configuration.adoc"], "answerable": true },
+    { "id": "G10", "type": "general", "question": "@Profile은 어떻게 써?", "expectedSources": ["spring-boot/features/profiles.adoc"], "answerable": true },
+    { "id": "G11", "type": "general", "question": "쿼리 메서드 이름은 어떻게 지어?", "expectedSources": ["spring-data-jpa/jpa/query-methods.adoc"], "answerable": true },
+    { "id": "G12", "type": "general", "question": "Spring Data JPA 프로젝션은 뭐야?", "expectedSources": ["spring-data-jpa/repositories/projections.adoc"], "answerable": true },
+    { "id": "B01", "type": "boundary", "question": "회원 비밀번호를 안전하게 보관하려면 어떻게 해야 해?", "expectedSources": ["spring-security/features/authentication/password-storage.adoc"], "answerable": true },
+    { "id": "B02", "type": "boundary", "question": "로그인한 사람만 특정 주소에 들어오게 하려면?", "expectedSources": ["spring-security/servlet/authorization/authorize-http-requests.adoc"], "answerable": true },
+    { "id": "B03", "type": "boundary", "question": "개발할 때와 서버에 올릴 때 설정을 다르게 쓰고 싶어", "expectedSources": ["spring-boot/features/profiles.adoc", "spring-boot/features/external-config.adoc"], "answerable": true },
+    { "id": "B04", "type": "boundary", "question": "컨트롤러에서 난 에러를 한 곳에서 처리하고 싶어", "expectedSources": ["spring-framework/web/webmvc/mvc-controller/ann-exceptionhandler.adoc"], "answerable": true },
+    { "id": "T01", "type": "trap", "question": "Kafka 컨슈머는 어떻게 만들어?", "expectedSources": [], "answerable": false },
+    { "id": "T02", "type": "trap", "question": "카카오 로그인은 어떻게 붙여?", "expectedSources": [], "answerable": false },
+    { "id": "T03", "type": "trap", "question": "Spring Batch 잡은 어떻게 만들어?", "expectedSources": [], "answerable": false },
+    { "id": "T04", "type": "trap", "question": "오늘 점심 뭐 먹을까?", "expectedSources": [], "answerable": false }
+  ]
+}

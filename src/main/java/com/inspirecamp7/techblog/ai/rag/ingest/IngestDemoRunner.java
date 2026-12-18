@@ -12,6 +12,7 @@ import java.util.List;
  *  --demo=chunking                청크 크기 비교 (API 호출 없음)
  *  --demo=ingest                  전체 문서 적재
  *  --demo=ingest --source=경로     문서 1개만 적재
+ *  --demo=eval                    RAG 품질 평가 (RagEvalRunner 가 실행한다)
  */
 @Component
 public class IngestDemoRunner implements ApplicationRunner {
@@ -41,7 +42,10 @@ public class IngestDemoRunner implements ApplicationRunner {
                     sources.forEach(ingestionService::ingest);
                 }
             }
-            default -> System.out.println("사용 가능: chunking | ingest");
+            case "eval" -> {
+                // RagEvalRunner 가 처리한다
+            }
+            default -> System.out.println("사용 가능: chunking | ingest | eval");
         }
     }
 }
