@@ -9,12 +9,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [loadingUser, setLoadingUser] = useState(true);
   const active = useRef<AbortController | null>(null);
-  function load(token: string) {
+  function load(token: string | null) {
     active.current?.abort();
     const controller = new AbortController();
     active.current = controller;
-    setLoadingUser(true);
-    getCurrentUser(controller.signal).then(value => {
+    const lookup = token ? getCurrentUser(controller.signal) : Promise.resolve(null);
+    lookup.then(value => {
       if (!controller.signal.aborted && sessionStorage.getItem("accessToken") === token) setUser(value);
     }).catch(() => {
       if (!controller.signal.aborted) setUser(null);
@@ -24,7 +24,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
   useEffect(() => {
     const token = sessionStorage.getItem("accessToken");
-    if (token) load(token); else setLoadingUser(false);
+    load(token);
     return () => active.current?.abort();
   }, []);
   function logout() {
@@ -34,7 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
     setLoadingUser(false);
   }
-  return <AuthContext.Provider value={{ user, loadingUser, onLogin: result => {clearDraftTransfers();setUser(null);load(result.accessToken);}, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, loadingUser, onLogin: result => {clearDraftTransfers();setUser(null);setLoadingUser(true);load(result.accessToken);}, logout }}>{children}</AuthContext.Provider>;
 }
 const subscribeHydration = () => () => {};
 const clientSnapshot = () => true;

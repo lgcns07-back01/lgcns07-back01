@@ -11,7 +11,7 @@
 .nav a { color: var(--header-muted); }
 .nav a[aria-current="page"] { color: var(--header-text); }
 .nav a:hover { color: var(--header-green); }
-.actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-left: auto; font-size: 14px; line-height: 1.5; white-space: nowrap; }
+.actions { min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-left: auto; font-size: 14px; line-height: 1.5; white-space: nowrap; }
 .primary, .outline { display: inline-flex; justify-content: center; align-items: center; padding: 10px 20px; border: 1px solid transparent; border-radius: 8px; font-size: 14px; line-height: 1.5; }
 .primary { background: var(--header-green); color: #fff; }
 .primary:hover { background: #047857; }
@@ -55,3 +55,11 @@
 /* Administrator menu section */
 .menuDivider { height: 1px; margin: 4px 2px; background: var(--header-border); }
 .adminMenuLabel { padding: 5px 12px 2px; color: var(--header-muted); font-size: 11px; font-weight: 500; line-height: 1.4; }
+
+/* Reserve the same auth space before and after hydration. */
+.authSlot { display:flex; align-items:center; justify-content:flex-end; gap:12px; flex:0 0 296px; min-height:43px; }
+.authPlaceholder { display:flex; align-items:center; justify-content:flex-end; gap:12px; width:100%; }
+.authPlaceholder span { display:block; height:32px; width:96px; background:#f2f4f3; border-radius:8px; }
+.authPlaceholder span:last-child { width:150px; }
+@media (max-width:800px) { .authSlot { flex:0 0 256px; gap:8px; } .authPlaceholder span:last-child { width:120px; } }
+@media (max-width:480px) { .authSlot { flex:0 1 236px; } }

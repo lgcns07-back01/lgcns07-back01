@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUp, Bot, CheckCircle2, Undo2 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { normalizeAiMarkdown } from "@/lib/post-markdown";
 import { askSpringQuestion, type ChatAnswer, type ChatDraft } from "@/lib/chat";
 import { buildWritingQuestion, getDraftDisposition, sameSnapshot, type Snapshot, type WritingMode } from "./ai-writing";
 import styles from "./post-form.module.css";
@@ -33,7 +34,7 @@ export default function AiWritingPanel({postId,read,apply,ready,hidden}:{
   const conversation = useRef<string|null>(null);
   const scroll = useRef<HTMLDivElement>(null);
   const latest = useRef({postId,read,apply,ready});
-  latest.current = {postId,read,apply,ready};
+  useLayoutEffect(()=>{latest.current = {postId,read,apply,ready};},[postId,read,apply,ready]);
 
   useEffect(()=>()=>active.current?.abort(),[]);
   useEffect(()=>{if(scroll.current)scroll.current.scrollTop=scroll.current.scrollHeight;},[turns,busy,hidden,pending]);
@@ -52,7 +53,7 @@ export default function AiWritingPanel({postId,read,apply,ready,hidden}:{
     try {
       const before = latest.current.read();
       // Only the title and text are applied. The existing draft ID, version, category and edit record remain untouched.
-      latest.current.apply({title:draft.title,content:draft.content});
+      latest.current.apply({title:draft.title,content:normalizeAiMarkdown(draft.content)});
       setUndo({id,before});
       setPending(null);
       updateTurn(id,{status:"에디터에 반영되었습니다.",applied:true});
@@ -96,7 +97,9 @@ export default function AiWritingPanel({postId,read,apply,ready,hidden}:{
       updateTurn(id,{answer:result});
       const disposition=getDraftDisposition(result.draft,requestMode,latest.current.postId);
       if(disposition==="answer-only") {
-        if(!result.draftWarning)updateTurn(id,{status:"에디터 내용 변경 없음"});
+        if(!result.draftWarning)updateTurn(id,{status:requestMode==="write"
+          ?"AI가 게시글 초안을 반환하지 않았습니다. 작성·수정 요청을 다시 시도해 주세요."
+          :"에디터 내용 변경 없음"});
       } else if(disposition==="question-mode") {
         updateTurn(id,{status:"질문 모드에서는 초안을 적용하지 않습니다. 작성·수정 모드에서 요청해 주세요."});
       } else if(disposition==="wrong-target") {

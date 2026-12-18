@@ -35,15 +35,18 @@ export function CategorySettingsModal({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  async function load(signal: AbortSignal) {
-    setLoading(true); setListError("");
-    try {
-      const data = await request("GET", signal);
+  function load(signal: AbortSignal) {
+    return request("GET", signal).then(data => {
       if (!Array.isArray(data)) throw new Error("카테고리 응답 형식이 올바르지 않습니다.");
       if (!signal.aborted) setCategories(data);
-    } catch (e) {
+    }).catch(e => {
       if (!signal.aborted) setListError(e instanceof TypeError ? "서버에 연결할 수 없습니다." : e instanceof Error ? e.message : "목록 조회에 실패했습니다.");
-    } finally { if (!signal.aborted) setLoading(false); }
+    }).finally(() => { if (!signal.aborted) setLoading(false); });
+  }
+
+  function reload(signal: AbortSignal) {
+    setLoading(true); setListError("");
+    return load(signal);
   }
 
   useEffect(() => {
@@ -67,7 +70,7 @@ export function CategorySettingsModal({ onClose }: { onClose: () => void }) {
       await request("POST", signal, value);
       if (signal.aborted) return;
       setName(""); setNotice("카테고리가 생성되었습니다.");
-      await load(signal);
+      await reload(signal);
     } catch (e) {
       if (!signal.aborted) setError(e instanceof TypeError ? "서버에 연결할 수 없습니다." : e instanceof Error ? e.message : "카테고리 생성에 실패했습니다.");
     } finally { saving.current = false; if (!signal.aborted) setSubmitting(false); }
@@ -83,7 +86,7 @@ export function CategorySettingsModal({ onClose }: { onClose: () => void }) {
       if (signal.aborted) return;
       setCategories(previous => previous.filter(c => c.id !== category.id));
       setNotice("카테고리가 삭제되었습니다.");
-      await load(signal);
+      await reload(signal);
     } catch (e) {
       if (!signal.aborted) setError(e instanceof TypeError ? "서버에 연결할 수 없습니다." : e instanceof Error ? e.message : "카테고리 삭제에 실패했습니다.");
     } finally { saving.current = false; if (!signal.aborted) setDeleting(null); }
@@ -108,13 +111,13 @@ export function CategorySettingsModal({ onClose }: { onClose: () => void }) {
       </form>
       <div className={styles.listSection}>
         <h3>등록된 카테고리 {!loading && !listError && <span>{categories.length}개</span>}</h3>
-        {loading ? <p>불러오는 중…</p> : listError ? <p role="alert">{listError} <button type="button" onClick={() => { if (controller.current) void load(controller.current.signal); }}>다시 시도</button></p> : categories.length ? <ul>{categories.map(c => <li key={c.id}><span>{c.name}</span><button type="button" className={styles.delete} aria-label={`${c.name} 삭제`} title={`${c.name} 삭제`} disabled={submitting || deleting !== null} onClick={() => setPendingDelete(c)}>{deleting === c.id ? "…" : <X size={14} aria-hidden="true"/>}</button></li>)}</ul> : <p>등록된 카테고리가 없습니다.</p>}
+        {loading ? <p>불러오는 중…</p> : listError ? <p role="alert">{listError} <button type="button" onClick={() => { if (controller.current) void reload(controller.current.signal); }}>다시 시도</button></p> : categories.length ? <ul>{categories.map(c => <li key={c.id}><span>{c.name}</span><button type="button" className={styles.delete} aria-label={`${c.name} 삭제`} title={`${c.name} 삭제`} disabled={submitting || deleting !== null} onClick={() => setPendingDelete(c)}>{deleting === c.id ? "…" : <X size={14} aria-hidden="true"/>}</button></li>)}</ul> : <p>등록된 카테고리가 없습니다.</p>}
       </div>
       </div>
       {pendingDelete && <div className={styles.confirmOverlay}>
         <div className={styles.confirmCard} role="alertdialog" aria-modal="true" aria-labelledby="category-delete-title" aria-describedby="category-delete-description">
           <h3 id="category-delete-title"><Trash2 size={19}/> 카테고리 삭제</h3>
-          <p id="category-delete-description">'{pendingDelete.name}' 카테고리를 삭제하시겠습니까?</p>
+          <p id="category-delete-description">&apos;{pendingDelete.name}&apos; 카테고리를 삭제하시겠습니까?</p>
           <div className={styles.confirmActions}>
             <button type="button" ref={el => { el?.focus(); }} onClick={() => setPendingDelete(null)}>취소</button>
             <button type="button" className={styles.confirmDelete} onClick={() => void remove(pendingDelete)}>삭제</button>
