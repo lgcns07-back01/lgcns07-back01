@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Settings, Plus, X, Trash2 } from "lucide-react";
+import { X, Trash2 } from "lucide-react";
 import styles from "./category-settings-modal.module.css";
 
 type Category = { id: number; name: string; postCount?: number };
@@ -96,20 +96,20 @@ export function CategorySettingsModal({ onClose }: { onClose: () => void }) {
     <section className={styles.card}>
       <div inert={pendingDelete !== null}>
       <button type="button" className={styles.close} aria-label="닫기" disabled={submitting || deleting !== null} onClick={onClose}><X size={20}/></button>
-      <h2 id="category-settings-title"><Settings size={21}/> 카테고리 설정</h2>
-      <p className={styles.description}>게시글에 사용할 카테고리를 관리합니다.</p>
-      <div className={styles.listSection}>
-        <h3>등록된 카테고리</h3>
-        {loading ? <p>불러오는 중…</p> : listError ? <p role="alert">{listError} <button type="button" onClick={() => { if (controller.current) void load(controller.current.signal); }}>다시 시도</button></p> : categories.length ? <ul>{categories.map(c => <li key={c.id}><span>{c.name}</span><button type="button" className={styles.delete} aria-label={`${c.name} 삭제`} title={`${c.name} 삭제`} disabled={submitting || deleting !== null} onClick={() => setPendingDelete(c)}>{deleting === c.id ? "…" : <X size={13}/>}</button></li>)}</ul> : <p>등록된 카테고리가 없습니다.</p>}
-      </div>
+      <h2 id="category-settings-title">카테고리 관리</h2>
       <form onSubmit={submit} className={styles.form}>
-        <label htmlFor="category-name">새 카테고리 생성</label>
-        <input id="category-name" autoFocus value={name} maxLength={30} required disabled={submitting || deleting !== null} onChange={e => { setName(e.target.value); setError(""); setNotice(""); }} placeholder="카테고리 이름을 입력하세요"/>
-        <span className={styles.count}>{name.length}/30</span>
+        <div className={styles.inputRow}>
+          <input id="category-name" aria-label="새 카테고리 이름" autoFocus value={name} maxLength={30} required disabled={submitting || deleting !== null} onChange={e => { setName(e.target.value); setError(""); setNotice(""); }} placeholder="새 카테고리 이름"/>
+          <button className={styles.submit} disabled={submitting || deleting !== null || !name.trim()} type="submit">{submitting ? "추가 중…" : "추가"}</button>
+        </div>
+        {name.length > 0 && <span className={styles.count}>{name.length}/30</span>}
         {error && <p role="alert" className={styles.error}>{error}</p>}
         {notice && <p role="status" className={styles.notice}>{notice}</p>}
-        <button className={styles.submit} disabled={submitting || deleting !== null || !name.trim()} type="submit"><Plus size={17}/>{submitting ? "생성 중…" : "카테고리 생성"}</button>
       </form>
+      <div className={styles.listSection}>
+        <h3>등록된 카테고리 {!loading && !listError && <span>{categories.length}개</span>}</h3>
+        {loading ? <p>불러오는 중…</p> : listError ? <p role="alert">{listError} <button type="button" onClick={() => { if (controller.current) void load(controller.current.signal); }}>다시 시도</button></p> : categories.length ? <ul>{categories.map(c => <li key={c.id}><span>{c.name}</span><button type="button" className={styles.delete} aria-label={`${c.name} 삭제`} title={`${c.name} 삭제`} disabled={submitting || deleting !== null} onClick={() => setPendingDelete(c)}>{deleting === c.id ? "…" : <X size={14} aria-hidden="true"/>}</button></li>)}</ul> : <p>등록된 카테고리가 없습니다.</p>}
+      </div>
       </div>
       {pendingDelete && <div className={styles.confirmOverlay}>
         <div className={styles.confirmCard} role="alertdialog" aria-modal="true" aria-labelledby="category-delete-title" aria-describedby="category-delete-description">
