@@ -11,8 +11,8 @@ export function SearchResults({keyword}:{keyword:string}){
  const {close}=useSearch();const [page,setPage]=useState(0);const [data,setData]=useState<PageResponse<PostSummary>|null>(null);const [error,setError]=useState<string | null>(null);const [retry,setRetry]=useState(0);const [loading,setLoading]=useState(true);
  useEffect(()=>{const controller=new AbortController();const timer=setTimeout(async()=>{try{
  const base=process.env.NEXT_PUBLIC_API_BASE_URL||process.env.NEXT_PUBLIC_AUTH_API_URL||"";
- const params=new URLSearchParams({keyword,page:String(page),size:"10"});const token=sessionStorage.getItem("accessToken");
- const response=await fetch(`${base.replace(/\/$/,"")}/api/posts?${params}`,{signal:controller.signal,cache:"no-store",headers:token?{Authorization:`Bearer ${token}`}:{}});
+ const params=new URLSearchParams({keyword,page:String(page),size:"10"});
+ const response=await fetch(`${base.replace(/\/$/,"")}/api/posts?${params}`,{signal:controller.signal,cache:"no-store"});
  const result=await response.json().catch(()=>null);
  if(!response.ok)throw new Error(typeof result?.message === "string" && result.message.trim() ? result.message : "검색 결과를 불러오지 못했습니다.");if(!Array.isArray(result?.data?.content)||typeof result.data.totalPages!=="number"||typeof result.data.totalElements!=="number")throw new Error("검색 응답 형식이 올바르지 않습니다.");if(!controller.signal.aborted)setData(result.data);
  }catch(err){if(!controller.signal.aborted)setError(err instanceof TypeError ? "서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요." : err instanceof Error && err.message ? err.message : "검색 결과를 불러오지 못했습니다.");}finally{if(!controller.signal.aborted)setLoading(false);}},300);return()=>{clearTimeout(timer);controller.abort();};},[keyword,page,retry]);
