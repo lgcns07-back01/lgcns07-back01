@@ -30,6 +30,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import com.inspirecamp7.techblog.ai.rag.search.SpringDocRetriever;
 import com.inspirecamp7.techblog.ai.tool.PostAiTools;
+import com.inspirecamp7.techblog.domain.draft.service.DraftPreviewService;
 import com.inspirecamp7.techblog.domain.post.service.PostService;
 
 // 이전 대화를 기억하는지 확인한다. 가짜 AI 모델이 받은 메시지를 들여다보므로 OpenAI 를 부르지 않는다
@@ -43,7 +44,7 @@ class ChatMemoryTest {
     private final ChatMemory chatMemory = MessageWindowChatMemory.builder().maxMessages(10).build();
     private final SpringDocRetriever docRetriever = mock(SpringDocRetriever.class);
     private final ChatService chatService = new ChatService(ChatClient.create(model), docRetriever,
-            new PostAiTools(mock(PostService.class)), chatMemory);
+            new PostAiTools(mock(PostService.class), mock(DraftPreviewService.class)), chatMemory, new ChatDraftBuilder());
 
     @BeforeEach
     void setUp() {
