@@ -24,7 +24,7 @@ class ChatServiceTest {
     private final ChatClient chatClient = mock(ChatClient.class);
     private final SpringDocRetriever docRetriever = mock(SpringDocRetriever.class);
     private final ChatService chatService = new ChatService(chatClient, docRetriever, mock(PostAiTools.class),
-            mock(ChatMemory.class));
+            mock(ChatMemory.class), new ChatDraftBuilder());
 
     @BeforeEach
     void setUp() {
