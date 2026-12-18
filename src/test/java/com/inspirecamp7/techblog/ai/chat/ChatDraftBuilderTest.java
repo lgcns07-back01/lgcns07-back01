@@ -111,7 +111,7 @@ class ChatDraftBuilderTest {
         Outcome outcome = late.build(ME, 1L, "고친 제목", "고친 본문", record);
 
         assertThat(outcome.draft()).isNull();
-        assertThat(outcome.appendTo("수정안을 만들었습니다.")).isEqualTo(ChatDraftBuilder.EXPIRED);
+        assertThat(outcome.appendTo("수정안을 만들었습니다.")).startsWith(ChatDraftBuilder.EXPIRED).contains("고친 본문");
     }
 
     @Test
@@ -177,5 +177,34 @@ class ChatDraftBuilderTest {
                 .isEqualTo("초안을 작성했습니다.\n\n" + ChatDraftBuilder.DRAFT_GUIDE);
         assertThat(outcome.appendTo("초안입니다. 임시저장도 할 수 있어요.")).isEqualTo("초안입니다. 임시저장도 할 수 있어요.");
         assertThat(new Outcome(null, null).appendTo("그냥 답")).isEqualTo("그냥 답");
+    }
+
+    @Test
+    void 수정용으로_열고_글_번호를_빼먹으면_새_글로_만들지_않고_다시_묻는다() {
+        openMyPost(1L);
+
+        Outcome outcome = builder.build(ME, null, "고친 제목", "고친 본문", record);
+
+        assertThat(outcome.draft()).isNull();
+        assertThat(outcome.notice()).isEqualTo(ChatDraftBuilder.CHECK_TARGET);
+    }
+
+    @Test
+    void 새_글을_부탁했으면_AI가_글_번호를_넣어도_새_글로_만든다() {
+        openMyPost(1L);
+
+        Outcome outcome = builder.build(ME, 1L, "새 제목", "새 본문", record, true);
+
+        assertThat(outcome.draft()).isEqualTo(new LinkedDraft(NEW_ID, null, null, "새 제목", "새 본문"));
+    }
+
+    @Test
+    void 다른_글과_똑같이_바꾼_것은_고친_것으로_본다() {
+        openMyPost(1L);
+        record.rememberRead(2L, "둘째 제목", "둘째 본문");
+
+        Outcome outcome = builder.build(ME, 1L, "둘째 제목", "둘째 본문", record);
+
+        assertThat(outcome.draft()).isEqualTo(new LinkedDraft(EDIT_ID, 1L, BASE, "둘째 제목", "둘째 본문"));
     }
 }

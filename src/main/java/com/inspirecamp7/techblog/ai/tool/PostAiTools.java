@@ -49,7 +49,7 @@ public class PostAiTools {
                         "내 게시글 전체 %d개 중 최근 %d개:\n".formatted(posts.totalElements(), posts.content().size()), ""));
     }
 
-    @Tool(description = "게시글 번호로 게시글 하나의 제목, 작성자 닉네임, 본문을 조회합니다. 게시글 내용을 묻거나 요약할 때 사용합니다. 글을 고쳐 달라는 요청에는 사용하지 않습니다.")
+    @Tool(description = "게시글 번호로 게시글 하나의 제목, 작성자 닉네임, 본문을 조회합니다. 게시글 내용을 묻거나 요약할 때, 다른 글을 참고해서 새 글을 쓸 때 사용합니다. 그 글을 고쳐 달라는 요청에는 사용하지 않습니다.")
     public String getPostDetail(@ToolParam(description = "조회할 게시글 번호") Long postId, ToolContext toolContext) {
         Detail post = findPost(postId);
         if (post == null) {
@@ -62,7 +62,7 @@ public class PostAiTools {
                 .formatted(post.id(), post.title(), post.author().nickname(), post.content());
     }
 
-    @Tool(description = "글을 고쳐 달라는 요청(더 쉽게, 더 짧게, 제목만 변경 포함)에 반드시 사용합니다. 로그인한 사용자가 작성자인지 확인하고, 본인 글이면 기존 제목과 본문을 반환합니다.")
+    @Tool(description = "글을 고쳐 달라는 요청(더 쉽게, 더 짧게, 제목만 변경 포함)에 반드시 사용합니다. 글을 참고해서 새 글을 쓰는 요청에는 사용하지 않습니다. 로그인한 사용자가 작성자인지 확인하고, 본인 글이면 기존 제목과 본문을 반환합니다.")
     public String getMyPostForEdit(@ToolParam(description = "수정할 게시글 번호") Long postId, ToolContext toolContext) {
         Long userId = currentUserId();
         if (postId == null) {
