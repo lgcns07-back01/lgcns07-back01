@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonPropertyDescription;
 import com.inspirecamp7.techblog.ai.chat.dto.ChatResponseData;
 import com.inspirecamp7.techblog.ai.chat.dto.ChatResponseData.DocumentSourceDto;
 import com.inspirecamp7.techblog.ai.chat.dto.ChatResponseData.DraftPostDto;
+import com.inspirecamp7.techblog.ai.chat.dto.EditorSnapshot;
 import com.inspirecamp7.techblog.ai.exception.AiErrorCode;
 import com.inspirecamp7.techblog.ai.rag.ingest.IngestionService;
 import com.inspirecamp7.techblog.ai.rag.search.SpringDocRetriever;
@@ -12,7 +13,10 @@ import com.inspirecamp7.techblog.ai.tool.PostAiTools;
 import com.inspirecamp7.techblog.domain.draft.dto.DraftResponse.EditPreview;
 import com.inspirecamp7.techblog.global.exception.BusinessException;
 import com.inspirecamp7.techblog.global.security.details.CustomUserDetails;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
@@ -22,6 +26,7 @@ import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.document.Document;
 import org.springframework.dao.DataAccessException;
 import org.springframework.security.core.Authentication;
@@ -49,6 +54,9 @@ public class ChatService {
     private final PostAiTools postAiTools;
     private final ChatMemory chatMemory;
     private final ChatDraftBuilder draftBuilder;
+
+    // 대화마다 바로 앞에 수정안을 준 글 번호. "더 짧게 해 줘"가 어느 글인지 알 때 쓴다. 대화 기억처럼 서버를 끄면 사라진다
+    private final Map<String, Long> lastEdited = new ConcurrentHashMap<>();
 
     // AI 가 채울 칸. 칸마다 붙인 설명도 AI 에게 함께 간다
     // 코드를 넣을 칸이 없으면 AI 가 예제 코드를 초안 칸에 넣어서 화면에 나오지 않는다
@@ -78,8 +86,13 @@ public class ChatService {
 
     // AI 호출이 실패하면 502(AI_001)로 바꾼다. DB 오류는 그대로 두어 500이 되게 한다
     public ChatResponseData chat(String question, String conversationId) {
+        return chat(question, conversationId, null);
+    }
+
+    // editor : 글쓰기 화면에 지금 쓰여 있는 글. 챗봇 질문이면 null
+    public ChatResponseData chat(String question, String conversationId, EditorSnapshot editor) {
         try {
-            return answer(question, memoryKey(conversationId));
+            return answer(question, memoryKey(conversationId), editor);
         } catch (DataAccessException | BusinessException e) {
             throw e;
         } catch (RuntimeException e) {
@@ -88,26 +101,39 @@ public class ChatService {
         }
     }
 
-    private ChatResponseData answer(String question, String memoryKey) {
+    private ChatResponseData answer(String question, String memoryKey, EditorSnapshot editor) {
         List<String> previousQuestions = previousQuestions(memoryKey);
+        EditRequest edit = editor != null
+                ? EditRequest.forEditor(question)
+                : EditRequest.of(question, memoryKey == null ? null : lastEdited.get(memoryKey));
 
         // 이전 대화가 없는데 "그거"라고 하면 AI 가 엉뚱한 문서로 추측한다. AI 를 부르지 않고 되묻는다
-        if (previousQuestions.isEmpty() && REFERS_TO_PREVIOUS.matcher(question).find()) {
+        if (editor == null && edit.target() == null && previousQuestions.isEmpty() && REFERS_TO_PREVIOUS.matcher(question).find()) {
             return new ChatResponseData(ASK_WHAT_ANSWER, List.of(), null);
         }
 
+        // 이번 질문에서 읽은 글을 담는 보관함. 질문이 끝나면 버린다
+        ChatToolRecord record = new ChatToolRecord();
+
+        // 고칠 글이 정해졌으면 AI 를 부르기 전에 서버가 원문을 연다. 남의 글이나 없는 글이면 여기서 끝낸다
+        String original = null;
+        if (edit.target() != null) {
+            original = postAiTools.getMyPostForEdit(edit.target(), new ToolContext(record.toToolContext()));
+            if (record.refusal().isPresent()) {
+                return new ChatResponseData(record.refusal().get(), List.of(), null);
+            }
+        }
+
         // 1) 질문을 영어로 바꿔 관련 문서 조각을 찾는다. "그거 예제 보여줘"도 찾도록 이전 질문을 함께 본다
-        List<Document> docs = docRetriever.retrieve(searchText(question, previousQuestions));
+        List<Document> docs = docRetriever.retrieve(searchText(withTopic(question, editor), previousQuestions));
 
         // 2) 찾은 문서와 원래 질문을 함께 AI 에게 준다
         // 대화 기억에는 마지막 사용자 메시지(질문)와 답만 저장된다. 문서는 따로 보내야 기억에 쌓이지 않는다
         ChatClient.ChatClientRequestSpec request = blogChatClient.prompt()
-                .messages(new UserMessage(documentsText(docs)))
+                .messages(contextMessages(docs, original, edit.followUp(), editor))
                 .user(question)
                 .tools(postAiTools);
 
-        // 이번 질문에서 읽은 글을 담는 보관함. 질문이 끝나면 버린다
-        ChatToolRecord record = new ChatToolRecord();
         request = request.toolContext(record.toToolContext());
 
         if (memoryKey != null) {
@@ -125,11 +151,11 @@ public class ChatService {
 
         // 초안을 줄지, 어떤 번호를 붙일지는 ChatDraftBuilder 가 정한다
         Long userId = currentUserId();
-        ChatDraftBuilder.Outcome outcome = draftBuilder.build(
-                userId, payload.postId(), payload.draftTitle(), payload.draftContent(), record);
+        ChatDraftBuilder.Outcome outcome = buildDraft(payload, edit, userId, record, editor);
+        rememberEdited(memoryKey, edit, outcome.draft());
 
-        // 초안을 뺐는데 AI 의 "수정안을 만들었습니다"가 남지 않도록 답 전체를 안내로 바꾼다
-        if (ChatDraftBuilder.CHECK_TARGET.equals(outcome.notice())) {
+        // 초안을 뺐는데 AI 의 "수정안을 만들었습니다"나 참고 문서가 남지 않도록 답 전체를 안내로 바꾼다
+        if (outcome.replace()) {
             return new ChatResponseData(outcome.notice(), List.of(), null);
         }
 
@@ -152,6 +178,69 @@ public class ChatService {
         }
 
         return new ChatResponseData(outcome.appendTo(answer), sources, toDraftDto(outcome.draft(), userId, record));
+    }
+
+    private ChatDraftBuilder.Outcome buildDraft(AiDraftPayload payload, EditRequest edit, Long userId,
+                                                ChatToolRecord record, EditorSnapshot editor) {
+        String title = payload.draftTitle();
+        String content = payload.draftContent();
+        // "내용만", "제목만" 바꿔 달라고 했으면 나머지 칸은 원문을 쓴다
+        EditPreview preview = record.findEdit(userId, edit.target()).orElse(null);
+        if (preview != null) {
+            title = edit.keepTitle() ? preview.title() : title;
+            content = edit.keepContent() ? preview.content() : content;
+        }
+        // 글쓰기 화면이면 화면에 있던 글이 원문이다. 비어 있던 칸은 AI 가 쓴 것을 준다
+        if (editor != null) {
+            title = edit.keepTitle() && StringUtils.hasText(editor.title()) ? editor.title() : title;
+            content = edit.keepContent() && StringUtils.hasText(editor.content()) ? editor.content() : content;
+        }
+        // 고칠 글을 서버가 정했으면 AI 가 번호를 빼먹거나 잘못 적어도 그 글로 본다
+        Long postId = edit.target() != null ? edit.target() : payload.postId();
+
+        boolean hasDraft = StringUtils.hasText(title) && StringUtils.hasText(content);
+        if (hasDraft && !edit.newPost() && !edit.allows(postId)) {
+            return ChatDraftBuilder.Outcome.refuse(ChatDraftBuilder.CHECK_TARGET);
+        }
+        return draftBuilder.build(userId, postId, title, content, record, edit.newPost());
+    }
+
+    // 다음 질문이 "더 짧게 해 줘"일 때 쓸 글 번호를 적는다. 그사이 다른 이야기를 했으면 지운다
+    private void rememberEdited(String memoryKey, EditRequest edit, ChatDraftBuilder.LinkedDraft draft) {
+        if (memoryKey == null) {
+            return;
+        }
+        if (draft != null && draft.postId() != null) {
+            lastEdited.put(memoryKey, draft.postId());
+        } else if (draft != null || edit.target() == null) {
+            lastEdited.remove(memoryKey);
+        }
+    }
+
+    // 질문 앞에 함께 보낼 글 : 참고 문서, 그리고 고칠 글의 원문
+    private Message[] contextMessages(List<Document> docs, String original, boolean followUp,
+                                      EditorSnapshot editor) {
+        List<Message> messages = new ArrayList<>();
+        messages.add(new UserMessage(documentsText(docs)));
+        if (original != null) {
+            messages.add(new UserMessage("[고칠 글의 원문] 이미 조회했으므로 Tool을 다시 부르지 않는다. "
+                    + (followUp ? "이전 대화에서 만든 초안이 있으면 그 초안을 이어서 고친다.\n" : "\n") + original));
+        }
+        if (editor != null) {
+            messages.add(new UserMessage("""
+                    [편집 중인 글] 사용자가 글쓰기 화면에서 쓰고 있는 글이다. Tool로 저장된 글을 찾지 말고 이 글만 쓴다.
+                    작성이나 수정을 부탁하면 draftTitle과 draftContent에 글 전체를 넣고 postId는 null로 둔다.
+                    부탁하지 않은 부분은 줄이거나 빼지 말고 그대로 옮긴다. 질문이나 요약만 부탁하면 answer로만 답한다.
+                    제목: %s
+                    본문:
+                    %s""".formatted(editor.title(), editor.content())));
+        }
+        return messages.toArray(Message[]::new);
+    }
+
+    // "더 쉽게 고쳐 줘"만으로는 찾을 문서를 알 수 없어서 편집 중인 글의 제목을 함께 본다
+    private String withTopic(String question, EditorSnapshot editor) {
+        return editor == null || !StringUtils.hasText(editor.title()) ? question : editor.title() + " : " + question;
     }
 
     // 화면에 보낼 초안. 수정안이면 원문을 읽을 때 받은 기록을 함께 보낸다

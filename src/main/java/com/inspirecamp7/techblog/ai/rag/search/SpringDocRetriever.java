@@ -33,9 +33,14 @@ public class SpringDocRetriever {
     }
 
     public List<Document> retrieve(String question) {
+        return retrieve(question, true);
+    }
+
+    // translate 가 false 면 질문을 영어로 바꾸지 않고 그대로 찾는다 (RAG 품질 평가에서 전과 후를 비교할 때 쓴다)
+    public List<Document> retrieve(String question, boolean translate) {
         FilterExpressionBuilder b = new FilterExpressionBuilder();
         return vectorStore.similaritySearch(SearchRequest.builder()
-                .query(queryTranslator.toEnglish(question))
+                .query(translate ? queryTranslator.toEnglish(question) : question)
                 .topK(topK)
                 .similarityThreshold(threshold)
                 .filterExpression(b.eq(IngestionService.COLLECTION_KEY, IngestionService.COLLECTION).build())

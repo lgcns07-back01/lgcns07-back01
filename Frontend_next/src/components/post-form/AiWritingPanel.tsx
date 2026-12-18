@@ -6,7 +6,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { normalizeAiMarkdown } from "@/lib/post-markdown";
 import { askSpringQuestion, type ChatAnswer, type ChatDraft } from "@/lib/chat";
-import { buildWritingQuestion, getDraftDisposition, sameSnapshot, type Snapshot, type WritingMode } from "./ai-writing";
+import { validateWriting, getDraftDisposition, sameSnapshot, type Snapshot, type WritingMode } from "./ai-writing";
 import styles from "./post-form.module.css";
 
 type Turn = {
@@ -77,13 +77,8 @@ export default function AiWritingPanel({postId,read,apply,ready,hidden}:{
     if(!q||active.current||!ready||pending)return;
     const before=read();
     const requestMode=mode;
-    const prompt=buildWritingQuestion(q,before,requestMode);
-    if(prompt.length>1000) {
-      setNotice(requestMode==="write"
-        ?"현재 본문과 요청을 합하면 1,000자를 초과합니다. 일반 질문은 ‘질문’ 모드를 사용해 주세요."
-        :"질문은 1,000자 이하로 입력해 주세요.");
-      return;
-    }
+    const invalid=validateWriting(q,before,requestMode);
+    if(invalid) {setNotice(invalid);return;}
     const id=crypto.randomUUID();
     const controller=new AbortController();
     active.current=controller;
@@ -91,7 +86,7 @@ export default function AiWritingPanel({postId,read,apply,ready,hidden}:{
     setBusy(true);setQuestion("");setNotice("");
     setTurns(t=>[...t,{id,question:q}]);
     try {
-      const result=await askSpringQuestion({question:prompt,conversationId:conversation.current},controller.signal);
+      const result=await askSpringQuestion({question:q,conversationId:conversation.current,...(requestMode==="write"?{editor:{title:before.title,content:before.content}}:{})},controller.signal);
       if(controller.signal.aborted)return;
       // Preserve the server's answer and sources, even if applying the draft fails.
       updateTurn(id,{answer:result});

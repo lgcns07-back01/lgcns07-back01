@@ -8,13 +8,18 @@ export function sameSnapshot(a:Snapshot,b:Snapshot) {
   return a.title===b.title && a.content===b.content;
 }
 
-export function buildWritingQuestion(question:string, snapshot:Snapshot, mode:WritingMode) {
-  // Questions do not need the editor text, especially when it exceeds the existing API limit.
-  if(mode==="question")return question;
-  const instruction="질문·조회·요약만 요청하면 설명만 답하고, 현재 편집기 작성·수정 요청일 때만 제목과 전체 Markdown 본문 초안을 반환해 줘. 제공한 본문을 다듬을 때는 별도 원문 조회 없이 새 글 형태(postId:null)로 반환해 줘.";
-  return snapshot.title||snapshot.content
-    ? `현재 편집 중인 제목: ${snapshot.title}\n본문:\n${snapshot.content}\n\n사용자 요청: ${question}\n${instruction}`
-    : `사용자 요청: ${question}\n${instruction}`;
+// 서버의 EditorSnapshot 제한과 같은 값입니다.
+export const MAX_QUESTION = 1000;
+export const MAX_EDITOR_TITLE = 255;
+export const MAX_EDITOR_CONTENT = 4000;
+
+export function validateWriting(question:string, snapshot:Snapshot, mode:WritingMode):string|null {
+  if(question.length>MAX_QUESTION)return "질문은 1,000자 이하로 입력해 주세요.";
+  if(mode==="question")return null;
+  if(snapshot.title.length>MAX_EDITOR_TITLE)return "제목은 255자 이하로 줄여 주세요.";
+  if(snapshot.content.length>MAX_EDITOR_CONTENT)
+    return `AI 도우미는 본문 4,000자까지 고칠 수 있습니다. (현재 ${snapshot.content.length.toLocaleString("ko-KR")}자)`;
+  return null;
 }
 
 export function getDraftDisposition(draft:ChatDraft|null, mode:WritingMode, postId:number|null, now=Date.now()):DraftDisposition {

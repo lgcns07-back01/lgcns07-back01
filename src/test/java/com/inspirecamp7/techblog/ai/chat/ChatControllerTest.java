@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import com.inspirecamp7.techblog.ai.chat.dto.ChatResponseData;
 import com.inspirecamp7.techblog.ai.chat.dto.ChatResponseData.DocumentSourceDto;
+import com.inspirecamp7.techblog.ai.chat.dto.EditorSnapshot;
 import com.inspirecamp7.techblog.ai.chat.dto.DocumentSearchResponseData;
 import com.inspirecamp7.techblog.ai.exception.AiErrorCode;
 import com.inspirecamp7.techblog.domain.user.entitiy.User;
@@ -110,6 +111,28 @@ class ChatControllerTest {
         ask("{\"question\":\"" + "가".repeat(1001) + "\"}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.question").exists());
+
+        verifyNoInteractions(chatService);
+    }
+
+    @Test
+    @DisplayName("글쓰기 화면의 본문은 질문과 따로 받아 1000자를 넘어도 된다")
+    void acceptsLongEditorContent() throws Exception {
+        String content = "가".repeat(3000);
+        when(chatService.chat("더 쉽게 고쳐 줘", "chat-1", new EditorSnapshot("제목", content)))
+                .thenReturn(new ChatResponseData("고쳤습니다.", List.of(), null));
+
+        ask("{\"question\":\"더 쉽게 고쳐 줘\",\"conversationId\":\"chat-1\",\"editor\":{\"title\":\"제목\",\"content\":\""
+                + content + "\"}}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.answer").value("고쳤습니다."));
+    }
+
+    @Test
+    @DisplayName("글쓰기 화면의 본문이 4000자를 넘으면 AI를 부르지 않고 400을 준다")
+    void rejectsTooLongEditorContent() throws Exception {
+        ask("{\"question\":\"고쳐 줘\",\"editor\":{\"title\":\"제목\",\"content\":\"" + "가".repeat(4001) + "\"}}")
+                .andExpect(status().isBadRequest());
 
         verifyNoInteractions(chatService);
     }

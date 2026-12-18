@@ -85,6 +85,16 @@ public class ChatToolRecord {
         return Optional.ofNullable(editPreviews.get(key(userId, postId)));
     }
 
+    // 이번 질문에서 수정용으로 연 글이 하나라도 있는지
+    public boolean hasEdit() {
+        return !editPreviews.isEmpty();
+    }
+
+    // 고친다는 그 글의 원문과 똑같은지. 다른 글과 같아진 것은 고친 것으로 본다
+    public static boolean isUnchanged(EditPreview original, String title, String content) {
+        return same(original.title(), title) && same(original.content(), content);
+    }
+
     // 읽기만 한 글을 적어 둔다. 그 글을 그대로 옮긴 초안을 걸러 낼 때 쓴다
     public void rememberRead(Long postId, String title, String content) {
         if (postId != null) {
