@@ -69,7 +69,7 @@ export async function getCurrentUser(signal?: AbortSignal): Promise<CurrentUser>
   const result = (await response.json().catch(() => null)) as ApiSuccess<CurrentUser> | ApiFailure | CurrentUser | null;
   const envelope = result && "success" in result ? result : null;
   if (!response.ok || envelope?.success === false) {
-    if (response.status === 401) sessionStorage.removeItem("accessToken");
+    if (response.status === 401 && !signal?.aborted && sessionStorage.getItem("accessToken") === token) sessionStorage.removeItem("accessToken");
     const error = result as { code?: string; message?: string } | null;
     throw new Error(error?.message || messages[error?.code ?? ""] || "회원 정보를 불러오지 못했어요.");
   }
