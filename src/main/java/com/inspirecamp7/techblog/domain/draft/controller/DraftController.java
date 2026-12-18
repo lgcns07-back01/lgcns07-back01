@@ -1,5 +1,7 @@
 package com.inspirecamp7.techblog.domain.draft.controller;
 
+import java.util.UUID;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.inspirecamp7.techblog.domain.draft.dto.DraftRequest;
 import com.inspirecamp7.techblog.domain.draft.dto.DraftResponse;
+import com.inspirecamp7.techblog.domain.draft.service.DraftPreviewService;
 import com.inspirecamp7.techblog.domain.draft.service.DraftService;
 import com.inspirecamp7.techblog.global.response.ApiResponse;
 import com.inspirecamp7.techblog.global.security.details.CustomUserDetails;
@@ -29,6 +32,24 @@ import lombok.RequiredArgsConstructor;
 public class DraftController {
 
 	private final DraftService draftService;
+	private final DraftPreviewService previewService;
+
+	@PostMapping("/edit-previews")
+	public ResponseEntity<ApiResponse<DraftResponse.EditPreview>> openEdit(
+		@AuthenticationPrincipal CustomUserDetails userDetails,
+		@Valid @RequestBody DraftRequest.OpenEdit request
+	) {
+		var preview = previewService.openEdit(userDetails.getId(), request.postId());
+		return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.of(preview));
+	}
+
+	@PostMapping("/edit-previews/{requestId}/renew")
+	public ApiResponse<DraftResponse.RenewedPreview> renewEdit(
+		@AuthenticationPrincipal CustomUserDetails userDetails,
+		@PathVariable UUID requestId
+	) {
+		return ApiResponse.of(previewService.renewEdit(userDetails.getId(), requestId));
+	}
 
 	@PostMapping
 	public ResponseEntity<ApiResponse<DraftResponse.Saved>> createDraft(

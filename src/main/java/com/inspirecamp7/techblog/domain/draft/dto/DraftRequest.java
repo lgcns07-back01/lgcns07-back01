@@ -11,6 +11,9 @@ import jakarta.validation.constraints.Size;
 
 public class DraftRequest {
 
+	public record OpenEdit(@NotNull @Positive Long postId) {
+	}
+
 	public record Create(
 
 		@NotNull
