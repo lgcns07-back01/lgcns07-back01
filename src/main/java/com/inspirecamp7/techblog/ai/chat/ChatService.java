@@ -7,8 +7,11 @@ import com.inspirecamp7.techblog.ai.chat.dto.ChatResponseData.DraftPostDto;
 import com.inspirecamp7.techblog.ai.exception.AiErrorCode;
 import com.inspirecamp7.techblog.ai.rag.ingest.IngestionService;
 import com.inspirecamp7.techblog.ai.rag.search.SpringDocRetriever;
+import com.inspirecamp7.techblog.ai.tool.ChatToolRecord;
 import com.inspirecamp7.techblog.ai.tool.PostAiTools;
+import com.inspirecamp7.techblog.domain.draft.dto.DraftResponse.EditPreview;
 import com.inspirecamp7.techblog.global.exception.BusinessException;
+import com.inspirecamp7.techblog.global.security.details.CustomUserDetails;
 import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -21,6 +24,7 @@ import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.document.Document;
 import org.springframework.dao.DataAccessException;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -44,6 +48,7 @@ public class ChatService {
     private final SpringDocRetriever docRetriever;
     private final PostAiTools postAiTools;
     private final ChatMemory chatMemory;
+    private final ChatDraftBuilder draftBuilder;
 
     // AI 가 채울 칸. 칸마다 붙인 설명도 AI 에게 함께 간다
     // 코드를 넣을 칸이 없으면 AI 가 예제 코드를 초안 칸에 넣어서 화면에 나오지 않는다
@@ -63,11 +68,12 @@ public class ChatService {
     ) {}
 
     public ChatService(ChatClient blogChatClient, SpringDocRetriever docRetriever, PostAiTools postAiTools,
-                       ChatMemory chatMemory) {
+                       ChatMemory chatMemory, ChatDraftBuilder draftBuilder) {
         this.blogChatClient = blogChatClient;
         this.docRetriever = docRetriever;
         this.postAiTools = postAiTools;
         this.chatMemory = chatMemory;
+        this.draftBuilder = draftBuilder;
     }
 
     // AI 호출이 실패하면 502(AI_001)로 바꾼다. DB 오류는 그대로 두어 500이 되게 한다
@@ -100,6 +106,10 @@ public class ChatService {
                 .user(question)
                 .tools(postAiTools);
 
+        // 이번 질문에서 읽은 글을 담는 보관함. 질문이 끝나면 버린다
+        ChatToolRecord record = new ChatToolRecord();
+        request = request.toolContext(record.toToolContext());
+
         if (memoryKey != null) {
             request = request.advisors(advisor -> advisor
                     .advisors(MessageChatMemoryAdvisor.builder(chatMemory).build())
@@ -113,12 +123,14 @@ public class ChatService {
             throw new BusinessException(AiErrorCode.AI_RESPONSE_FAILED);
         }
 
-        DraftPostDto draft = null;
-        if (payload.draftTitle() != null && !payload.draftTitle().isBlank()
-                && payload.draftContent() != null && !payload.draftContent().isBlank()) {
-            // TODO 수정안은 이번 요청의 getMyPostForEdit 기록과 postId가 일치할 때만 서버의 기준 시각을 연결한다.
-            // TODO 미리보기 저장 시 Draft에서 대조할 수 있도록 사용자와 requestId별로 검증된 원문 정보를 보관한다.
-            draft = new DraftPostDto(payload.postId(), payload.draftTitle(), payload.draftContent());
+        // 초안을 줄지, 어떤 번호를 붙일지는 ChatDraftBuilder 가 정한다
+        Long userId = currentUserId();
+        ChatDraftBuilder.Outcome outcome = draftBuilder.build(
+                userId, payload.postId(), payload.draftTitle(), payload.draftContent(), record);
+
+        // 초안을 뺐는데 AI 의 "수정안을 만들었습니다"가 남지 않도록 답 전체를 안내로 바꾼다
+        if (ChatDraftBuilder.CHECK_TARGET.equals(outcome.notice())) {
+            return new ChatResponseData(outcome.notice(), List.of(), null);
         }
 
         String code = payload.exampleCode();
@@ -139,9 +151,27 @@ public class ChatService {
             answer += codeBlock(code);
         }
 
-        // TODO 작성 후 임시저장 모드에서만 DraftService.create를 호출하고 재시도에는 같은 requestId를 사용한다.
-        // TODO DTO 검증이나 저장이 실패하면 생성 결과와 미저장 상태를 함께 반환한다.
-        return new ChatResponseData(answer, sources, draft);
+        return new ChatResponseData(outcome.appendTo(answer), sources, toDraftDto(outcome.draft(), userId, record));
+    }
+
+    // 화면에 보낼 초안. 수정안이면 원문을 읽을 때 받은 기록을 함께 보낸다
+    private DraftPostDto toDraftDto(ChatDraftBuilder.LinkedDraft draft, Long userId, ChatToolRecord record) {
+        if (draft == null) {
+            return null;
+        }
+        EditPreview preview = record.findEdit(userId, draft.postId()).orElse(null);
+        return new DraftPostDto(draft.postId(), draft.title(), draft.content(), draft.requestId(),
+                draft.basePostUpdatedAt(),
+                preview == null ? null : preview.postVersion(),
+                preview == null ? null : preview.categoryId(),
+                preview == null ? null : preview.expiresAt());
+    }
+
+    // 서버가 JWT 로 확인한 로그인 사용자 번호
+    private Long currentUserId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null && authentication.getPrincipal() instanceof CustomUserDetails user
+                ? user.getId() : null;
     }
 
     // AI 가 코드 상자 표시(```)까지 같이 보냈으면 그 줄을 지운다. 남겨 두면 상자가 중간에 닫힌다
