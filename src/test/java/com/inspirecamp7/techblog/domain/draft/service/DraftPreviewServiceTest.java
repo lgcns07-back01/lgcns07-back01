@@ -13,15 +13,19 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.inspirecamp7.techblog.domain.categories.entity.Category;
 import com.inspirecamp7.techblog.domain.draft.entity.DraftEditPreview;
 import com.inspirecamp7.techblog.domain.draft.exception.DraftErrorCode;
 import com.inspirecamp7.techblog.domain.draft.repository.DraftEditPreviewRepository;
@@ -37,6 +41,7 @@ class DraftPreviewServiceTest {
 
 	private static final Long USER_ID = 7L;
 	private static final Long POST_ID = 15L;
+	private static final UUID REQUEST_ID = UUID.randomUUID();
 	private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-17T01:00:00Z"), ZoneOffset.UTC);
 
 	@Mock PostRepository posts;
@@ -53,6 +58,9 @@ class DraftPreviewServiceTest {
 	void recordsTheVersionReadForEditing() {
 		LocalDateTime baseTime = LocalDateTime.parse("2026-12-17T09:40:00.123456");
 		Post post = givenPost();
+		Category category = mock(Category.class);
+		when(category.getId()).thenReturn(9L);
+		when(post.getCategory()).thenReturn(category);
 		when(post.isAuthor(USER_ID)).thenReturn(true);
 		when(post.getUpdatedAt()).thenReturn(baseTime);
 		when(post.getVersion()).thenReturn(3L);
@@ -62,6 +70,10 @@ class DraftPreviewServiceTest {
 
 		var result = service.openEdit(USER_ID, POST_ID);
 
+		assertThat(result.originalPostId()).isEqualTo(POST_ID);
+		assertThat(result.postVersion()).isEqualTo(3L);
+		assertThat(result.categoryId()).isEqualTo(9L);
+		assertThat(result.expiresAt()).isEqualTo(Instant.parse("2026-12-17T01:30:00Z"));
 		assertThat(result.title()).isEqualTo("제목");
 		assertThat(result.content()).isEqualTo("원문");
 		assertThat(result.basePostUpdatedAt()).isEqualTo(baseTime);
@@ -86,6 +98,48 @@ class DraftPreviewServiceTest {
 	@DisplayName("삭제된 글은 미리보기를 발급하지 않는다")
 	void rejectsMissingPost() {
 		assertRejected(PostErrorCode.NOT_FOUND);
+	}
+
+	@Test
+	@DisplayName("연장하면 원문을 다시 읽지 않고 잠근 기록의 만료만 현재 시각부터 30분으로 변경한다")
+	void renewsOnlyTheExpiry() {
+		var base = LocalDateTime.parse("2026-12-16T09:40:00.123456");
+		var preview = new DraftEditPreview(USER_ID, POST_ID, base, 0L, LocalDateTime.now(CLOCK).plusMinutes(1));
+		when(previews.findForUpdateByUserIdAndRequestId(USER_ID, REQUEST_ID)).thenReturn(Optional.of(preview));
+
+		var renewed = service.renewEdit(USER_ID, REQUEST_ID);
+
+		assertThat(renewed.requestId()).isEqualTo(REQUEST_ID);
+		assertThat(renewed.expiresAt()).isEqualTo(Instant.parse("2026-12-17T01:30:00Z"));
+		assertThat(preview.getExpiresAt()).isEqualTo(LocalDateTime.now(CLOCK).plusMinutes(30));
+		assertThat(preview.getBasePostUpdatedAt()).isEqualTo(base);
+		assertThat(preview.getBasePostVersion()).isZero();
+		verifyNoInteractions(posts);
+	}
+
+	@ParameterizedTest
+	@ValueSource(ints = {0, -1, -3600})
+	@DisplayName("만료 시각에 도달한 기록은 정리 작업 전에도 다시 연장할 수 없다")
+	void rejectsExpiredRenewal(int seconds) {
+		var expiresAt = LocalDateTime.now(CLOCK).plusSeconds(seconds);
+		var preview = new DraftEditPreview(USER_ID, POST_ID, expiresAt.minusHours(1), 0L, expiresAt);
+		when(previews.findForUpdateByUserIdAndRequestId(USER_ID, REQUEST_ID)).thenReturn(Optional.of(preview));
+
+		assertThatThrownBy(() -> service.renewEdit(USER_ID, REQUEST_ID))
+			.isInstanceOf(BusinessException.class)
+			.extracting("errorCode").isEqualTo(DraftErrorCode.DRAFT_EDIT_UNAVAILABLE);
+		assertThat(preview.getExpiresAt()).isEqualTo(expiresAt);
+		verifyNoInteractions(posts);
+	}
+
+	@Test
+	@DisplayName("이미 소비했거나 본인 소유가 아닌 UUID로 연장을 요청하면 재발급하지 않는다")
+	void rejectsMissingRenewal() {
+		assertThatThrownBy(() -> service.renewEdit(USER_ID, REQUEST_ID))
+			.isInstanceOf(BusinessException.class)
+			.extracting("errorCode").isEqualTo(DraftErrorCode.DRAFT_EDIT_UNAVAILABLE);
+		verify(previews).findForUpdateByUserIdAndRequestId(USER_ID, REQUEST_ID);
+		verifyNoInteractions(posts);
 	}
 
 	@Test

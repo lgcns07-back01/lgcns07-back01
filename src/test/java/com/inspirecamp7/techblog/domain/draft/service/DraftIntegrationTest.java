@@ -8,6 +8,8 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.reset;
 
 import java.time.Clock;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -272,6 +274,46 @@ class DraftIntegrationTest {
 	}
 
 	@Test
+	@DisplayName("기록 연장은 DB의 만료만 변경하고 다른 탭이 수정하기 전의 원문 기준을 유지한다")
+	void renewsWithoutRebasingOnNewContent() {
+		var original = createPost();
+		var preview = openEdit(original);
+		var id = preview.requestId();
+		var earlierExpiry = LocalDateTime.now(ZoneOffset.UTC).plusMinutes(2);
+		jdbc.update("update draft_edit_previews set expires_at = ? where request_id = ?",
+			earlierExpiry, id.toString());
+		postService.update(original.getId(), author.getId(),
+			new PostRequest(categoryId, "다른 탭", "최신 본문", preview.postVersion()));
+
+		assertFailure(() -> previews.renewEdit(other.getId(), id), DraftErrorCode.DRAFT_EDIT_UNAVAILABLE);
+		var renewed = previews.renewEdit(author.getId(), id);
+		var record = records.findById(id).orElseThrow();
+		assertThat(record.getExpiresAt()).isAfter(earlierExpiry);
+		assertThat(record.getExpiresAt().toInstant(ZoneOffset.UTC)).isEqualTo(renewed.expiresAt());
+		assertThat(record.getBasePostVersion()).isEqualTo(preview.postVersion());
+		assertThat(record.getBasePostUpdatedAt()).isEqualTo(preview.basePostUpdatedAt());
+
+		var saved = save(editRequest(preview));
+		assertFailure(() -> previews.renewEdit(author.getId(), id), DraftErrorCode.DRAFT_EDIT_UNAVAILABLE);
+		assertFailure(() -> publish(saved), DraftErrorCode.DRAFT_ORIGINAL_POST_CHANGED);
+		assertThat(detail(saved).content()).isEqualTo("수정 본문");
+		assertThat(reload(original).getContent()).isEqualTo("최신 본문");
+	}
+
+	@Test
+	@DisplayName("장시간 비활성으로 만료된 원문 기록은 연장하거나 최초 저장에 사용할 수 없다")
+	void doesNotRestoreExpiredPreview() {
+		var preview = openEdit(createPost());
+		jdbc.update("update draft_edit_previews set expires_at = ? where request_id = ?",
+			LocalDateTime.now(ZoneOffset.UTC).minusHours(1), preview.requestId().toString());
+
+		assertFailure(() -> previews.renewEdit(author.getId(), preview.requestId()),
+			DraftErrorCode.DRAFT_EDIT_UNAVAILABLE);
+		assertFailure(() -> save(editRequest(preview)), DraftErrorCode.DRAFT_EDIT_UNAVAILABLE);
+		assertThat(ownDrafts()).isEmpty();
+	}
+
+	@Test
 	@DisplayName("원문을 읽은 뒤 저장 전에 변경됐으면 예전 시각을 유지하고 발행을 거부한다")
 	void preservesReadTimeThroughSaveAndUpdate() {
 		Post original = createPost();
@@ -369,6 +411,39 @@ class DraftIntegrationTest {
 		assertThat(detail(saved).version()).isEqualTo(saved.version());
 		assertThat(reload(original).getTitle()).isEqualTo("원제");
 		assertThat(postCount()).isOne();
+	}
+
+	@Test
+	@DisplayName("연장과 최초 저장이 동시에 요청돼도 기록을 한 번 소비하고 다시 만들지 않는다")
+	void serializesRenewalAndFirstSave() throws Exception {
+		var preview = openEdit(createPost());
+		var request = editRequest(preview);
+		var start = new CyclicBarrier(2);
+		var executor = Executors.newSingleThreadExecutor();
+		try {
+			var renewal = executor.submit(() -> {
+				start.await(10, SECONDS);
+				try {
+					return previews.renewEdit(author.getId(), preview.requestId()).requestId();
+				} catch (BusinessException failure) {
+					// 최초 저장이 먼저 커밋되면 연장할 기록이 없다.
+					assertThat(failure.getErrorCode()).isEqualTo(DraftErrorCode.DRAFT_EDIT_UNAVAILABLE);
+					return null;
+				}
+			});
+			start.await(10, SECONDS);
+			var saved = save(request);
+			var renewedId = renewal.get(20, SECONDS);
+			if (renewedId != null) {
+				assertThat(renewedId).isEqualTo(preview.requestId());
+			}
+			assertThat(records.existsById(preview.requestId())).isFalse();
+			assertThat(save(request).draftId()).isEqualTo(saved.draftId());
+			assertThat(ownDrafts()).hasSize(1);
+		} finally {
+			executor.shutdownNow();
+			executor.awaitTermination(10, SECONDS);
+		}
 	}
 
 	@Test
