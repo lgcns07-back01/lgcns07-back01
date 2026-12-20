@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="845" viewBox="0 0 1280 845" role="img" aria-labelledby="title description" lang="ko">
+<title id="title">게시글 등록과 수정</title>
+<desc id="description">편집기에서 등록 또는 수정 완료를 눌렀을 때의 API 경로예요. 저장된 초안이 없는 새 글과 일반 수정은 게시글 API를 호출해요. 채팅으로 연 기존 글 수정안은 초안을 먼저 저장해요. 저장된 초안은 버전을 확인해 발행하고 게시글 반영에 성공하면 초안을 삭제해요.</desc>
+<g font-family="'Segoe UI','Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif" fill="#102841">
+<rect x="0" y="0" width="1280" height="845" rx="0" fill="#FFFFFF" stroke="none" stroke-width="1.5"/>
+<rect x="1" y="1" width="1278" height="843" rx="18" fill="none" stroke="#D2DFE9" stroke-width="2"/>
+<g id="heading">
+<rect x="40" y="29" width="46" height="46" rx="12" fill="#17395A" stroke="none" stroke-width="1.5"/>
+<g transform="translate(49 38) scale(1.1666666666666667)">
+<path d="M4 16L17 3L21 7L8 20L3 21ZM14 6L18 10M14 20H21" stroke="#FFFFFF" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="104" y="64" font-size="33" font-weight="700" fill="#102841" text-anchor="start" data-max="780" >게시글 등록과 수정</text>
+<text x="1240" y="60" font-size="18" font-weight="700" fill="#526A80" text-anchor="end" data-max="390" >TECH BLOG    /    편집기 저장 경로</text>
+<path d="M40 99 L1240 99" stroke="#D2DFE9" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g id="column-headings">
+<text x="41" y="143" font-size="21" font-weight="700" fill="#102841" text-anchor="start" >편집기에서 등록 또는 수정 완료를 누른 시점</text>
+<text x="1239" y="143" font-size="18" font-weight="500" fill="#40576E" text-anchor="end" >임시저장한 적이 있으면 마지막 경로를 사용해요.</text>
+</g>
+<g id="direct-post">
+<rect x="40" y="179" width="326" height="96" rx="13" fill="#F5F8FB" stroke="#D2DFE9" stroke-width="1.5"/>
+<circle cx="74" cy="227" r="18" fill="#2059B6"/>
+<text x="74" y="233" font-size="18" font-weight="700" fill="#FFFFFF" text-anchor="middle" >1</text>
+<text x="106" y="220" font-size="21" font-weight="700" fill="#102841" text-anchor="start" data-max="249" >새 글</text>
+<text x="106" y="249" font-size="17.5" font-weight="400" fill="#40576E" text-anchor="start" data-max="249" >직접 작성 또는 AI 새 글</text>
+<path d="M367 227 L424 227" stroke="#2059B6" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 0 L-12 -6 L-12 6 Z" transform="translate(428 227) rotate(0)" fill="#2059B6"/>
+<rect x="429" y="179" width="357" height="96" rx="13" fill="#EEF5FF" stroke="#BACFED" stroke-width="1.5"/>
+<text x="607.5" y="222" font-size="21" font-weight="700" fill="#2059B6" text-anchor="middle" data-max="333" >POST /api/posts</text>
+<text x="607.5" y="252" font-size="18" font-weight="400" fill="#40576E" text-anchor="middle" data-max="333" >제목 · 본문 · 카테고리 전송</text>
+<path d="M787 227 L864 227" stroke="#2059B6" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 0 L-12 -6 L-12 6 Z" transform="translate(868 227) rotate(0)" fill="#2059B6"/>
+<rect x="869" y="179" width="371" height="96" rx="13" fill="#F5F8FB" stroke="#D2DFE9" stroke-width="1.5"/>
+<text x="1054.5" y="222" font-size="21" font-weight="700" fill="#17395A" text-anchor="middle" data-max="347" >새 게시글 등록</text>
+<text x="1054.5" y="252" font-size="18" font-weight="400" fill="#40576E" text-anchor="middle" data-max="347" >PostService.create()</text>
+<rect x="40" y="298" width="326" height="96" rx="13" fill="#F5F8FB" stroke="#D2DFE9" stroke-width="1.5"/>
+<circle cx="74" cy="346" r="18" fill="#2059B6"/>
+<text x="74" y="352" font-size="18" font-weight="700" fill="#FFFFFF" text-anchor="middle" >2</text>
+<text x="106" y="339" font-size="21" font-weight="700" fill="#102841" text-anchor="start" data-max="249" >일반 수정</text>
+<text x="106" y="368" font-size="17.5" font-weight="400" fill="#40576E" text-anchor="start" data-max="249" >직접 연 기존 게시글</text>
+<path d="M367 346 L424 346" stroke="#2059B6" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 0 L-12 -6 L-12 6 Z" transform="translate(428 346) rotate(0)" fill="#2059B6"/>
+<rect x="429" y="298" width="357" height="96" rx="13" fill="#EEF5FF" stroke="#BACFED" stroke-width="1.5"/>
+<text x="607.5" y="341" font-size="21" font-weight="700" fill="#2059B6" text-anchor="middle" data-max="333" >PUT /api/posts/{postId}</text>
+<text x="607.5" y="371" font-size="18" font-weight="400" fill="#40576E" text-anchor="middle" data-max="333" >편집 시작 시점의 version 전송</text>
+<path d="M787 346 L864 346" stroke="#2059B6" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 0 L-12 -6 L-12 6 Z" transform="translate(868 346) rotate(0)" fill="#2059B6"/>
+<rect x="869" y="298" width="371" height="96" rx="13" fill="#F5F8FB" stroke="#D2DFE9" stroke-width="1.5"/>
+<text x="1054.5" y="341" font-size="21" font-weight="700" fill="#17395A" text-anchor="middle" data-max="347" >기존 게시글 수정</text>
+<text x="1054.5" y="371" font-size="18" font-weight="400" fill="#40576E" text-anchor="middle" data-max="347" >PostService.update()</text>
+</g>
+<path d="M40 420 L1240 420" stroke="#D2DFE9" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<g id="publish-through-drafts">
+<rect x="40" y="447" width="326" height="96" rx="13" fill="#F5F8FB" stroke="#D2DFE9" stroke-width="1.5"/>
+<circle cx="74" cy="495" r="18" fill="#6945B6"/>
+<text x="74" y="501" font-size="18" font-weight="700" fill="#FFFFFF" text-anchor="middle" >3</text>
+<text x="106" y="488" font-size="21" font-weight="700" fill="#102841" text-anchor="start" data-max="249" >채팅에서 연 AI 수정안</text>
+<text x="106" y="517" font-size="17.5" font-weight="400" fill="#40576E" text-anchor="start" data-max="249" >기존 글 수정 · 아직 미저장</text>
+<path d="M367 495 L424 495" stroke="#6945B6" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 0 L-12 -6 L-12 6 Z" transform="translate(428 495) rotate(0)" fill="#6945B6"/>
+<rect x="429" y="447" width="357" height="96" rx="13" fill="#F5F1FE" stroke="#D0C2E9" stroke-width="1.5"/>
+<text x="607.5" y="490" font-size="21" font-weight="700" fill="#6945B6" text-anchor="middle" data-max="333" >POST /api/drafts</text>
+<text x="607.5" y="520" font-size="18" font-weight="400" fill="#40576E" text-anchor="middle" data-max="333" >수정안을 먼저 초안으로 저장</text>
+<rect x="40" y="566" width="326" height="96" rx="13" fill="#F5F8FB" stroke="#D2DFE9" stroke-width="1.5"/>
+<circle cx="74" cy="614" r="18" fill="#6945B6"/>
+<text x="74" y="620" font-size="18" font-weight="700" fill="#FFFFFF" text-anchor="middle" >4</text>
+<text x="106" y="607" font-size="21" font-weight="700" fill="#102841" text-anchor="start" data-max="249" >저장된 초안</text>
+<text x="106" y="636" font-size="17.5" font-weight="400" fill="#40576E" text-anchor="start" data-max="249" >새 글 또는 기존 글 수정안</text>
+<path d="M367 614 L424 614" stroke="#6945B6" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 0 L-12 -6 L-12 6 Z" transform="translate(428 614) rotate(0)" fill="#6945B6"/>
+<rect x="429" y="566" width="357" height="96" rx="13" fill="#F5F1FE" stroke="#D0C2E9" stroke-width="1.5"/>
+<text x="607.5" y="609" font-size="21" font-weight="700" fill="#6945B6" text-anchor="middle" data-max="333" >PUT /api/drafts/{draftId}</text>
+<text x="607.5" y="639" font-size="18" font-weight="400" fill="#40576E" text-anchor="middle" data-max="333" >내용이 바뀐 경우에만 재저장</text>
+<path d="M787 495 H814 Q827 495 827 508 V601 Q827 614 814 614 H787" stroke="#6945B6" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="827" cy="554" r="4.5" fill="#6945B6"/>
+<path d="M828 554 L864 554" stroke="#6945B6" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 0 L-12 -6 L-12 6 Z" transform="translate(868 554) rotate(0)" fill="#6945B6"/>
+<rect x="869" y="447" width="371" height="215" rx="13" fill="#F5F1FE" stroke="#CAB8EB" stroke-width="1.5"/>
+<text x="1054.5" y="489" font-size="23" font-weight="700" fill="#6945B6" text-anchor="middle" >초안 발행</text>
+<text x="1054.5" y="530" font-size="19" font-weight="700" fill="#102841" text-anchor="middle" data-max="347" >POST /api/drafts/{draftId}/publish</text>
+<text x="1054.5" y="560" font-size="18" font-weight="400" fill="#40576E" text-anchor="middle" data-max="337" >저장된 초안의 version 전송</text>
+<path d="M890 582 L1219 582" stroke="#D5C5ED" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1054.5" y="615" font-size="18" font-weight="600" fill="#6945B6" text-anchor="middle" >NEW는 생성 · EDIT는 원문 수정</text>
+<text x="1054.5" y="643" font-size="17.5" font-weight="400" fill="#40576E" text-anchor="middle" >발행에 성공하면 초안 삭제</text>
+</g>
+<g id="conflict">
+<rect x="40" y="693" width="1200" height="119" rx="13" fill="#FFF4E7" stroke="#EDD3B7" stroke-width="1.5"/>
+<g transform="translate(62 712) scale(1.0833333333333333)">
+<path d="M12 2L21 6V11Q21 18 12 22Q3 18 3 11V6ZM8 12L11 15L16 9" stroke="#AC5517" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="101" y="733" font-size="20" font-weight="700" fill="#AC5517" text-anchor="start" >초안 발행 중 충돌이 발생하면</text>
+<text x="62" y="777" font-size="21" font-weight="700" fill="#AC5517" text-anchor="start" >409</text>
+<text x="126" y="776" font-size="18" font-weight="600" fill="#102841" text-anchor="start" data-max="265" >DRAFT_002   초안 버전 불일치</text>
+<text x="420" y="776" font-size="18" font-weight="600" fill="#102841" text-anchor="start" >DRAFT_003   원문 변경</text>
+<text x="681" y="776" font-size="18" font-weight="600" fill="#102841" text-anchor="start" >DRAFT_004   원문 삭제</text>
+<path d="M933 752 L933 789" stroke="#DEBC98" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="959" y="776" font-size="17" font-weight="600" fill="#AC5517" text-anchor="start" data-max="267" >발행을 취소하고 초안을 유지해요.</text>
+</g>
+</g>
+</svg>
